@@ -1,0 +1,33 @@
+{
+  "name": "@Cash-Liquidity/api",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "@Cash-Liquidity/config": "workspace:*",
+    "vitest": "catalog:",
+    "@vitest/ui": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:"
+  },
+  "dependencies": {
+    "dotenv": "catalog:",
+    "zod": "catalog:",
+    "@Cash-Liquidity/env": "workspace:*",
+    "@Cash-Liquidity/auth": "workspace:*",
+    "@ts-rest/core": "catalog:",
+    "better-auth": "catalog:",
+    "@Cash-Liquidity/db": "workspace:*"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "@Cash-Liquidity/auth",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "@Cash-Liquidity/config": "workspace:*"
+  },
+  "dependencies": {
+    "dotenv": "catalog:",
+    "zod": "catalog:",
+    "@Cash-Liquidity/env": "workspace:*",
+    "better-auth": "catalog:",
+    "@better-auth/core": "1.6.22",
+    "@better-auth/drizzle-adapter": "1.6.22",
+    "@Cash-Liquidity/db": "workspace:*"
+  }
+}

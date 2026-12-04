@@ -1,0 +1,3 @@
+{
+  "extends": "@Cash-Liquidity/config/tsconfig.base.json",
+}

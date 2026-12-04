@@ -1,0 +1,42 @@
+{
+  "name": "Cash-Liquidity",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "check-types": "turbo check-types",
+    "dev:web": "turbo -F web dev",
+    "dev:server": "turbo -F server dev",
+    "db:push": "turbo -F @Cash-Liquidity/db db:push",
+    "db:studio": "turbo -F @Cash-Liquidity/db db:studio",
+    "db:generate": "turbo -F @Cash-Liquidity/db db:generate",
+    "db:migrate": "turbo -F @Cash-Liquidity/db db:migrate",
+    "db:start": "turbo -F @Cash-Liquidity/db db:start",
+    "db:watch": "turbo -F @Cash-Liquidity/db db:watch",
+    "db:stop": "turbo -F @Cash-Liquidity/db db:stop",
+    "db:down": "turbo -F @Cash-Liquidity/db db:down",
+    "test": "pnpm --filter web test && pnpm --filter server test && pnpm --filter @Cash-Liquidity/api test"
+  },
+  "packageManager": "pnpm@11.9.0",
+  "pnpm": {
+    "overrides": {
+      "kysely": "0.28.17"
+    }
+  },
+  "dependencies": {
+    "dotenv": "catalog:",
+    "zod": "catalog:",
+    "@Cash-Liquidity/env": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3",
+    "@types/node": "catalog:",
+    "@Cash-Liquidity/config": "workspace:*",
+    "turbo": "2.10.11"
+  }
+}
