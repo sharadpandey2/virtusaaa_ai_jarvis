@@ -22,7 +22,7 @@ export const CanonicalTransactionSchema = z.object({
   direction: z.enum(["CREDIT", "DEBIT"]),
   valueDate: z.string().min(1),
   counterparty: z.string().optional(),
-  sourceFormat: z.enum(["ISO20022_CAMT053", "ISO20022_PACS008", "SWIFT_MT940", "JSON"]),
+  sourceFormat: z.enum(["ISO20022_CAMT053", "ISO20022_PACS008", "SWIFT_MT940", "FIX", "FPML", "ERP_TMS", "JSON"]),
 });
 
 export type CanonicalTransaction = z.infer<typeof CanonicalTransactionSchema>;

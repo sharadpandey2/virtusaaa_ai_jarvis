@@ -155,6 +155,161 @@ services:
     networks:
       - Cash-Liquidity-network
 
+  ingestion-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: ingestion-service
+    container_name: Cash-Liquidity-ingestion
+    environment:
+      KAFKA_BROKER: kafka:29092
+    depends_on:
+      - kafka
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  matching-engine-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: matching-engine-service
+    container_name: Cash-Liquidity-matching
+    environment:
+      KAFKA_BROKER: kafka:29092
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/Cash-Liquidity
+    depends_on:
+      - kafka
+      - postgres
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  ml-orchestrator-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: ml-orchestrator-service
+    container_name: Cash-Liquidity-ml-orchestrator
+    environment:
+      KAFKA_BROKER: kafka:29092
+      ML_WORKERS_URL: http://ml-workers:8000
+    depends_on:
+      - kafka
+      - ml-workers
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  graph-correlation-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: graph-correlation-service
+    container_name: Cash-Liquidity-graph
+    environment:
+      KAFKA_BROKER: kafka:29092
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: password
+    depends_on:
+      - kafka
+      - neo4j
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  genai-copilot-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: genai-copilot-service
+    container_name: Cash-Liquidity-copilot
+    environment:
+      KAFKA_BROKER: kafka:29092
+      ML_WORKERS_URL: http://ml-workers:8000
+    depends_on:
+      - kafka
+      - ml-workers
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  alert-case-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: alert-case-service
+    container_name: Cash-Liquidity-alerts
+    environment:
+      KAFKA_BROKER: kafka:29092
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/Cash-Liquidity
+    depends_on:
+      - kafka
+      - postgres
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  audit-compliance-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: audit-compliance-service
+    container_name: Cash-Liquidity-audit
+    environment:
+      KAFKA_BROKER: kafka:29092
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/Cash-Liquidity
+    depends_on:
+      - kafka
+      - postgres
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  feedback-retraining-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: feedback-retraining-service
+    container_name: Cash-Liquidity-feedback
+    ports:
+      - "3008:3008"
+    environment:
+      PORT: 3008
+      KAFKA_BROKER: kafka:29092
+    depends_on:
+      - kafka
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
+  realtime-streaming-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_NAME: realtime-streaming-service
+    container_name: Cash-Liquidity-realtime
+    ports:
+      - "3009:3009"
+    environment:
+      PORT: 3009
+      KAFKA_BROKER: kafka:29092
+    depends_on:
+      - kafka
+    restart: unless-stopped
+    networks:
+      - Cash-Liquidity-network
+
 networks:
   Cash-Liquidity-network:
     driver: bridge

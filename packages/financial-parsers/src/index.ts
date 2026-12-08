@@ -103,3 +103,74 @@ export function parseMt940(
 
   return results;
 }
+
+/**
+ * Parses tag=value FIX protocol messages (e.g., 35=8 ExecutionReport / 11=ClOrdID, 1=Account, 15=Currency, 38=OrderQty, 54=Side).
+ */
+export function parseFixMessage(fixContent: string, entityId: string): CanonicalTransaction[] {
+  const fields = new Map<string, string>();
+  for (const token of fixContent.split(/\x01|\|/)) {
+    const eqIdx = token.indexOf("=");
+    if (eqIdx > 0) {
+      fields.set(token.slice(0, eqIdx).trim(), token.slice(eqIdx + 1).trim());
+    }
+  }
+  const amount = Number(fields.get("38") ?? fields.get("32") ?? 0);
+  const side = fields.get("54") ?? "1";
+  return [
+    {
+      transactionId: fields.get("11") ?? fields.get("17") ?? `fix-${Date.now()}`,
+      entityId,
+      accountId: fields.get("1") ?? "FIX-ACCOUNT",
+      amount: Number.isFinite(amount) ? Math.abs(amount) : 0,
+      currency: (fields.get("15") ?? "USD").slice(0, 3).toUpperCase(),
+      direction: side === "2" || side === "5" ? "DEBIT" : "CREDIT",
+      valueDate: new Date().toISOString().slice(0, 10),
+      counterparty: fields.get("49"),
+      sourceFormat: "FIX",
+    },
+  ];
+}
+
+/**
+ * Parses FpML XML cashflow/trade messages into canonical transactions.
+ */
+export function parseFpml(fpmlContent: string, entityId: string): CanonicalTransaction[] {
+  const parsed = xmlParser.parse(fpmlContent) as Record<string, any>;
+  const payment = parsed["FpML"]?.["trade"]?.["payment"] ?? parsed["payment"] ?? {};
+  const amt = payment["paymentAmount"] ?? {};
+  return [
+    {
+      transactionId: String(payment["id"] ?? `fpml-${Date.now()}`),
+      entityId,
+      accountId: String(payment["payerAccountReference"]?.["@_href"] ?? "FPML-ACCOUNT"),
+      amount: Math.abs(Number(amt["amount"] ?? 0)),
+      currency: String(amt["currency"] ?? "USD").slice(0, 3).toUpperCase(),
+      direction: "DEBIT",
+      valueDate: String(payment["paymentDate"]?.["unadjustedDate"] ?? new Date().toISOString().slice(0, 10)),
+      sourceFormat: "FPML",
+    },
+  ];
+}
+
+/**
+ * Normalizes SAP / FIS / Kyriba ERP & TMS JSON payloads into canonical transactions.
+ */
+export function parseErpTmsRecord(rawJson: string, entityId: string): CanonicalTransaction[] {
+  const record = JSON.parse(rawJson) as Record<string, unknown>;
+  const amount = Number(record["amount"] ?? record["WRBTR"] ?? 0);
+  const dir = String(record["direction"] ?? record["SHKZG"] ?? "CR").toUpperCase();
+  return [
+    {
+      transactionId: String(record["transactionId"] ?? record["BELNR"] ?? `erp-${Date.now()}`),
+      entityId,
+      accountId: String(record["accountId"] ?? record["HKONT"] ?? "ERP-ACCOUNT"),
+      amount: Number.isFinite(amount) ? Math.abs(amount) : 0,
+      currency: String(record["currency"] ?? record["WAERS"] ?? "USD").slice(0, 3).toUpperCase(),
+      direction: dir === "H" || dir === "DEBIT" || dir === "DR" ? "DEBIT" : "CREDIT",
+      valueDate: String(record["valueDate"] ?? record["VALUT"] ?? new Date().toISOString().slice(0, 10)),
+      counterparty: record["counterparty"] ? String(record["counterparty"]) : undefined,
+      sourceFormat: "ERP_TMS",
+    },
+  ];
+}

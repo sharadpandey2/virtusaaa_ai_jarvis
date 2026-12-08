@@ -1,0 +1,16 @@
+FROM node:22-alpine AS base
+ARG SERVICE_NAME
+WORKDIR /app
+
+RUN corepack enable && corepack prepare pnpm@11.9.0 --activate
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages ./packages
+COPY apps/${SERVICE_NAME} ./apps/${SERVICE_NAME}
+
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter ${SERVICE_NAME} build
+
+ENV NODE_ENV=production
+WORKDIR /app/apps/${SERVICE_NAME}
+CMD ["node", "dist/main.js"]

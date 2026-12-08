@@ -1,6 +1,12 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { ClientKafka } from '@nestjs/microservices';
-import { parseCamt053, parseMt940 } from '@Cash-Liquidity/financial-parsers';
+import {
+  parseCamt053,
+  parseErpTmsRecord,
+  parseFixMessage,
+  parseFpml,
+  parseMt940,
+} from '@Cash-Liquidity/financial-parsers';
 import {
   CanonicalTransactionSchema,
   KAFKA_TOPICS,
@@ -10,7 +16,7 @@ import { computeAuditChainHash, encryptSecret } from '@Cash-Liquidity/security-v
 
 export interface RawIngestionPayload {
   entityId: string;
-  format: 'ISO20022_CAMT053' | 'SWIFT_MT940' | 'JSON';
+  format: 'ISO20022_CAMT053' | 'SWIFT_MT940' | 'FIX' | 'FPML' | 'ERP_TMS' | 'JSON';
   rawContent?: string;
   transaction?: Record<string, unknown>;
 }
@@ -50,6 +56,12 @@ export class AppService {
       transactions = parseCamt053(payload.rawContent, payload.entityId);
     } else if (payload.format === 'SWIFT_MT940' && payload.rawContent) {
       transactions = parseMt940(payload.rawContent, payload.entityId);
+    } else if (payload.format === 'FIX' && payload.rawContent) {
+      transactions = parseFixMessage(payload.rawContent, payload.entityId);
+    } else if (payload.format === 'FPML' && payload.rawContent) {
+      transactions = parseFpml(payload.rawContent, payload.entityId);
+    } else if (payload.format === 'ERP_TMS' && payload.rawContent) {
+      transactions = parseErpTmsRecord(payload.rawContent, payload.entityId);
     } else if (payload.transaction) {
       transactions = [
         CanonicalTransactionSchema.parse({
