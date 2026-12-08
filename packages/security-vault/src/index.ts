@@ -66,3 +66,25 @@ export function computeAuditChainHash(
     .update(`${previousHash}:${serialized}`, "utf8")
     .digest("hex");
 }
+
+/**
+ * Deterministic one-way tokenization for account numbers before LLM or vector ingestion.
+ */
+export function tokenizeAccountNumber(accountNumber: string): string {
+  const digest = createHash("sha256")
+    .update(accountNumber, "utf8")
+    .digest("hex")
+    .slice(0, 12);
+  return `ACCT_TOK_${digest}`;
+}
+
+/**
+ * Masks IBANs, account numbers, emails, and phone numbers prior to LLM/RAG processing.
+ */
+export function maskPiiAndAccounts(input: string): string {
+  return input
+    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g, (iban) => tokenizeAccountNumber(iban))
+    .replace(/\b\d{8,18}\b/g, (acct) => tokenizeAccountNumber(acct))
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[REDACTED_EMAIL]")
+    .replace(/\+?\d[\d\s()-]{7,}\d/g, "[REDACTED_PHONE]");
+}

@@ -9,6 +9,8 @@ export const KAFKA_TOPICS = {
   GRAPH_CORRELATION_ALERTS: "cash-liquidity.graph.correlation-alerts",
   ALERT_CASES_CREATED: "cash-liquidity.alerts.cases-created",
   AUDIT_EVENTS: "cash-liquidity.audit.events",
+  OPERATOR_FEEDBACK: "cash-liquidity.feedback.events",
+  REALTIME_NOTIFICATIONS: "cash-liquidity.notifications.events",
 } as const;
 
 export const CanonicalTransactionSchema = z.object({
@@ -54,3 +56,14 @@ export const AuditLogEventSchema = z.object({
 });
 
 export type AuditLogEvent = z.infer<typeof AuditLogEventSchema>;
+
+export const OperatorFeedbackEventSchema = z.object({
+  feedbackId: z.string().min(1),
+  caseId: z.string().min(1),
+  actorId: z.string().min(1),
+  decision: z.enum(["MANUAL_MATCH_APPROVED", "BREAK_OVERRIDE", "FALSE_POSITIVE", "CONFIRMED_ANOMALY"]),
+  notes: z.string().optional(),
+  adjustedThreshold: z.number().min(0).max(1).optional(),
+});
+
+export type OperatorFeedbackEvent = z.infer<typeof OperatorFeedbackEventSchema>;

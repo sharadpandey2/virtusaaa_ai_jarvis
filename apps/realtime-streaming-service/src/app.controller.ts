@@ -1,0 +1,40 @@
+import { Body, Controller, Get, Post, Sse, type MessageEvent } from '@nestjs/common';
+import { EventPattern, Payload } from '@nestjs/microservices';
+import { KAFKA_TOPICS } from '@Cash-Liquidity/kafka-contracts';
+import type { Observable } from 'rxjs';
+import { AppService } from './app.service.js';
+
+@Controller()
+export class AppController {
+  constructor(private readonly appService: AppService) {}
+
+  @Get('health')
+  health() {
+    return this.appService.getHealth();
+  }
+
+  @Sse('stream/alerts')
+  streamAlerts(): Observable<MessageEvent> {
+    return this.appService.subscribe('alerts');
+  }
+
+  @Sse('stream/balances')
+  streamBalances(): Observable<MessageEvent> {
+    return this.appService.subscribe('balances');
+  }
+
+  @Post('stream/publish')
+  publish(@Body() body: { channel: 'alerts' | 'balances'; payload: unknown }) {
+    return this.appService.publish(body.channel, body.payload);
+  }
+
+  @EventPattern(KAFKA_TOPICS.ALERT_CASES_CREATED)
+  onAlertCase(@Payload() message: unknown) {
+    return this.appService.publish('alerts', message);
+  }
+
+  @EventPattern(KAFKA_TOPICS.REALTIME_NOTIFICATIONS)
+  onNotification(@Payload() message: unknown) {
+    return this.appService.publish('balances', message);
+  }
+}
