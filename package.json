@@ -2,10 +2,6 @@
   "name": "Cash-Liquidity",
   "private": true,
   "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
@@ -23,20 +19,22 @@
     "test": "pnpm --filter web test && pnpm --filter server test && pnpm --filter @Cash-Liquidity/api test"
   },
   "packageManager": "pnpm@11.9.0",
-  "pnpm": {
-    "overrides": {
-      "kysely": "0.28.17"
-    }
-  },
   "dependencies": {
+    "@Cash-Liquidity/env": "workspace:*",
+    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/proto-loader": "^0.8.1",
+    "@nestjs/microservices": "^12.6.3",
     "dotenv": "catalog:",
-    "zod": "catalog:",
-    "@Cash-Liquidity/env": "workspace:*"
+    "fast-xml-parser": "^5.12.1",
+    "ioredis": "^5.11.1",
+    "kafkajs": "^2.2.4",
+    "neo4j-driver": "^6.3.2",
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "typescript": "^6.0.3",
-    "@types/node": "catalog:",
     "@Cash-Liquidity/config": "workspace:*",
-    "turbo": "2.10.11"
+    "@types/node": "catalog:",
+    "turbo": "2.10.11",
+    "typescript": "^6.0.3"
   }
 }

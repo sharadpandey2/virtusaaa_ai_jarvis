@@ -2,7 +2,7 @@ import { defineConfig } from "drizzle-kit";
 import dotenv from "dotenv";
 
 dotenv.config({
-    path: "../../apps/server/.env",
+    path: "../../apps/api-gateway/.env",
 });
 
 export default defineConfig({

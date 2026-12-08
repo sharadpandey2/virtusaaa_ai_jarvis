@@ -1,6 +1,11 @@
 packages:
   - apps/*
   - packages/*
+allowBuilds:
+  esbuild: true
+  protobufjs: true
+overrides:
+  kysely: "0.28.17"
 catalog:
   dotenv: ^17.4.2
   zod: ^4.6.5

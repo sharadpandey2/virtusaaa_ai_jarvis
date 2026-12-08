@@ -1,0 +1,24 @@
+{
+  "name": "@Cash-Liquidity/financial-parsers",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@Cash-Liquidity/kafka-contracts": "workspace:*",
+    "fast-xml-parser": "^5.12.1"
+  },
+  "devDependencies": {
+    "@Cash-Liquidity/config": "workspace:*",
+    "typescript": "^6.0.3",
+    "vitest": "catalog:"
+  }
+}
