@@ -24,7 +24,11 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: rm -rf node_modules pnpm-lock.yaml && pnpm install --no-frozen-lockfile
+        run: |
+          rm -rf node_modules pnpm-lock.yaml
+          pnpm install --no-frozen-lockfile
+          npm install --no-save --prefix /tmp/lcss lightningcss-linux-x64-gnu@1.33.0
+          cp /tmp/lcss/node_modules/lightningcss-linux-x64-gnu/lightningcss.linux-x64-gnu.node node_modules/.pnpm/lightningcss@1.33.0/node_modules/lightningcss/
 
       - name: Type check
         run: pnpm run check-types
