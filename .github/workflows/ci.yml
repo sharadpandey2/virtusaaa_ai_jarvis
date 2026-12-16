@@ -25,7 +25,7 @@ jobs:
           cache: pnpm
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile --force
+        run: rm -f pnpm-lock.yaml && pnpm install --no-frozen-lockfile
 
       - name: Type check
         run: pnpm run check-types
