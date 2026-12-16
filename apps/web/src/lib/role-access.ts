@@ -1,0 +1,151 @@
+import type { Route } from "next";
+
+export type TreasuryRoleId =
+  | "liquidity-manager"
+  | "recon-analyst"
+  | "settlements-specialist"
+  | "risk-controller";
+
+export type WorkspaceId =
+  | "liquidity"
+  | "reconciliation"
+  | "settlements"
+  | "risk";
+
+export interface RoleDefinition {
+  id: TreasuryRoleId;
+  label: string;
+  shortLabel: string;
+  workspace: WorkspaceId;
+  workspaceTitle: string;
+  entryPoint: string;
+  description: string;
+  permissions: string[];
+  badgeColor: string;
+}
+
+export const TREASURY_ROLES: Record<TreasuryRoleId, RoleDefinition> = {
+  "liquidity-manager": {
+    id: "liquidity-manager",
+    label: "Intraday Liquidity Manager",
+    shortLabel: "Liquidity Manager",
+    workspace: "liquidity",
+    workspaceTitle: "Intraday Cash & Liquidity Desk",
+    entryPoint: "Nostro Buffers, Shortfall Forecasts & Repo Drawdowns",
+    description:
+      "Monitor real-time nostro balances, intraday shortfall forecasts, and repo buffer drawdowns.",
+    permissions: [
+      "liquidity:positions:read",
+      "liquidity:forecast:run",
+      "copilot:briefing:read",
+      "repo:drawdown:approve",
+    ],
+    badgeColor: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300",
+  },
+  "recon-analyst": {
+    id: "recon-analyst",
+    label: "Cash & Nostro Reconciliation Analyst",
+    shortLabel: "Recon Analyst",
+    workspace: "reconciliation",
+    workspaceTitle: "Cash & Nostro Reconciliation Queue",
+    entryPoint: "SWIFT MT / ISO 20022 Ingestion & Break Resolution",
+    description:
+      "Inspect SWIFT MT940 & ISO 20022 camt.053 streams and resolve unmatched cash breaks.",
+    permissions: [
+      "ingestion:streams:read",
+      "matching:breaks:resolve",
+      "transactions:normalized:read",
+    ],
+    badgeColor: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+  },
+  "settlements-specialist": {
+    id: "settlements-specialist",
+    label: "Settlements Specialist",
+    shortLabel: "Settlements Specialist",
+    workspace: "settlements",
+    workspaceTitle: "Corridor Sweeps & Settlements",
+    entryPoint: "Corridor Rebalancing, Cutoff Tracking & Release Queue",
+    description:
+      "Execute cross-border corridor sweeps, dual-control settlement releases, and cutoff management.",
+    permissions: [
+      "settlements:release:execute",
+      "corridor:sweep:initiate",
+      "matching:results:read",
+    ],
+    badgeColor: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+  },
+  "risk-controller": {
+    id: "risk-controller",
+    label: "Finance & Risk Controller",
+    shortLabel: "Risk Controller",
+    workspace: "risk",
+    workspaceTitle: "Anomaly, Graph & BCBS 248 Control",
+    entryPoint: "ML Anomaly Triage, Root-Cause Graph & Audit Trail",
+    description:
+      "Triage ML anomalies, Neo4j root-cause correlations, and BCBS 248 immutable audit logs.",
+    permissions: [
+      "anomaly:alerts:triage",
+      "graph:correlation:read",
+      "cases:escalate:write",
+      "audit:trail:verify",
+    ],
+    badgeColor: "border-rose-500/30 bg-rose-500/10 text-rose-300",
+  },
+};
+
+export const ROLE_LIST: RoleDefinition[] = Object.values(TREASURY_ROLES);
+
+export const ROLE_STORAGE_KEY = "cash_liquidity_active_role";
+export const SANDBOX_STORAGE_KEY = "cash_liquidity_sandbox_mode";
+
+export function isValidRole(value: string | null | undefined): value is TreasuryRoleId {
+  return Boolean(value && value in TREASURY_ROLES);
+}
+
+export function resolveRoleFromEmail(email: string): TreasuryRoleId {
+  const normalized = email.toLowerCase();
+  if (normalized.includes("recon")) return "recon-analyst";
+  if (normalized.includes("settle")) return "settlements-specialist";
+  if (normalized.includes("risk") || normalized.includes("audit")) return "risk-controller";
+  return "liquidity-manager";
+}
+
+export function getWorkspaceRouteForRole(
+  role: TreasuryRoleId,
+  sandbox = false,
+): Route {
+  const def = TREASURY_ROLES[role];
+  const suffix = sandbox ? "&sandbox=1" : "";
+  return `/dashboard?workspace=${def.workspace}${suffix}` as Route;
+}
+
+export function hasWorkspaceAccess(
+  role: TreasuryRoleId,
+  workspace: string | null | undefined,
+): boolean {
+  if (!workspace) return true;
+  return TREASURY_ROLES[role].workspace === workspace;
+}
+
+export function persistSelectedRole(role: TreasuryRoleId): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(ROLE_STORAGE_KEY, role);
+  document.cookie = `${ROLE_STORAGE_KEY}=${role}; path=/; max-age=86400; samesite=lax`;
+}
+
+export function setSandboxMode(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  if (enabled) {
+    window.localStorage.setItem(SANDBOX_STORAGE_KEY, "1");
+    document.cookie = `${SANDBOX_STORAGE_KEY}=1; path=/; max-age=86400; samesite=lax`;
+  } else {
+    window.localStorage.removeItem(SANDBOX_STORAGE_KEY);
+    document.cookie = `${SANDBOX_STORAGE_KEY}=; path=/; max-age=0; samesite=lax`;
+  }
+  window.dispatchEvent(new CustomEvent("cash-liquidity-sandbox-change", { detail: enabled }));
+}
+
+export function readSandboxMode(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.localStorage.getItem(SANDBOX_STORAGE_KEY) === "1";
+}
