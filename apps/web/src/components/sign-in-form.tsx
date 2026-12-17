@@ -21,9 +21,11 @@ import { Label } from "./ui/label";
 export default function SignInForm({
   selectedRole,
   onRoleChange,
+  roleLocked = false,
 }: {
   selectedRole: TreasuryRoleId;
-  onRoleChange: (role: TreasuryRoleId) => void;
+  onRoleChange?: (role: TreasuryRoleId) => void;
+  roleLocked?: boolean;
 }) {
   const router = useRouter();
   const [ssoPending, setSsoPending] = useState<string | null>(null);
@@ -144,8 +146,8 @@ export default function SignInForm({
                 onChange={(e) => {
                   const val = e.target.value;
                   field.handleChange(val);
-                  if (val.includes("@")) {
-                    onRoleChange(resolveRoleFromEmail(val));
+                  if (!roleLocked && val.includes("@")) {
+                    onRoleChange?.(resolveRoleFromEmail(val));
                   }
                 }}
               />
@@ -196,6 +198,7 @@ export default function SignInForm({
         </form.Field>
 
         {/* Role & Workspace Routing Selector */}
+        {!roleLocked && (
         <div className="space-y-1.5 rounded-lg border border-border/80 bg-muted/35 p-3">
           <div className="flex items-center justify-between">
             <Label htmlFor="role-select" className="text-xs font-medium">
@@ -209,7 +212,7 @@ export default function SignInForm({
           <select
             id="role-select"
             value={selectedRole}
-            onChange={(e) => onRoleChange(e.target.value as TreasuryRoleId)}
+            onChange={(e) => onRoleChange?.(e.target.value as TreasuryRoleId)}
             className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             {ROLE_LIST.map((role) => (
@@ -225,6 +228,7 @@ export default function SignInForm({
             </code>
           </p>
         </div>
+        )}
 
         <form.Subscribe>
           {(state) => (

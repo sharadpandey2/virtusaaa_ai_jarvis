@@ -136,6 +136,16 @@ export function resolveRoleFromEmail(email: string): TreasuryRoleId {
   return "liquidity-manager";
 }
 
+export function getLoginRouteForRole(role: TreasuryRoleId): Route {
+  const routes: Record<TreasuryRoleId, Route> = {
+    "liquidity-manager": "/login/liquidity-manager" as Route,
+    "recon-analyst": "/login/recon-analyst" as Route,
+    "settlements-specialist": "/login/settlements-specialist" as Route,
+    "risk-controller": "/login/risk-controller" as Route,
+  };
+  return routes[role];
+}
+
 export function getWorkspaceRouteForRole(
   role: TreasuryRoleId,
   _sandbox = false,

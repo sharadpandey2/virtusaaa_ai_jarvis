@@ -20,9 +20,11 @@ import { Label } from "./ui/label";
 export default function SignUpForm({
   selectedRole,
   onRoleChange,
+  roleLocked = false,
 }: {
   selectedRole: TreasuryRoleId;
-  onRoleChange: (role: TreasuryRoleId) => void;
+  onRoleChange?: (role: TreasuryRoleId) => void;
+  roleLocked?: boolean;
 }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -157,6 +159,7 @@ export default function SignUpForm({
         )}
       </form.Field>
 
+      {!roleLocked && (
       <div className="space-y-1.5 rounded-lg border border-border/80 bg-muted/35 p-3">
         <div className="flex items-center justify-between">
           <Label htmlFor="signup-role-select" className="text-xs font-medium">
@@ -170,7 +173,7 @@ export default function SignUpForm({
         <select
           id="signup-role-select"
           value={selectedRole}
-          onChange={(e) => onRoleChange(e.target.value as TreasuryRoleId)}
+          onChange={(e) => onRoleChange?.(e.target.value as TreasuryRoleId)}
           className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {ROLE_LIST.map((role) => (
@@ -180,6 +183,7 @@ export default function SignUpForm({
           ))}
         </select>
       </div>
+      )}
 
       <form.Subscribe>
         {(state) => (
