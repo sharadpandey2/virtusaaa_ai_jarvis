@@ -34,7 +34,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Control Plane",
     items: [
-      { href: "/", label: "Overview", icon: LayoutDashboard },
+      { href: "/overview" as Route, label: "Overview", icon: LayoutDashboard },
       { href: "/treasury/cash-position" as Route, label: "Cash Position", icon: Wallet },
       { href: "/reconciliation/matching" as Route, label: "Reconciliation", icon: GitCompareArrows },
       { href: "/shared/exceptions" as Route, label: "Exceptions", icon: AlertTriangle },
@@ -73,7 +73,7 @@ export function Sidebar({
       }`}
     >
       <div className="flex h-14 items-center justify-between border-b border-slate-800/80 px-3.5">
-        <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
+        <Link href={"/overview" as Route} className="flex items-center gap-2.5 overflow-hidden">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white">
             <Landmark className="h-4 w-4" />
           </span>
@@ -112,8 +112,7 @@ export function Sidebar({
               </p>
             )}
             {group.items.map(({ href, label, icon: Icon }) => {
-              const active =
-                href === "/" ? pathname === "/" : pathname.startsWith(href);
+              const active = pathname.startsWith(href);
               return (
                 <Link
                   key={href}

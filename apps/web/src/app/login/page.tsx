@@ -18,7 +18,6 @@ import SignUpForm from "@/components/sign-up-form";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   ROLE_LIST,
-  getWorkspaceRouteForRole,
   persistSelectedRole,
   readSandboxMode,
   setSandboxMode,
@@ -191,7 +190,7 @@ export default function LoginPage() {
 
               <div className="border-t border-slate-800 pt-4">
                 <Link
-                  href={getWorkspaceRouteForRole(selectedRole, true)}
+                  href="/overview"
                   onClick={() => {
                     persistSelectedRole(selectedRole);
                     setSandboxMode(true);
@@ -199,7 +198,7 @@ export default function LoginPage() {
                   className="flex w-full items-center justify-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-300 transition hover:bg-amber-500/20"
                 >
                   <FlaskConical className="h-3.5 w-3.5" />
-                  {sandbox ? "Continue in Sandbox / Mock Data Mode" : "Preview Workspace in Sandbox Mode"}
+                  {sandbox ? "Continue to Overview in Sandbox Mode" : "Preview Overview in Sandbox Mode"}
                 </Link>
               </div>
             </CardContent>
