@@ -1,0 +1,157 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Layers, ShieldAlert } from "lucide-react";
+import { AppShell } from "@/components/layout/app-shell";
+import { ExceptionDetailPanel } from "@/components/tables/exception-detail-panel";
+import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { formatCurrencyCompact } from "@/lib/treasury-data";
+import type { ExceptionSeverity, TreasuryException } from "@/types/treasury";
+
+const SEVERITY_PILL: Record<ExceptionSeverity, string> = {
+  critical: "border-rose-200 bg-rose-50 text-rose-700",
+  high: "border-amber-200 bg-amber-50 text-amber-800",
+  medium: "border-slate-200 bg-slate-100 text-slate-700",
+  low: "border-slate-200 bg-slate-50 text-slate-600",
+};
+
+export default function ExceptionsPage() {
+  const { usingSampleData, gatewayOnline, exceptions: initialExceptions, totals } =
+    useTreasuryData();
+
+  const [exceptions, setExceptions] = useState<TreasuryException[]>(initialExceptions);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [severityFilter, setSeverityFilter] = useState<string>("all");
+  const [groupByIncident, setGroupByIncident] = useState<boolean>(false);
+  const [selected, setSelected] = useState<TreasuryException | null>(null);
+
+  const filtered = useMemo(() => {
+    return exceptions.filter((item) => {
+      if (severityFilter !== "all" && item.severity !== severityFilter) return false;
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        item.id.toLowerCase().includes(q) ||
+        item.title.toLowerCase().includes(q) ||
+        item.counterparty.toLowerCase().includes(q) ||
+        item.owner.toLowerCase().includes(q)
+      );
+    });
+  }, [exceptions, severityFilter, searchQuery]);
+
+  const handleResolve = (id: string) => {
+    setExceptions((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status: "resolved" } : item)),
+    );
+  };
+
+  return (
+    <AppShell
+      title="Exceptions"
+      usingSampleData={usingSampleData}
+      gatewayOnline={gatewayOnline}
+      openExceptionsCount={totals.openExceptions}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+    >
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {(["all", "critical", "high", "medium", "low"] as const).map((sev) => (
+              <button
+                key={sev}
+                type="button"
+                onClick={() => setSeverityFilter(sev)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                  severityFilter === sev
+                    ? "bg-[#4F46E5] text-white"
+                    : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                }`}
+              >
+                {sev}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setGroupByIncident((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              groupByIncident
+                ? "border-[#4F46E5] bg-indigo-50 text-[#4F46E5]"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            {groupByIncident ? "Grouped by Incident" : "Group Related Breaks"}
+          </button>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">ID / Incident</th>
+                  <th className="px-4 py-3 font-medium">Severity</th>
+                  <th className="px-4 py-3 font-medium">Exception</th>
+                  <th className="px-4 py-3 font-medium">Type</th>
+                  <th className="px-4 py-3 font-medium">Counterparty</th>
+                  <th className="px-4 py-3 text-right font-medium">Amount</th>
+                  <th className="px-4 py-3 font-medium">Cut-off</th>
+                  <th className="px-4 py-3 font-medium">Owner</th>
+                  <th className="px-4 py-3 text-right font-medium">SLA</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((exc) => (
+                  <tr
+                    key={exc.id}
+                    onClick={() => setSelected(exc)}
+                    className="cursor-pointer transition-colors duration-150 hover:bg-slate-50"
+                  >
+                    <td className="px-4 py-3 font-mono font-medium text-slate-900">
+                      {exc.id}
+                      {groupByIncident && (
+                        <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                          {exc.incidentGroupId}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${SEVERITY_PILL[exc.severity]}`}
+                      >
+                        <ShieldAlert className="h-3 w-3" />
+                        {exc.severity}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 font-medium text-slate-900">{exc.title}</td>
+                    <td className="px-4 py-3 text-slate-600">{exc.type}</td>
+                    <td className="px-4 py-3 text-slate-600">{exc.counterparty}</td>
+                    <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-slate-900">
+                      {formatCurrencyCompact(exc.amount, exc.currency)}
+                    </td>
+                    <td className="px-4 py-3 font-mono tabular-nums text-slate-600">
+                      {exc.cutoffTimeUtc}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">{exc.owner}</td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums text-amber-700">
+                      {exc.slaRemainingMinutes}m
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <ExceptionDetailPanel
+        exception={selected}
+        onClose={() => setSelected(null)}
+        onResolve={handleResolve}
+      />
+    </AppShell>
+  );
+}

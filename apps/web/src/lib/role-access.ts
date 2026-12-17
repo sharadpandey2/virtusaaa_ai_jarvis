@@ -16,10 +16,12 @@ export interface RoleDefinition {
   id: TreasuryRoleId;
   label: string;
   shortLabel: string;
+  department: string;
   workspace: WorkspaceId;
   workspaceTitle: string;
   entryPoint: string;
   description: string;
+  keyChallenges: string[];
   permissions: string[];
   badgeColor: string;
 }
@@ -29,11 +31,17 @@ export const TREASURY_ROLES: Record<TreasuryRoleId, RoleDefinition> = {
     id: "liquidity-manager",
     label: "Intraday Liquidity Manager",
     shortLabel: "Liquidity Manager",
+    department: "Treasury Front Office",
     workspace: "liquidity",
     workspaceTitle: "Intraday Cash & Liquidity Desk",
     entryPoint: "Nostro Buffers, Shortfall Forecasts & Repo Drawdowns",
     description:
-      "Monitor real-time nostro balances, intraday shortfall forecasts, and repo buffer drawdowns.",
+      "Manages real-time cash balances across accounts, optimizes funding, avoids overdrafts, and ensures BCBS 248 compliance.",
+    keyChallenges: [
+      "No real-time cash visibility",
+      "Unpredictable intraday cash flows",
+      "Risk of costly overdraft",
+    ],
     permissions: [
       "liquidity:positions:read",
       "liquidity:forecast:run",
@@ -44,13 +52,19 @@ export const TREASURY_ROLES: Record<TreasuryRoleId, RoleDefinition> = {
   },
   "recon-analyst": {
     id: "recon-analyst",
-    label: "Cash & Nostro Reconciliation Analyst",
+    label: "Nostro Reconciliation Analyst",
     shortLabel: "Recon Analyst",
+    department: "Treasury Middle Office",
     workspace: "reconciliation",
     workspaceTitle: "Cash & Nostro Reconciliation Queue",
     entryPoint: "SWIFT MT / ISO 20022 Ingestion & Break Resolution",
     description:
-      "Inspect SWIFT MT940 & ISO 20022 camt.053 streams and resolve unmatched cash breaks.",
+      "Identifies, investigates, and resolves cash breaks between internal ledgers and bank statements.",
+    keyChallenges: [
+      "High volume of alerts",
+      "Manual cross-system data matching",
+      "Slow root-cause analysis",
+    ],
     permissions: [
       "ingestion:streams:read",
       "matching:breaks:resolve",
@@ -60,13 +74,19 @@ export const TREASURY_ROLES: Record<TreasuryRoleId, RoleDefinition> = {
   },
   "settlements-specialist": {
     id: "settlements-specialist",
-    label: "Settlements Specialist",
-    shortLabel: "Settlements Specialist",
+    label: "Treasury Operations Specialist",
+    shortLabel: "Treasury Ops",
+    department: "Middle / Back Office",
     workspace: "settlements",
     workspaceTitle: "Corridor Sweeps & Settlements",
     entryPoint: "Corridor Rebalancing, Cutoff Tracking & Release Queue",
     description:
-      "Execute cross-border corridor sweeps, dual-control settlement releases, and cutoff management.",
+      "Monitors trade and payment settlements, and ensures execution before market cut-off times.",
+    keyChallenges: [
+      "Settlement failures",
+      "Downstream cash shortfalls",
+      "Tight market cut-off deadlines",
+    ],
     permissions: [
       "settlements:release:execute",
       "corridor:sweep:initiate",
@@ -76,13 +96,19 @@ export const TREASURY_ROLES: Record<TreasuryRoleId, RoleDefinition> = {
   },
   "risk-controller": {
     id: "risk-controller",
-    label: "Finance & Risk Controller",
+    label: "Risk Controller",
     shortLabel: "Risk Controller",
+    department: "Risk Office",
     workspace: "risk",
     workspaceTitle: "Anomaly, Graph & BCBS 248 Control",
     entryPoint: "ML Anomaly Triage, Root-Cause Graph & Audit Trail",
     description:
-      "Triage ML anomalies, Neo4j root-cause correlations, and BCBS 248 immutable audit logs.",
+      "Oversees enterprise liquidity risk, capital adequacy, regulatory reporting, and operational risk.",
+    keyChallenges: [
+      "Fragmented audit trails",
+      "Lack of predictive risk indicators",
+      "Complex regulatory compliance reporting",
+    ],
     permissions: [
       "anomaly:alerts:triage",
       "graph:correlation:read",
@@ -112,11 +138,15 @@ export function resolveRoleFromEmail(email: string): TreasuryRoleId {
 
 export function getWorkspaceRouteForRole(
   role: TreasuryRoleId,
-  sandbox = false,
+  _sandbox = false,
 ): Route {
-  const def = TREASURY_ROLES[role];
-  const suffix = sandbox ? "&sandbox=1" : "";
-  return `/dashboard?workspace=${def.workspace}${suffix}` as Route;
+  const routes: Record<TreasuryRoleId, Route> = {
+    "liquidity-manager": "/treasury/dashboard" as Route,
+    "recon-analyst": "/reconciliation/dashboard" as Route,
+    "settlements-specialist": "/settlements/dashboard" as Route,
+    "risk-controller": "/risk/dashboard" as Route,
+  };
+  return routes[role];
 }
 
 export function hasWorkspaceAccess(

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
+  AlertTriangle,
   ArrowLeftRight,
   CheckCircle2,
   FlaskConical,
@@ -65,8 +66,8 @@ export default function LoginPage() {
               <span className="text-cyan-400">Role Access</span>
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-              Select your treasury persona or authenticate via Enterprise SSO. Role
-              permissions are verified before routing you into your operational workspace.
+              Select your persona or authenticate via Enterprise SSO. Role permissions are
+              verified before you enter your workspace.
             </p>
           </div>
 
@@ -99,11 +100,28 @@ export default function LoginPage() {
                     {isSelected && <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-400" />}
                   </div>
                   <p className="mt-3 text-sm font-semibold text-slate-100">
-                    {role.workspaceTitle}
+                    {role.label}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-cyan-400/80">
+                    {role.department}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
                     {role.description}
                   </p>
+                  <div className="mt-3 space-y-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Key challenges
+                    </p>
+                    {role.keyChallenges.map((challenge) => (
+                      <p
+                        key={challenge}
+                        className="flex items-start gap-1.5 text-xs leading-snug text-amber-200/80"
+                      >
+                        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-400/70" />
+                        {challenge}
+                      </p>
+                    ))}
+                  </div>
                   <div className="mt-3 flex flex-wrap gap-1">
                     {role.permissions.map((perm) => (
                       <span

@@ -1,232 +1,291 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import {
-  Activity,
-  ArrowRight,
-  ArrowUpRight,
-  BrainCircuit,
-  CheckCircle2,
-  GitFork,
-  Lock,
-  ShieldCheck,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  ROLE_LIST,
-  TREASURY_ROLES,
-  getWorkspaceRouteForRole,
-  persistSelectedRole,
-  readSandboxMode,
-  type TreasuryRoleId,
-} from "@/lib/role-access";
+import type { Route } from "next";
+import { ArrowRight, Clock, Lock, ShieldAlert } from "lucide-react";
+import { IntradayPositionChart } from "@/components/charts/intraday-position-chart";
+import { AppShell } from "@/components/layout/app-shell";
+import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { formatCurrencyCompact } from "@/lib/treasury-data";
 
-const SLA_METRICS = [
-  { label: "Ingestion Latency", target: "<30s", detail: "SWIFT MT & ISO 20022" },
-  { label: "Auto-Match Rate", target: ">85%", detail: "Deterministic & rule engine" },
-  { label: "Platform Uptime", target: "99.95%", detail: "Multi-broker Kafka SLA" },
-];
+const SEVERITY_PILL: Record<string, string> = {
+  critical: "border-rose-200 bg-rose-50 text-rose-700",
+  high: "border-amber-200 bg-amber-50 text-amber-800",
+  medium: "border-slate-200 bg-slate-100 text-slate-700",
+  low: "border-slate-200 bg-slate-50 text-slate-600",
+  warning: "border-amber-200 bg-amber-50 text-amber-800",
+  healthy: "border-emerald-200 bg-emerald-50 text-emerald-700",
+};
 
-const CAPABILITIES = [
-  {
-    icon: Activity,
-    title: "Real-Time Ingestion & Matching",
-    tag: "SWIFT MT / ISO 20022",
-    description:
-      "Streamlined parsing of camt.053 and MT940 statements with automated nostro break classification.",
-  },
-  {
-    icon: BrainCircuit,
-    title: "ML Anomaly & Intraday Shortfall Forecasting",
-    tag: "Isolation Forest + GBDT",
-    description:
-      "Detect anomalous velocity spikes early and project p10/p50/p90 intraday liquidity buffers.",
-  },
-  {
-    icon: GitFork,
-    title: "Root-Cause Graph & Guardrailed GenAI Co-Pilot",
-    tag: "Neo4j + pgvector RAG",
-    description:
-      "Trace multi-hop counterparty exposure in Neo4j and generate SOP-grounded briefings with numeric checks.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "BCBS 248 Audit & Compliance",
-    tag: "Tamper-Evident Ledger",
-    description:
-      "AES-256-GCM credential vaulting and SHA-256 hash-chained audit logs aligned to BCBS 248 controls.",
-  },
-];
+export default function OverviewPage() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const {
+    usingSampleData,
+    gatewayOnline,
+    exceptions,
+    intradaySeries,
+    cutoffs,
+    feeds,
+    totals,
+  } = useTreasuryData();
 
-export default function Home() {
-  const [selectedRole, setSelectedRole] = useState<TreasuryRoleId>("liquidity-manager");
-  const [sandbox, setSandbox] = useState(false);
+  const filteredExceptions = exceptions.filter((item) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.counterparty.toLowerCase().includes(q) ||
+      item.id.toLowerCase().includes(q)
+    );
+  });
 
-  useEffect(() => {
-    setSandbox(readSandboxMode());
-    const handler = (event: Event) => {
-      const custom = event as CustomEvent<boolean>;
-      setSandbox(Boolean(custom.detail));
-    };
-    window.addEventListener("cash-liquidity-sandbox-change", handler);
-    return () => window.removeEventListener("cash-liquidity-sandbox-change", handler);
-  }, []);
-
-  const activeRole = TREASURY_ROLES[selectedRole];
-  const workspaceRoute = getWorkspaceRouteForRole(selectedRole, sandbox);
-
-  const handleRoleSelect = (roleId: TreasuryRoleId) => {
-    setSelectedRole(roleId);
-    persistSelectedRole(roleId);
-  };
+  const kpis = [
+    {
+      label: "Total Cash Position",
+      value: formatCurrencyCompact(totals.totalCashUsd, "USD"),
+      sub: "4 Nostro & Custody accounts",
+      tone: "text-slate-900",
+    },
+    {
+      label: "Available Liquidity",
+      value: formatCurrencyCompact(totals.availableLiquidityUsd, "USD"),
+      sub: "Net of intraday buffers",
+      tone: "text-slate-900",
+    },
+    {
+      label: "Projected Shortfall",
+      value: formatCurrencyCompact(totals.projectedShortfallUsd, "USD"),
+      sub: "Target recall: >90%",
+      tone: totals.projectedShortfallUsd > 0 ? "text-rose-600" : "text-emerald-700",
+    },
+    {
+      label: "Open / Critical Exceptions",
+      value: `${totals.openExceptions} / ${totals.criticalExceptions}`,
+      sub: "Grouped by incident",
+      tone: totals.criticalExceptions > 0 ? "text-amber-700" : "text-slate-900",
+    },
+    {
+      label: "Auto-Match Rate",
+      value: `${totals.avgAutoMatchRate.toFixed(1)}%`,
+      sub: "Target: >85.0%",
+      tone: "text-[#4F46E5]",
+    },
+  ];
 
   return (
-    <main className="min-h-[calc(100vh-3.5rem)] bg-[#090D16] text-slate-100">
-      <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
-        {/* Hero & SLA Strip */}
-        <section className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-medium text-cyan-300">
-              AI-Driven Cash &amp; Liquidity Exception Management
-            </div>
-
-            <h1 className="text-3xl font-bold tracking-tight text-slate-50 sm:text-5xl">
-              Institutional Treasury{" "}
-              <span className="text-cyan-400">Control Plane</span>
-            </h1>
-
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-              Real-time cash visibility, automated nostro reconciliation, and intraday
-              exception governance built for treasury, settlements, and risk teams.
+    <AppShell
+      title="Overview"
+      usingSampleData={usingSampleData}
+      gatewayOnline={gatewayOnline}
+      openExceptionsCount={totals.openExceptions}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+    >
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">
+              VIRTUS AI — Cash &amp; Liquidity Control Plane
             </p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link href="/login">
-                <Button
-                  size="lg"
-                  className="gap-2 bg-cyan-500 font-semibold text-slate-950 hover:bg-cyan-400"
-                >
-                  <Lock className="h-4 w-4" />
-                  Sign In &amp; Select Role
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href={workspaceRoute} onClick={() => persistSelectedRole(selectedRole)}>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="gap-2 border-slate-700 bg-[#111827] text-slate-100 hover:border-cyan-500/50 hover:bg-slate-800"
-                >
-                  Open Workspace
-                  <ArrowUpRight className="h-4 w-4 text-cyan-400" />
-                </Button>
-              </Link>
-            </div>
+            <p className="text-xs text-slate-500">
+              Sign in to enter your role-specific workspace (Treasury, Reconciliation, Settlements, or Risk).
+            </p>
           </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+          >
+            <Lock className="h-3.5 w-3.5" />
+            Sign In &amp; Select Role
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
 
-          {/* SLA Targets Panel */}
-          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-5 lg:grid-cols-1">
-            {SLA_METRICS.map((sla) => (
-              <div
-                key={sla.label}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-[#111827] px-5 py-4"
+        {/* 5 KPI Cards */}
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {kpis.map((kpi) => (
+            <div
+              key={kpi.label}
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+            >
+              <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
+              <p
+                className={`mt-2 text-right font-mono text-2xl font-semibold tracking-tight tabular-nums ${kpi.tone}`}
               >
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    {sla.label}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">{sla.detail}</p>
-                </div>
-                <span className="font-mono text-2xl font-bold tabular-nums text-cyan-400">
-                  {sla.target}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Interactive Role Quick-Select Strip */}
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-                Role Quick-Select
-              </h2>
-              <p className="text-xs text-slate-400">
-                Preview your operational entry point before entering the workspace.
+                {kpi.value}
               </p>
+              <p className="mt-1 text-right text-[11px] text-slate-400">{kpi.sub}</p>
             </div>
-            <div className="text-xs text-slate-400">
-              Active entry:{" "}
-              <span className="font-medium text-cyan-300">{activeRole.workspaceTitle}</span>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {ROLE_LIST.map((role) => {
-              const selected = role.id === selectedRole;
-              return (
-                <button
-                  key={role.id}
-                  type="button"
-                  onClick={() => handleRoleSelect(role.id)}
-                  className={`flex flex-col justify-between rounded-xl border p-4 text-left transition-all ${
-                    selected
-                      ? "border-cyan-500/60 bg-[#111827] ring-1 ring-cyan-500/30"
-                      : "border-slate-800 bg-[#111827]/70 hover:border-slate-700 hover:bg-[#111827]"
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${role.badgeColor}`}
-                      >
-                        {role.shortLabel}
-                      </span>
-                      {selected && <CheckCircle2 className="h-4 w-4 text-cyan-400" />}
-                    </div>
-                    <p className="text-sm font-semibold text-slate-100">{role.label}</p>
-                    <p className="text-xs leading-relaxed text-slate-400">
-                      {role.entryPoint}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-slate-800/80 pt-3 text-[11px]">
-                    <span className="font-mono tabular-nums text-slate-400">
-                      {role.permissions.length} scopes
-                    </span>
-                    <span className="font-medium text-cyan-400">
-                      /dashboard?workspace={role.workspace}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Four Core Treasury Capability Cards */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {CAPABILITIES.map(({ icon: Icon, title, tag, description }) => (
-            <Card key={title} className="border-slate-800 bg-[#111827] text-slate-100">
-              <CardContent className="space-y-3 p-5">
-                <div className="flex items-center justify-between">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-[#090D16] text-cyan-400">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="rounded border border-slate-700 bg-[#090D16] px-2 py-0.5 text-[10px] font-medium text-amber-300">
-                    {tag}
-                  </span>
-                </div>
-                <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
-                <p className="text-xs leading-relaxed text-slate-400">{description}</p>
-              </CardContent>
-            </Card>
           ))}
         </section>
+
+        {/* Hero Chart + Top Exceptions */}
+        <section className="grid gap-6 lg:grid-cols-12">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-7">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Intraday Cash Position (Expected vs. Actual)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Aggregate USD equivalent across Nostro &amp; Custodian rails
+                </p>
+              </div>
+              <Link
+                href={"/treasury/liquidity" as Route}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+              >
+                Forecast detail
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <IntradayPositionChart data={intradaySeries} />
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Top Exceptions by Urgency
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Prioritized by monetary impact &amp; cut-off SLA
+                </p>
+              </div>
+              <Link
+                href={"/shared/exceptions" as Route}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+              >
+                View all
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="space-y-3">
+              {filteredExceptions.map((exc) => (
+                <Link
+                  key={exc.id}
+                  href={`/shared/exceptions?id=${exc.id}` as Route}
+                  className="block rounded-lg border border-slate-200 p-3 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50/70"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${SEVERITY_PILL[exc.severity]}`}
+                    >
+                      <ShieldAlert className="h-3 w-3" />
+                      {exc.severity}
+                    </span>
+                    <span className="font-mono text-xs font-semibold tabular-nums text-slate-900">
+                      {formatCurrencyCompact(exc.amount, exc.currency)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs font-medium text-slate-900">
+                    {exc.title}
+                  </p>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{exc.counterparty}</span>
+                    <span className="font-mono tabular-nums">
+                      Cut-off {exc.cutoffTimeUtc} ({exc.slaRemainingMinutes}m)
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Upcoming Cut-offs + Data Feed Health */}
+        <section className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Upcoming Market Cut-offs
+              </h2>
+              <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                <Clock className="h-3.5 w-3.5" />
+                UTC Market Rails
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-2 font-medium">Payment Rail</th>
+                    <th className="py-2 font-medium">Cut-off</th>
+                    <th className="py-2 text-right font-medium">Pending</th>
+                    <th className="py-2 text-right font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {cutoffs.map((c) => (
+                    <tr key={c.id} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 font-medium text-slate-900">{c.rail}</td>
+                      <td className="py-2.5 font-mono tabular-nums text-slate-600">
+                        {c.cutoffUtc} ({c.minutesRemaining}m)
+                      </td>
+                      <td className="py-2.5 text-right font-mono tabular-nums text-slate-900">
+                        {formatCurrencyCompact(c.pendingAmount, c.currency)}
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <span
+                          className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${SEVERITY_PILL[c.status]}`}
+                        >
+                          {c.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Data Feed Health
+              </h2>
+              <span className="text-xs text-slate-500">Target latency &lt;30s</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500">
+                    <th className="py-2 font-medium">Feed</th>
+                    <th className="py-2 text-right font-medium">Latency</th>
+                    <th className="py-2 text-right font-medium">Auto-Match</th>
+                    <th className="py-2 text-right font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {feeds.map((f) => (
+                    <tr key={f.id} className="hover:bg-slate-50/70">
+                      <td className="py-2.5">
+                        <p className="font-medium text-slate-900">{f.source}</p>
+                        <p className="text-[11px] text-slate-400">{f.standard}</p>
+                      </td>
+                      <td className="py-2.5 text-right font-mono tabular-nums text-slate-700">
+                        {f.latencySeconds.toFixed(1)}s
+                      </td>
+                      <td className="py-2.5 text-right font-mono tabular-nums text-slate-900">
+                        {f.autoMatchRate.toFixed(1)}%
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <span
+                          className={`inline-flex rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${SEVERITY_PILL[f.status]}`}
+                        >
+                          {f.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
       </div>
-    </main>
+    </AppShell>
   );
 }

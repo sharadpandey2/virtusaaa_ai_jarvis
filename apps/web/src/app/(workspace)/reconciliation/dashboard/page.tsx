@@ -1,0 +1,128 @@
+"use client";
+
+import Link from "next/link";
+import type { Route } from "next";
+import { ArrowRight, GitCompareArrows, SearchCode } from "lucide-react";
+import { AppShell } from "@/components/layout/app-shell";
+import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { formatCurrencyCompact } from "@/lib/treasury-data";
+
+export default function ReconciliationDashboardPage() {
+  const { usingSampleData, gatewayOnline, feeds, exceptions, totals } = useTreasuryData();
+  const reconBreaks = exceptions.filter(
+    (e) => e.type === "Unmatched Break" || e.type === "Shortfall",
+  );
+
+  return (
+    <AppShell
+      title="Reconciliation Dashboard"
+      usingSampleData={usingSampleData}
+      gatewayOnline={gatewayOnline}
+      openExceptionsCount={totals.openExceptions}
+    >
+      <div className="mx-auto max-w-7xl space-y-6">
+        <section className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-medium text-slate-500">Auto-Match Rate</p>
+            <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-[#4F46E5]">
+              {totals.avgAutoMatchRate.toFixed(1)}%
+            </p>
+            <p className="mt-1 text-right text-[11px] text-slate-400">Target: &gt;85.0%</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-medium text-slate-500">Open Cash Breaks</p>
+            <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-amber-700">
+              {reconBreaks.length}
+            </p>
+            <p className="mt-1 text-right text-[11px] text-slate-400">
+              SWIFT MT &amp; ISO 20022
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+            <p className="text-xs font-medium text-slate-500">Active Ingestion Feeds</p>
+            <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-slate-900">
+              {feeds.length}
+            </p>
+            <p className="mt-1 text-right text-[11px] text-slate-400">Target latency &lt;30s</p>
+          </div>
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Statement &amp; Ledger Feed Health
+              </h2>
+              <Link
+                href={"/reconciliation/matching" as Route}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" />
+                Matching Queue
+              </Link>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-slate-200 text-slate-500">
+                <tr>
+                  <th className="py-2 font-medium">Feed</th>
+                  <th className="py-2 text-right font-medium">Latency</th>
+                  <th className="py-2 text-right font-medium">Auto-Match</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {feeds.map((f) => (
+                  <tr key={f.id}>
+                    <td className="py-2.5">
+                      <p className="font-medium text-slate-900">{f.source}</p>
+                      <p className="text-[11px] text-slate-400">{f.standard}</p>
+                    </td>
+                    <td className="py-2.5 text-right font-mono tabular-nums text-slate-700">
+                      {f.latencySeconds.toFixed(1)}s
+                    </td>
+                    <td className="py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
+                      {f.autoMatchRate.toFixed(1)}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900">
+                Breaks Requiring Investigation
+              </h2>
+              <Link
+                href={"/reconciliation/investigations" as Route}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+              >
+                <SearchCode className="h-3.5 w-3.5" />
+                Investigate
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="space-y-2.5">
+              {reconBreaks.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <p className="font-medium text-slate-900">{b.title}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {b.counterparty} • Owner: {b.owner}
+                    </p>
+                  </div>
+                  <span className="font-mono font-semibold tabular-nums text-slate-900">
+                    {formatCurrencyCompact(b.amount, b.currency)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+    </AppShell>
+  );
+}
