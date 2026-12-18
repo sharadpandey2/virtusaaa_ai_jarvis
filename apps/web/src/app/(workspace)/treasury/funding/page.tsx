@@ -68,19 +68,19 @@ export default function TreasuryFundingPage() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Projected Shortfall</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-rose-600">
               {formatCurrencyCompact(totals.projectedShortfallUsd, "USD")}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Available Liquidity</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-emerald-700">
               {formatCurrencyCompact(totals.availableLiquidityUsd, "USD")}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Suggested Actions</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-slate-900">
               {options.filter((o) => o.status === "suggested").length}
@@ -88,9 +88,9 @@ export default function TreasuryFundingPage() {
           </div>
         </section>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm shadow-lg shadow-sky-100/50">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+            <thead className="border-b border-sky-100 bg-sky-50/70 text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">ID</th>
                 <th className="px-4 py-3 font-medium">Facility</th>
@@ -101,15 +101,15 @@ export default function TreasuryFundingPage() {
                 <th className="px-4 py-3 text-right font-medium">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-sky-100/70">
               {options.map((opt) => (
-                <tr key={opt.id} className="hover:bg-slate-50">
+                <tr key={opt.id} className="hover:bg-sky-50/60">
                   <td className="px-4 py-3 font-mono font-medium text-slate-900">
                     {opt.id}
                   </td>
                   <td className="px-4 py-3 font-medium text-slate-900">
                     <span className="inline-flex items-center gap-1.5">
-                      <Landmark className="h-3.5 w-3.5 text-[#4F46E5]" />
+                      <Landmark className="h-3.5 w-3.5 text-sky-600" />
                       {opt.facility}
                     </span>
                   </td>
@@ -136,14 +136,14 @@ export default function TreasuryFundingPage() {
                         <button
                           type="button"
                           onClick={() => executeFunding(opt.id)}
-                          className="rounded-md bg-[#4F46E5] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-indigo-700"
+                          className="rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-2.5 py-1 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                         >
                           Confirm Move
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmId(null)}
-                          className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600"
+                          className="rounded-md border border-white/80 bg-white/75 backdrop-blur-sm px-2 py-1 text-[11px] text-slate-600"
                         >
                           Cancel
                         </button>
@@ -152,7 +152,7 @@ export default function TreasuryFundingPage() {
                       <button
                         type="button"
                         onClick={() => setConfirmId(opt.id)}
-                        className="rounded-md bg-[#4F46E5] px-3 py-1 text-[11px] font-medium text-white hover:bg-indigo-700"
+                        className="rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                       >
                         Execute
                       </button>

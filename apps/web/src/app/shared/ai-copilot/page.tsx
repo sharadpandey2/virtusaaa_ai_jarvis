@@ -39,13 +39,13 @@ export default function AiIntelligencePage() {
           {models.map((m) => (
             <div
               key={m.name}
-              className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs"
+              className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50"
             >
               <div className="flex items-center justify-between">
                 <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
                   {m.status}
                 </span>
-                <span className="font-mono text-[11px] font-medium text-[#4F46E5]">
+                <span className="font-mono text-[11px] font-medium text-sky-600">
                   Target: {m.target}
                 </span>
               </div>
@@ -55,7 +55,7 @@ export default function AiIntelligencePage() {
           ))}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
           <h2 className="text-sm font-semibold text-slate-900">
             Operator Feedback &amp; Model Overrides
           </h2>

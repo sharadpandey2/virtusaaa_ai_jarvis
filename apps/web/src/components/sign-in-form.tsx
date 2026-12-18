@@ -10,6 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import {
   ROLE_LIST,
   TREASURY_ROLES,
+  getWorkspaceRouteForRole,
   persistSelectedRole,
   resolveRoleFromEmail,
   type TreasuryRoleId,
@@ -47,9 +48,9 @@ export default function SignInForm({
             const roleDef = TREASURY_ROLES[selectedRole];
             persistSelectedRole(selectedRole);
             toast.success(`Authenticated as ${roleDef.label}`, {
-              description: "Opening your overview",
+              description: "Opening your dashboard",
             });
-            router.push("/overview");
+            router.push(getWorkspaceRouteForRole(selectedRole));
           },
           onError: (error) => {
             toast.error(error.error.message || error.error.statusText || "Sign in failed");
@@ -70,7 +71,7 @@ export default function SignInForm({
     try {
       const result = await authClient.signIn.social({
         provider: providerId as "microsoft" | "google",
-        callbackURL: `${window.location.origin}/overview`,
+        callbackURL: `${window.location.origin}${getWorkspaceRouteForRole(selectedRole)}`,
       });
       if (result?.error) {
         toast.info(`${providerLabel} SSO requires IdP client credentials`, {
@@ -222,9 +223,9 @@ export default function SignInForm({
             ))}
           </select>
           <p className="text-[11px] text-muted-foreground">
-            Overview route:{" "}
+            Dashboard route:{" "}
             <code className="rounded bg-background px-1.5 py-0.5 font-mono text-[10px] text-foreground">
-              /overview
+              {getWorkspaceRouteForRole(selectedRole)}
             </code>
           </p>
         </div>

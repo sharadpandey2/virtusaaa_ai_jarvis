@@ -15,7 +15,7 @@ const CHAIN_STEPS = [
     stage: "Settlement Impact",
     title: "Expected Cash Receipt Delayed",
     detail: "USD 5.00M incoming leg missed 14:00 UTC window",
-    tone: "border-slate-200 bg-slate-50 text-slate-900",
+    tone: "border-sky-100 bg-sky-50/70 text-slate-900",
   },
   {
     stage: "Cash Break",
@@ -36,7 +36,7 @@ export default function RootCausePage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-6 shadow-lg shadow-sky-100/50">
           <h2 className="text-sm font-semibold text-slate-900">
             Cross-Domain Correlation Chain — Incident INC-901
           </h2>

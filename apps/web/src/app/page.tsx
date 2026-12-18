@@ -19,7 +19,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import { ROLE_LIST, type TreasuryRoleId } from "@/lib/role-access";
+import { ROLE_LIST, getLoginRouteForRole, type TreasuryRoleId } from "@/lib/role-access";
 
 const ROLE_ICONS: Record<TreasuryRoleId, typeof TrendingUp> = {
   "liquidity-manager": TrendingUp,
@@ -458,7 +458,7 @@ export default function LandingPage() {
             return (
               <Link
                 key={role.id}
-                href={"/login" as Route}
+                href={getLoginRouteForRole(role.id)}
                 className="group flex gap-4 rounded-2xl border border-white/80 bg-white/75 p-6 shadow-lg shadow-sky-100/40 backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:border-pink-200 hover:bg-white hover:shadow-xl hover:shadow-pink-100/60"
               >
                 <span

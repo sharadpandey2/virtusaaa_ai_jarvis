@@ -15,9 +15,9 @@ export default function WorkflowManagementPage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-5">
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm shadow-lg shadow-sky-100/50">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+            <thead className="border-b border-sky-100 bg-sky-50/70 text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">Case ID</th>
                 <th className="px-4 py-3 font-medium">Routed Team</th>
@@ -27,13 +27,13 @@ export default function WorkflowManagementPage() {
                 <th className="px-4 py-3 text-right font-medium">SLA Timer</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-sky-100/70">
               {exceptions.map((exc) => (
-                <tr key={exc.id} className="hover:bg-slate-50">
+                <tr key={exc.id} className="hover:bg-sky-50/60">
                   <td className="px-4 py-3 font-mono font-medium text-slate-900">
                     {exc.id}
                   </td>
-                  <td className="px-4 py-3 font-medium text-[#4F46E5]">
+                  <td className="px-4 py-3 font-medium text-sky-600">
                     {exc.department}
                   </td>
                   <td className="px-4 py-3 text-slate-700">{exc.owner}</td>

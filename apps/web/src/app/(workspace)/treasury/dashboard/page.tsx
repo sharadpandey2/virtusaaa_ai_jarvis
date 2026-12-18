@@ -30,19 +30,19 @@ export default function TreasuryDashboardPage() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Total Cash Position</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-slate-900">
               {formatCurrencyCompact(totals.totalCashUsd, "USD")}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Available Liquidity</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-emerald-700">
               {formatCurrencyCompact(totals.availableLiquidityUsd, "USD")}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Projected Shortfall</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-rose-600">
               {formatCurrencyCompact(totals.projectedShortfallUsd, "USD")}
@@ -50,14 +50,14 @@ export default function TreasuryDashboardPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <section className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-900">
               Intraday Liquidity Curve
             </h2>
             <Link
               href={"/treasury/liquidity" as Route}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline"
             >
               Open Forecast
               <ArrowRight className="h-3.5 w-3.5" />
@@ -66,13 +66,13 @@ export default function TreasuryDashboardPage() {
           <IntradayPositionChart data={intradaySeries} />
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <section className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
           <h2 className="mb-3 text-sm font-semibold text-slate-900">
             Nostro &amp; Custody Accounts
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 text-slate-500">
+              <thead className="border-b border-sky-100 text-slate-500">
                 <tr>
                   <th className="py-2 font-medium">Bank / Account</th>
                   <th className="py-2 font-medium">Currency</th>
@@ -81,9 +81,9 @@ export default function TreasuryDashboardPage() {
                   <th className="py-2 text-right font-medium">Available</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-sky-100/70">
                 {positions.map((pos) => (
-                  <tr key={pos.id} className="hover:bg-slate-50">
+                  <tr key={pos.id} className="hover:bg-sky-50/60">
                     <td className="py-2.5">
                       <p className="font-medium text-slate-900">{pos.bank}</p>
                       <p className="font-mono text-[11px] text-slate-400">

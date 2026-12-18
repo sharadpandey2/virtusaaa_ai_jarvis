@@ -41,7 +41,7 @@ export default function ReportsAuditPage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
           <h2 className="text-sm font-semibold text-slate-900">
             BCBS 248 Intraday Liquidity Reporting
           </h2>
@@ -51,14 +51,14 @@ export default function ReportsAuditPage() {
           </p>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
-          <div className="border-b border-slate-200 px-4 py-3">
+        <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm shadow-lg shadow-sky-100/50">
+          <div className="border-b border-sky-100 px-4 py-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Read-Only Immutable Audit Trail (SHA-256)
             </h3>
           </div>
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+            <thead className="border-b border-sky-100 bg-sky-50/70 text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">Event ID</th>
                 <th className="px-4 py-3 font-medium">Service / Actor</th>
@@ -68,9 +68,9 @@ export default function ReportsAuditPage() {
                 <th className="px-4 py-3 text-right font-medium">Timestamp</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-sky-100/70">
               {AUDIT_LOGS.map((log) => (
-                <tr key={log.id} className="hover:bg-slate-50">
+                <tr key={log.id} className="hover:bg-sky-50/60">
                   <td className="px-4 py-3 font-mono font-medium text-slate-900">
                     {log.id}
                   </td>

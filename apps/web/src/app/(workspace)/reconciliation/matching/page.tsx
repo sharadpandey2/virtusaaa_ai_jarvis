@@ -70,7 +70,7 @@ export default function ReconciliationPage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
           <div className="flex flex-wrap gap-2">
             {(["all", "matched", "unmatched", "pending"] as const).map((s) => (
               <button
@@ -79,8 +79,8 @@ export default function ReconciliationPage() {
                 onClick={() => setStatusFilter(s)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize ${
                   statusFilter === s
-                    ? "bg-[#4F46E5] text-white"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    ? "bg-gradient-to-r from-sky-500 to-pink-500 text-white shadow-md shadow-pink-200/60"
+                    : "border border-sky-100 bg-sky-50/70 text-slate-600 hover:bg-sky-50"
                 }`}
               >
                 {s}
@@ -92,10 +92,10 @@ export default function ReconciliationPage() {
           </span>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm shadow-lg shadow-sky-100/50">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+              <thead className="border-b border-sky-100 bg-sky-50/70 text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Ref</th>
                   <th className="px-4 py-3 font-medium">Account</th>
@@ -107,11 +107,11 @@ export default function ReconciliationPage() {
                   <th className="px-4 py-3 text-right font-medium">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-sky-100/70">
                 {filtered.map((item) => {
                   const diff = item.actual - item.expected;
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50">
+                    <tr key={item.id} className="hover:bg-sky-50/60">
                       <td className="px-4 py-3 font-mono font-medium text-slate-900">
                         {item.id}
                       </td>

@@ -19,7 +19,7 @@ export function Topbar({
   openExceptionsCount: number;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 backdrop-blur-xs">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-sky-100/80 bg-white/70 px-6 backdrop-blur-xl">
       <div className="flex items-center gap-3">
         <h1 className="text-base font-semibold tracking-tight text-slate-900">
           {title}
@@ -33,7 +33,7 @@ export function Topbar({
           className={`hidden items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${
             gatewayOnline
               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-slate-200 bg-slate-50 text-slate-600"
+              : "border-sky-100 bg-white/70 text-slate-600"
           }`}
         >
           <span
@@ -54,7 +54,7 @@ export function Topbar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search accounts, breaks, counterparties..."
             aria-label="Global search"
-            className="h-8 w-64 rounded-lg border border-slate-200 bg-slate-50 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#4F46E5] focus:bg-white focus:outline-none"
+            className="h-8 w-64 rounded-lg border border-sky-100 bg-sky-50/60 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-sky-300 focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -65,11 +65,11 @@ export function Topbar({
         <button
           type="button"
           aria-label="Open alerts"
-          className="relative rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+          className="relative rounded-lg border border-sky-100 bg-white/80 p-1.5 text-slate-600 transition-colors hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700"
         >
           <Bell className="h-4 w-4" />
           {openExceptionsCount > 0 && (
-            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-semibold text-white">
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-r from-sky-500 to-pink-500 px-1 font-mono text-[10px] font-semibold text-white">
               {openExceptionsCount}
             </span>
           )}

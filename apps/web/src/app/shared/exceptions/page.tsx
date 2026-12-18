@@ -11,8 +11,8 @@ import type { ExceptionSeverity, TreasuryException } from "@/types/treasury";
 const SEVERITY_PILL: Record<ExceptionSeverity, string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
   high: "border-amber-200 bg-amber-50 text-amber-800",
-  medium: "border-slate-200 bg-slate-100 text-slate-700",
-  low: "border-slate-200 bg-slate-50 text-slate-600",
+  medium: "border-sky-100 bg-sky-50 text-slate-700",
+  low: "border-sky-100 bg-sky-50/70 text-slate-600",
 };
 
 export default function ExceptionsPage() {
@@ -55,7 +55,7 @@ export default function ExceptionsPage() {
       onSearchChange={setSearchQuery}
     >
       <div className="mx-auto max-w-7xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
           <div className="flex flex-wrap items-center gap-2">
             {(["all", "critical", "high", "medium", "low"] as const).map((sev) => (
               <button
@@ -64,8 +64,8 @@ export default function ExceptionsPage() {
                 onClick={() => setSeverityFilter(sev)}
                 className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
                   severityFilter === sev
-                    ? "bg-[#4F46E5] text-white"
-                    : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                    ? "bg-gradient-to-r from-sky-500 to-pink-500 text-white shadow-md shadow-pink-200/60"
+                    : "border border-sky-100 bg-sky-50/70 text-slate-600 hover:bg-sky-50"
                 }`}
               >
                 {sev}
@@ -78,8 +78,8 @@ export default function ExceptionsPage() {
             onClick={() => setGroupByIncident((v) => !v)}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
               groupByIncident
-                ? "border-[#4F46E5] bg-indigo-50 text-[#4F46E5]"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                ? "border-sky-300 bg-sky-50 text-sky-700"
+                : "border-white/80 bg-white/75 backdrop-blur-sm text-slate-700 hover:bg-sky-50/60"
             }`}
           >
             <Layers className="h-3.5 w-3.5" />
@@ -87,10 +87,10 @@ export default function ExceptionsPage() {
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm shadow-lg shadow-sky-100/50">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-slate-500">
+              <thead className="sticky top-0 border-b border-sky-100 bg-sky-50/70 text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">ID / Incident</th>
                   <th className="px-4 py-3 font-medium">Severity</th>
@@ -103,17 +103,17 @@ export default function ExceptionsPage() {
                   <th className="px-4 py-3 text-right font-medium">SLA</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-sky-100/70">
                 {filtered.map((exc) => (
                   <tr
                     key={exc.id}
                     onClick={() => setSelected(exc)}
-                    className="cursor-pointer transition-colors duration-150 hover:bg-slate-50"
+                    className="cursor-pointer transition-colors duration-150 hover:bg-sky-50/60"
                   >
                     <td className="px-4 py-3 font-mono font-medium text-slate-900">
                       {exc.id}
                       {groupByIncident && (
-                        <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600">
+                        <span className="ml-1.5 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] text-slate-600">
                           {exc.incidentGroupId}
                         </span>
                       )}

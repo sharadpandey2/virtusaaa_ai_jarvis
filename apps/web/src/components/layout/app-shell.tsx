@@ -24,7 +24,12 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] text-slate-900">
+    <div className="relative isolate flex min-h-screen bg-gradient-to-b from-sky-50 via-white to-pink-50 text-slate-900">
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute -top-40 left-1/2 h-[520px] w-[860px] -translate-x-1/2 rounded-full bg-sky-300/35 blur-[140px]" />
+        <div className="absolute top-1/2 -right-40 h-[420px] w-[420px] rounded-full bg-pink-300/35 blur-[120px]" />
+        <div className="absolute -bottom-40 -left-40 h-[420px] w-[420px] rounded-full bg-sky-200/45 blur-[120px]" />
+      </div>
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar

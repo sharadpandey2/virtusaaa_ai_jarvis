@@ -70,11 +70,11 @@ export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
             Expected (USD M)
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
-            <span className="h-0.5 w-4 bg-[#4F46E5]" />
+            <span className="h-0.5 w-4 bg-sky-500" />
             Actual Position
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-4 border-t-2 border-dashed border-[#4F46E5]" />
+            <span className="h-0.5 w-4 border-t-2 border-dashed border-pink-500" />
             Forecast &amp; Confidence Band
           </span>
         </div>
@@ -95,8 +95,8 @@ export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
       >
         <defs>
           <linearGradient id="actualFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#4F46E5" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#4F46E5" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#f472b6" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -124,7 +124,7 @@ export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
           );
         })}
 
-        {bandPolygon && <path d={bandPolygon} fill="#4F46E5" fillOpacity="0.1" />}
+        {bandPolygon && <path d={bandPolygon} fill="#38bdf8" fillOpacity="0.12" />}
         {actualArea && <path d={actualArea} fill="url(#actualFill)" />}
 
         <path
@@ -137,7 +137,7 @@ export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
           <path
             d={buildPath(actualPts)}
             fill="none"
-            stroke="#4F46E5"
+            stroke="#0ea5e9"
             strokeWidth="2.5"
           />
         )}
@@ -145,7 +145,7 @@ export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
           <path
             d={buildPath(forecastPts)}
             fill="none"
-            stroke="#4F46E5"
+            stroke="#ec4899"
             strokeWidth="2"
             strokeDasharray="5 4"
           />

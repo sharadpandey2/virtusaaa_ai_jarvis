@@ -10,6 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import {
   ROLE_LIST,
   TREASURY_ROLES,
+  getWorkspaceRouteForRole,
   persistSelectedRole,
   type TreasuryRoleId,
 } from "@/lib/role-access";
@@ -47,9 +48,9 @@ export default function SignUpForm({
             const roleDef = TREASURY_ROLES[selectedRole];
             persistSelectedRole(selectedRole);
             toast.success(`Account provisioned for ${roleDef.label}`, {
-              description: "Opening your overview",
+              description: "Opening your dashboard",
             });
-            router.push("/overview");
+            router.push(getWorkspaceRouteForRole(selectedRole));
           },
           onError: (error) => {
             toast.error(error.error.message || error.error.statusText || "Sign up failed");

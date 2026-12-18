@@ -16,7 +16,7 @@ export default function LiquidityForecastPage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+        <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
@@ -34,13 +34,13 @@ export default function LiquidityForecastPage() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
             <h3 className="text-sm font-semibold text-slate-900">Shortfall Windows</h3>
             <p className="mt-1 text-xs text-slate-500">
               15:30 UTC projected p10 dips to USD 94.10M due to unsettled DvP delivery #CS-88412.
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
             <h3 className="text-sm font-semibold text-slate-900">Suggested Funding</h3>
             <p className="mt-1 text-xs text-slate-500">
               Draw USD 5.00M intraday repo from Citibank Custody (CUST-USD-0411) — requires operator confirmation.

@@ -30,19 +30,19 @@ export default function CashPositionPage() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Total Cash (USD Eq.)</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-slate-900">
               {formatCurrencyCompact(totals.totalCashUsd, "USD")}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Available Liquidity</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-emerald-700">
               {formatCurrencyCompact(totals.availableLiquidityUsd, "USD")}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
             <p className="text-xs font-medium text-slate-500">Total Accounts</p>
             <p className="mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-slate-900">
               {positions.length}
@@ -50,10 +50,10 @@ export default function CashPositionPage() {
           </div>
         </section>
 
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm shadow-lg shadow-sky-100/50">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
+              <thead className="border-b border-sky-100 bg-sky-50/70 text-slate-500">
                 <tr>
                   <th className="px-4 py-3 font-medium">Bank &amp; Account</th>
                   <th className="px-4 py-3 font-medium">Type</th>
@@ -65,9 +65,9 @@ export default function CashPositionPage() {
                   <th className="px-4 py-3 text-right font-medium">Updated</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-sky-100/70">
                 {filtered.map((pos) => (
-                  <tr key={pos.id} className="hover:bg-slate-50">
+                  <tr key={pos.id} className="hover:bg-sky-50/60">
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{pos.bank}</p>
                       <p className="font-mono text-[11px] text-slate-400">

@@ -27,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} bg-[#F8FAFC] text-slate-900 antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} bg-gradient-to-b from-sky-50 via-white to-pink-50 text-slate-900 antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

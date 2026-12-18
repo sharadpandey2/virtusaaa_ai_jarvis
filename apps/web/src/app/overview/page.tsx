@@ -18,8 +18,8 @@ import { formatCurrencyCompact } from "@/lib/treasury-data";
 const SEVERITY_PILL: Record<string, string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
   high: "border-amber-200 bg-amber-50 text-amber-800",
-  medium: "border-slate-200 bg-slate-100 text-slate-700",
-  low: "border-slate-200 bg-slate-50 text-slate-600",
+  medium: "border-sky-100 bg-sky-50 text-slate-700",
+  low: "border-sky-100 bg-sky-50/70 text-slate-600",
   warning: "border-amber-200 bg-amber-50 text-amber-800",
   healthy: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
@@ -83,7 +83,7 @@ export default function OverviewPage() {
       label: "Auto-Match Rate",
       value: `${totals.avgAutoMatchRate.toFixed(1)}%`,
       sub: "Target: >85.0%",
-      tone: "text-[#4F46E5]",
+      tone: "text-sky-600",
     },
   ];
 
@@ -97,7 +97,7 @@ export default function OverviewPage() {
       onSearchChange={setSearchQuery}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm px-5 py-3.5 shadow-lg shadow-sky-100/50">
           <div>
             <p className="text-sm font-semibold text-slate-900">
               VIRTUS AI — Cash &amp; Liquidity Control Plane
@@ -108,7 +108,7 @@ export default function OverviewPage() {
           </div>
           <Link
             href={workspaceRoute}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-4 py-2 text-xs font-medium text-white shadow-md shadow-pink-200/60 transition-colors hover:from-sky-400 hover:to-pink-400"
           >
             <LayoutDashboard className="h-3.5 w-3.5" />
             Open My Workspace
@@ -121,7 +121,7 @@ export default function OverviewPage() {
           {kpis.map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs"
+              className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50"
             >
               <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
               <p
@@ -136,7 +136,7 @@ export default function OverviewPage() {
 
         {/* Hero Chart + Top Exceptions */}
         <section className="grid gap-6 lg:grid-cols-12">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-7">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50 lg:col-span-7">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
@@ -148,7 +148,7 @@ export default function OverviewPage() {
               </div>
               <Link
                 href={"/treasury/liquidity" as Route}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline"
               >
                 Forecast detail
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -157,7 +157,7 @@ export default function OverviewPage() {
             <IntradayPositionChart data={intradaySeries} />
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-5">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50 lg:col-span-5">
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-slate-900">
@@ -169,7 +169,7 @@ export default function OverviewPage() {
               </div>
               <Link
                 href={"/shared/exceptions" as Route}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#4F46E5] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline"
               >
                 View all
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -181,7 +181,7 @@ export default function OverviewPage() {
                 <Link
                   key={exc.id}
                   href={`/shared/exceptions?id=${exc.id}` as Route}
-                  className="block rounded-lg border border-slate-200 p-3 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50/70"
+                  className="block rounded-lg border border-sky-100 p-3 transition-colors duration-150 hover:border-sky-200 hover:bg-sky-50/60"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -211,7 +211,7 @@ export default function OverviewPage() {
 
         {/* Upcoming Cut-offs + Data Feed Health */}
         <section className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">
                 Upcoming Market Cut-offs
@@ -224,16 +224,16 @@ export default function OverviewPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-sky-100 text-slate-500">
                     <th className="py-2 font-medium">Payment Rail</th>
                     <th className="py-2 font-medium">Cut-off</th>
                     <th className="py-2 text-right font-medium">Pending</th>
                     <th className="py-2 text-right font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-sky-100/70">
                   {cutoffs.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/70">
+                    <tr key={c.id} className="hover:bg-sky-50/60">
                       <td className="py-2.5 font-medium text-slate-900">{c.rail}</td>
                       <td className="py-2.5 font-mono tabular-nums text-slate-600">
                         {c.cutoffUtc} ({c.minutesRemaining}m)
@@ -255,7 +255,7 @@ export default function OverviewPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs">
+          <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">
                 Data Feed Health
@@ -265,16 +265,16 @@ export default function OverviewPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-sky-100 text-slate-500">
                     <th className="py-2 font-medium">Feed</th>
                     <th className="py-2 text-right font-medium">Latency</th>
                     <th className="py-2 text-right font-medium">Auto-Match</th>
                     <th className="py-2 text-right font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-sky-100/70">
                   {feeds.map((f) => (
-                    <tr key={f.id} className="hover:bg-slate-50/70">
+                    <tr key={f.id} className="hover:bg-sky-50/60">
                       <td className="py-2.5">
                         <p className="font-medium text-slate-900">{f.source}</p>
                         <p className="text-[11px] text-slate-400">{f.standard}</p>
