@@ -1,6 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  getWorkspaceFromPathname,
+  getWorkspaceRouteForRole,
+  hasWorkspaceAccess,
+  readStoredRole,
+} from "@/lib/role-access";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
@@ -22,6 +29,17 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    const workspace = getWorkspaceFromPathname(pathname);
+    if (!workspace) return;
+    const role = readStoredRole();
+    if (role && !hasWorkspaceAccess(role, workspace)) {
+      router.replace(getWorkspaceRouteForRole(role));
+    }
+  }, [pathname, router]);
 
   return (
     <div className="relative isolate flex min-h-screen bg-gradient-to-b from-sky-50 via-white to-pink-50 text-slate-900">

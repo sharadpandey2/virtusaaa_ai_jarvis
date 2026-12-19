@@ -9,8 +9,14 @@ import { auth } from "@Cash-Liquidity/auth";
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule, { bodyParser: false });
 
+	const allowedOrigins = [
+		env.CORS_ORIGIN,
+		env.CORS_ORIGIN.replace("localhost", "127.0.0.1"),
+		env.CORS_ORIGIN.replace("127.0.0.1", "localhost"),
+	];
+
 	app.enableCors({
-		origin: env.CORS_ORIGIN,
+		origin: allowedOrigins,
 		methods: ["GET", "POST", "OPTIONS"],
 		allowedHeaders: ["Content-Type", "Authorization"],
 		credentials: true,

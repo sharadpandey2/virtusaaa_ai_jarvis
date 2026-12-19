@@ -10,6 +10,7 @@ const workspaceRoot = resolve(appDir, "../..");
 const turbopackRoot = existsSync(join(workspaceRoot, "packages")) ? workspaceRoot : appDir;
 
 const nextConfig: NextConfig = {
+	allowedDevOrigins: ["localhost", "127.0.0.1"],
 	typedRoutes: true,
 	reactCompiler: true,
 	turbopack: {

@@ -6,39 +6,9 @@ import type { Route } from "next";
 import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
+import { INITIAL_RELEASES, type ReleaseItem } from "@/features/settlements/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-
-interface ReleaseItem {
-  id: string;
-  rail: string;
-  counterparty: string;
-  amount: number;
-  currency: "USD" | "EUR" | "GBP";
-  cutoffUtc: string;
-  status: "pending_dual_control" | "released";
-}
-
-const INITIAL_RELEASES: ReleaseItem[] = [
-  {
-    id: "REL-401",
-    rail: "TARGET2",
-    counterparty: "BNP Paribas Paris",
-    amount: 1_200_000,
-    currency: "EUR",
-    cutoffUtc: "16:00 UTC",
-    status: "pending_dual_control",
-  },
-  {
-    id: "REL-402",
-    rail: "CHAPS UK",
-    counterparty: "Apex Clearing UK",
-    amount: 350_000,
-    currency: "GBP",
-    cutoffUtc: "15:30 UTC",
-    status: "pending_dual_control",
-  },
-];
 
 export default function SettlementsDashboardPage() {
   const { usingSampleData, gatewayOnline, cutoffs, totals } = useTreasuryData();

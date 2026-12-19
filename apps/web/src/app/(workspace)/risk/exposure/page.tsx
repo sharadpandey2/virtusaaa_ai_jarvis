@@ -2,28 +2,8 @@
 
 import { ArrowRight } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { CHAIN_STEPS } from "@/features/risk/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
-
-const CHAIN_STEPS = [
-  {
-    stage: "Upstream Event",
-    title: "DvP Securities Delivery #CS-88412 Failed",
-    detail: "Clearstream collateral allocation failed at 13:45 UTC",
-    tone: "border-amber-200 bg-amber-50 text-amber-900",
-  },
-  {
-    stage: "Settlement Impact",
-    title: "Expected Cash Receipt Delayed",
-    detail: "USD 5.00M incoming leg missed 14:00 UTC window",
-    tone: "border-sky-100 bg-sky-50/70 text-slate-900",
-  },
-  {
-    stage: "Cash Break",
-    title: "NOSTRO-USD-0014 Shortfall (USD 5.00M)",
-    detail: "JPMorgan Chase NY actual USD 37.50M vs. expected USD 42.50M",
-    tone: "border-rose-200 bg-rose-50 text-rose-900",
-  },
-];
 
 export default function RootCausePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();

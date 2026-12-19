@@ -1,23 +1,36 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Route } from "next";
 import {
   Activity,
   AlertTriangle,
+  Bell,
   BrainCircuit,
   ChevronLeft,
   ChevronRight,
   Clock,
+  FileCheck2,
   FileSpreadsheet,
   GitBranch,
   GitCompareArrows,
   Landmark,
   LayoutDashboard,
+  SearchCode,
+  Send,
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import {
+  TREASURY_ROLES,
+  getRoleForWorkspace,
+  getWorkspaceFromPathname,
+  getWorkspaceRouteForRole,
+  readStoredRole,
+  type TreasuryRoleId,
+} from "@/lib/role-access";
 
 interface NavItem {
   href: Route;
@@ -30,32 +43,80 @@ interface NavGroup {
   items: NavItem[];
 }
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    title: "Control Plane",
-    items: [
-      { href: "/overview" as Route, label: "Overview", icon: LayoutDashboard },
-      { href: "/treasury/cash-position" as Route, label: "Cash Position", icon: Wallet },
-      { href: "/reconciliation/matching" as Route, label: "Reconciliation", icon: GitCompareArrows },
-      { href: "/shared/exceptions" as Route, label: "Exceptions", icon: AlertTriangle },
-    ],
-  },
-  {
-    title: "Intelligence",
-    items: [
-      { href: "/treasury/liquidity" as Route, label: "Liquidity Forecast", icon: TrendingUp },
-      { href: "/risk/exposure" as Route, label: "Root Cause Analysis", icon: GitBranch },
-      { href: "/shared/ai-copilot" as Route, label: "AI Intelligence", icon: BrainCircuit },
-    ],
-  },
-  {
-    title: "Operations & Audit",
-    items: [
-      { href: "/settlements/cutoffs" as Route, label: "Workflow Management", icon: Clock },
-      { href: "/risk/audit" as Route, label: "Reports & Audit", icon: FileSpreadsheet },
-    ],
-  },
-];
+const ROLE_NAV: Record<TreasuryRoleId, NavGroup[]> = {
+  "liquidity-manager": [
+    {
+      title: "Treasury Desk",
+      items: [
+        { href: "/treasury/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+        { href: "/treasury/cash-position" as Route, label: "Cash Position", icon: Wallet },
+        { href: "/treasury/liquidity" as Route, label: "Liquidity Forecast", icon: TrendingUp },
+        { href: "/treasury/funding" as Route, label: "Funding", icon: Landmark },
+      ],
+    },
+    {
+      title: "Shared",
+      items: [
+        { href: "/shared/ai-copilot" as Route, label: "AI Copilot", icon: BrainCircuit },
+        { href: "/shared/notifications" as Route, label: "Notifications", icon: Bell },
+      ],
+    },
+  ],
+  "recon-analyst": [
+    {
+      title: "Reconciliation Desk",
+      items: [
+        { href: "/reconciliation/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+        { href: "/reconciliation/matching" as Route, label: "Matching Queue", icon: GitCompareArrows },
+        { href: "/reconciliation/investigations" as Route, label: "Investigations", icon: SearchCode },
+      ],
+    },
+    {
+      title: "Shared",
+      items: [
+        { href: "/shared/exceptions" as Route, label: "Exceptions", icon: AlertTriangle },
+        { href: "/shared/ai-copilot" as Route, label: "AI Copilot", icon: BrainCircuit },
+        { href: "/shared/notifications" as Route, label: "Notifications", icon: Bell },
+      ],
+    },
+  ],
+  "settlements-specialist": [
+    {
+      title: "Settlements Desk",
+      items: [
+        { href: "/settlements/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+        { href: "/settlements/payments" as Route, label: "Payments", icon: Send },
+        { href: "/settlements/cutoffs" as Route, label: "Cut-offs", icon: Clock },
+      ],
+    },
+    {
+      title: "Shared",
+      items: [
+        { href: "/shared/ai-copilot" as Route, label: "AI Copilot", icon: BrainCircuit },
+        { href: "/shared/notifications" as Route, label: "Notifications", icon: Bell },
+      ],
+    },
+  ],
+  "risk-controller": [
+    {
+      title: "Risk & Control",
+      items: [
+        { href: "/risk/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+        { href: "/risk/exposure" as Route, label: "Exposure & Root Cause", icon: GitBranch },
+        { href: "/risk/compliance" as Route, label: "Compliance", icon: FileCheck2 },
+        { href: "/risk/audit" as Route, label: "Audit Trail", icon: FileSpreadsheet },
+      ],
+    },
+    {
+      title: "Shared",
+      items: [
+        { href: "/shared/exceptions" as Route, label: "Exceptions", icon: AlertTriangle },
+        { href: "/shared/ai-copilot" as Route, label: "AI Copilot", icon: BrainCircuit },
+        { href: "/shared/notifications" as Route, label: "Notifications", icon: Bell },
+      ],
+    },
+  ],
+};
 
 export function Sidebar({
   collapsed,
@@ -65,6 +126,18 @@ export function Sidebar({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
+  const [storedRole, setStoredRole] = useState<TreasuryRoleId>("liquidity-manager");
+
+  useEffect(() => {
+    const stored = readStoredRole();
+    if (stored) setStoredRole(stored);
+  }, [pathname]);
+
+  const workspace = getWorkspaceFromPathname(pathname);
+  const activeRole = workspace ? getRoleForWorkspace(workspace) : storedRole;
+  const roleDef = TREASURY_ROLES[activeRole];
+  const navGroups = ROLE_NAV[activeRole];
+  const homeRoute = getWorkspaceRouteForRole(activeRole);
 
   return (
     <aside
@@ -73,7 +146,7 @@ export function Sidebar({
       }`}
     >
       <div className="flex h-14 items-center justify-between border-b border-sky-100/80 px-3.5">
-        <Link href={"/overview" as Route} className="flex items-center gap-2.5 overflow-hidden">
+        <Link href={homeRoute} className="flex items-center gap-2.5 overflow-hidden">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-pink-400 text-white shadow-lg shadow-sky-200">
             <Landmark className="h-4 w-4" />
           </span>
@@ -83,7 +156,7 @@ export function Sidebar({
                 VIRTUS AI
               </p>
               <p className="truncate text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                Cash &amp; Liquidity
+                {roleDef.shortLabel}
               </p>
             </div>
           )}
@@ -104,7 +177,7 @@ export function Sidebar({
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4">
-        {NAV_GROUPS.map((group) => (
+        {navGroups.map((group) => (
           <div key={group.title} className="space-y-1">
             {!collapsed && (
               <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">
@@ -112,7 +185,7 @@ export function Sidebar({
               </p>
             )}
             {group.items.map(({ href, label, icon: Icon }) => {
-              const active = pathname.startsWith(href);
+              const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link
                   key={href}
@@ -140,7 +213,7 @@ export function Sidebar({
           }`}
         >
           <Activity className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-          {!collapsed && <span className="truncate">99.95% Uptime Target</span>}
+          {!collapsed && <span className="truncate">{roleDef.workspaceTitle}</span>}
         </div>
       </div>
     </aside>

@@ -4,45 +4,9 @@ import { useState } from "react";
 import { CheckCircle2, Landmark } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
+import { INITIAL_FUNDING, type FundingOption } from "@/features/treasury/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-
-interface FundingOption {
-  id: string;
-  facility: string;
-  sourceAccount: string;
-  targetAccount: string;
-  amount: number;
-  currency: "USD" | "EUR" | "GBP";
-  costBps: number;
-  cutoffUtc: string;
-  status: "suggested" | "confirmed";
-}
-
-const INITIAL_FUNDING: FundingOption[] = [
-  {
-    id: "FND-301",
-    facility: "Intraday Repo Drawdown",
-    sourceAccount: "CUST-USD-0411 (Citibank)",
-    targetAccount: "NOSTRO-USD-0014 (JPMorgan NY)",
-    amount: 5_000_000,
-    currency: "USD",
-    costBps: 12,
-    cutoffUtc: "15:00 UTC",
-    status: "suggested",
-  },
-  {
-    id: "FND-302",
-    facility: "Inter-Account Nostro Sweep",
-    sourceAccount: "NOSTRO-EUR-0089 (Deutsche Bank)",
-    targetAccount: "TARGET2 Sweep Pool",
-    amount: 1_200_000,
-    currency: "EUR",
-    costBps: 0,
-    cutoffUtc: "16:00 UTC",
-    status: "suggested",
-  },
-];
 
 export default function TreasuryFundingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();

@@ -1,34 +1,8 @@
 "use client";
 
 import { AppShell } from "@/components/layout/app-shell";
+import { AUDIT_LOGS } from "@/features/risk/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
-
-const AUDIT_LOGS = [
-  {
-    id: "AUD-9904",
-    actor: "audit-compliance-service",
-    action: "BCBS_248_SNAPSHOT_RECORDED",
-    resource: "NOSTRO-USD-0014",
-    hash: "8f4e2a19c7b0...44d1",
-    timestampUtc: "14:22:08 UTC",
-  },
-  {
-    id: "AUD-9903",
-    actor: "alert-case-service",
-    action: "EXCEPTION_ROUTED_TO_TREASURY",
-    resource: "EXC-2041",
-    hash: "3c91b704e112...9a82",
-    timestampUtc: "14:20:11 UTC",
-  },
-  {
-    id: "AUD-9902",
-    actor: "ingestion-service",
-    action: "SWIFT_MT942_NORMALIZED",
-    resource: "NOSTRO-USD-0014",
-    hash: "1a7d55e8b204...7c09",
-    timestampUtc: "14:18:45 UTC",
-  },
-];
 
 export default function ReportsAuditPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();

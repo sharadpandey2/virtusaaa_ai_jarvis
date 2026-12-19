@@ -167,6 +167,36 @@ export function hasWorkspaceAccess(
   return TREASURY_ROLES[role].workspace === workspace;
 }
 
+export function getWorkspaceFromPathname(pathname: string): WorkspaceId | null {
+  const first = pathname.split("/")[1];
+  if (first === "treasury") return "liquidity";
+  if (first === "reconciliation") return "reconciliation";
+  if (first === "settlements") return "settlements";
+  if (first === "risk") return "risk";
+  return null;
+}
+
+export function getRoleForWorkspace(workspace: WorkspaceId): TreasuryRoleId {
+  const routes: Record<WorkspaceId, TreasuryRoleId> = {
+    liquidity: "liquidity-manager",
+    reconciliation: "recon-analyst",
+    settlements: "settlements-specialist",
+    risk: "risk-controller",
+  };
+  return routes[workspace];
+}
+
+export function readStoredRole(): TreasuryRoleId | null {
+  if (typeof window === "undefined") return null;
+  const stored = window.localStorage.getItem(ROLE_STORAGE_KEY);
+  if (isValidRole(stored)) return stored;
+  const cookie = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith(`${ROLE_STORAGE_KEY}=`))
+    ?.split("=")[1];
+  return isValidRole(cookie) ? cookie : null;
+}
+
 export function persistSelectedRole(role: TreasuryRoleId): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(ROLE_STORAGE_KEY, role);

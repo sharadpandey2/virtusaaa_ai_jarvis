@@ -16,6 +16,8 @@ provider: "pg",
 	}),
 	trustedOrigins: [
 		env.CORS_ORIGIN,
+		env.CORS_ORIGIN.replace("localhost", "127.0.0.1"),
+		env.CORS_ORIGIN.replace("127.0.0.1", "localhost"),
 	],
 	emailAndPassword: {
 		enabled: true,

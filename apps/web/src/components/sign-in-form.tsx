@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "@tanstack/react-form";
 import { Building2, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
@@ -38,25 +39,31 @@ export default function SignInForm({
       password: "",
     },
     onSubmit: async ({ value }) => {
-      await authClient.signIn.email(
-        {
-          email: value.email,
-          password: value.password,
-        },
-        {
-          onSuccess: () => {
-            const roleDef = TREASURY_ROLES[selectedRole];
-            persistSelectedRole(selectedRole);
-            toast.success(`Authenticated as ${roleDef.label}`, {
-              description: "Opening your dashboard",
-            });
-            router.push(getWorkspaceRouteForRole(selectedRole));
+      try {
+        await authClient.signIn.email(
+          {
+            email: value.email,
+            password: value.password,
           },
-          onError: (error) => {
-            toast.error(error.error.message || error.error.statusText || "Sign in failed");
+          {
+            onSuccess: () => {
+              const roleDef = TREASURY_ROLES[selectedRole];
+              persistSelectedRole(selectedRole);
+              toast.success(`Authenticated as ${roleDef.label}`, {
+                description: "Opening your dashboard",
+              });
+              router.push(getWorkspaceRouteForRole(selectedRole));
+            },
+            onError: (error) => {
+              toast.error(error.error.message || error.error.statusText || "Sign in failed");
+            },
           },
-        },
-      );
+        );
+      } catch {
+        toast.error("Cannot reach the server", {
+          description: "Check that the API server is running on port 3000.",
+        });
+      }
     },
     validators: {
       onSubmit: z.object({
@@ -164,7 +171,15 @@ export default function SignInForm({
         <form.Field name="password">
           {(field) => (
             <div className="space-y-1.5">
-              <Label htmlFor={field.name}>Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor={field.name}>Password</Label>
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-sky-600 hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <Input
                   id={field.name}

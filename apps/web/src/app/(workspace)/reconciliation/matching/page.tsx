@@ -2,51 +2,9 @@
 
 import { useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { RECON_ITEMS } from "@/features/reconciliation/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-
-const RECON_ITEMS = [
-  {
-    id: "REC-101",
-    account: "NOSTRO-USD-0014",
-    source: "SWIFT MT",
-    expected: 42_500_000,
-    actual: 37_500_000,
-    currency: "USD",
-    status: "unmatched",
-    timestampUtc: "14:22:08 UTC",
-  },
-  {
-    id: "REC-102",
-    account: "NOSTRO-EUR-0089",
-    source: "ISO 20022",
-    expected: 24_000_000,
-    actual: 24_000_000,
-    currency: "EUR",
-    status: "matched",
-    timestampUtc: "14:21:54 UTC",
-  },
-  {
-    id: "REC-103",
-    account: "NOSTRO-GBP-0032",
-    source: "ISO 20022",
-    expected: 14_200_000,
-    actual: 13_850_000,
-    currency: "GBP",
-    status: "pending",
-    timestampUtc: "14:21:40 UTC",
-  },
-  {
-    id: "REC-104",
-    account: "CUST-USD-0411",
-    source: "Ledger",
-    expected: 18_400_000,
-    actual: 18_400_000,
-    currency: "USD",
-    status: "matched",
-    timestampUtc: "14:22:01 UTC",
-  },
-] as const;
 
 const STATUS_STYLE: Record<string, string> = {
   matched: "border-emerald-200 bg-emerald-50 text-emerald-700",

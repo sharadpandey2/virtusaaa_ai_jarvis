@@ -37,26 +37,32 @@ export default function SignUpForm({
       password: "",
     },
     onSubmit: async ({ value }) => {
-      await authClient.signUp.email(
-        {
-          email: value.email,
-          password: value.password,
-          name: value.name,
-        },
-        {
-          onSuccess: () => {
-            const roleDef = TREASURY_ROLES[selectedRole];
-            persistSelectedRole(selectedRole);
-            toast.success(`Account provisioned for ${roleDef.label}`, {
-              description: "Opening your dashboard",
-            });
-            router.push(getWorkspaceRouteForRole(selectedRole));
+      try {
+        await authClient.signUp.email(
+          {
+            email: value.email,
+            password: value.password,
+            name: value.name,
           },
-          onError: (error) => {
-            toast.error(error.error.message || error.error.statusText || "Sign up failed");
+          {
+            onSuccess: () => {
+              const roleDef = TREASURY_ROLES[selectedRole];
+              persistSelectedRole(selectedRole);
+              toast.success(`Account provisioned for ${roleDef.label}`, {
+                description: "Opening your dashboard",
+              });
+              router.push(getWorkspaceRouteForRole(selectedRole));
+            },
+            onError: (error) => {
+              toast.error(error.error.message || error.error.statusText || "Sign up failed");
+            },
           },
-        },
-      );
+        );
+      } catch {
+        toast.error("Cannot reach the server", {
+          description: "Check that the API server is running on port 3000.",
+        });
+      }
     },
     validators: {
       onSubmit: z.object({

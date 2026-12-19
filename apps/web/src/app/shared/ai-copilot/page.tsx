@@ -1,5 +1,6 @@
 "use client";
 
+import { CopilotBrief } from "@/components/ai/copilot-brief";
 import { AppShell } from "@/components/layout/app-shell";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 
@@ -35,6 +36,8 @@ export default function AiIntelligencePage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-6">
+        <CopilotBrief />
+
         <div className="grid gap-4 md:grid-cols-3">
           {models.map((m) => (
             <div
