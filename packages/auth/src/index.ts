@@ -22,6 +22,21 @@ provider: "pg",
 	emailAndPassword: {
 		enabled: true,
 	},
+	user: {
+		additionalFields: {
+			role: {
+				type: "string",
+				required: false,
+				defaultValue: "recon-analyst",
+				input: true,
+			},
+			department: {
+				type: "string",
+				required: false,
+				input: true,
+			},
+		},
+	},
 	advanced: {
 		defaultCookieAttributes: {
 			sameSite: env.NODE_ENV === "production" ? "none" : "lax",

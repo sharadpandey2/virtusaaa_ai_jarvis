@@ -23,6 +23,16 @@ async function bootstrap() {
 	});
 
 	const expressApp = app.getHttpAdapter().getInstance();
+	expressApp.use((_req: any, res: any, next: () => void) => {
+		res.setHeader("X-Content-Type-Options", "nosniff");
+		res.setHeader("X-Frame-Options", "DENY");
+		res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+		res.setHeader("X-XSS-Protection", "0");
+		if (env.NODE_ENV === "production") {
+			res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+		}
+		next();
+	});
 	expressApp.all("/api/auth/*path", toNodeHandler(auth));
 	expressApp.use(express.json());
 	expressApp.use(express.urlencoded({ extended: true }));
