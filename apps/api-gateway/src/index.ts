@@ -1,10 +1,8 @@
 import "reflect-metadata";
 import { env } from "@Cash-Liquidity/env/server";
 import { NestFactory } from "@nestjs/core";
-import { toNodeHandler } from "better-auth/node";
 import express from "express";
 import { AppModule } from "./app.module";
-import { auth } from "@Cash-Liquidity/auth";
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule, { bodyParser: false });
