@@ -33,7 +33,10 @@ async function bootstrap() {
 		}
 		next();
 	});
-	expressApp.all("/api/auth/*path", toNodeHandler(auth));
+	expressApp.all("/api/auth/*path", (req: any, res: any) => {
+		const target = `${env.BETTER_AUTH_URL}${req.originalUrl.replace(/^\/api\/auth/, "")}`;
+		res.redirect(307, target);
+	});
 	expressApp.use(express.json());
 	expressApp.use(express.urlencoded({ extended: true }));
 

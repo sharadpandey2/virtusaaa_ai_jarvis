@@ -9,12 +9,17 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { auth } from "@Cash-Liquidity/auth";
-import { fromNodeHeaders } from "better-auth/node";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { checkRateLimit } from "./lib/rate-limit";
 
 export const ROLES_KEY = "roles";
 export const Roles = (...roles: string[]) => SetMetadata(ROLES_KEY, roles);
+
+const neonAuthUrl = process.env.BETTER_AUTH_URL ?? "";
+const jwksUrl =
+  process.env.NEON_AUTH_JWKS_URL ??
+  (neonAuthUrl ? `${neonAuthUrl}/.well-known/jwks.json` : "");
+const remoteJwks = jwksUrl ? createRemoteJWKSet(new URL(jwksUrl)) : null;
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -22,21 +27,51 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest();
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-    });
+    let user: Record<string, unknown> | null = null;
+    let sessionData: Record<string, unknown> | null = null;
 
-    if (!session?.user) {
-      throw new UnauthorizedException("Valid Better Auth session required");
+    const authHeader = req.headers?.authorization;
+    if (remoteJwks && typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+      const token = authHeader.slice(7).trim();
+      try {
+        const { payload } = await jwtVerify(token, remoteJwks);
+        user = {
+          id: String(payload.sub ?? ""),
+          email: payload.email,
+          name: payload.name,
+          role: payload.role ?? "recon-analyst",
+        };
+        sessionData = { token, issuer: payload.iss };
+      } catch {
+        throw new UnauthorizedException("Invalid Neon Auth JWT");
+      }
+    } else if (req.headers?.cookie) {
+      const res = await fetch(`${neonAuthUrl}/get-session`, {
+        headers: { cookie: String(req.headers.cookie) },
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          user?: Record<string, unknown>;
+          session?: Record<string, unknown>;
+        } | null;
+        if (data?.user) {
+          user = data.user;
+          sessionData = data.session ?? null;
+        }
+      }
     }
 
-    const rate = await checkRateLimit(session.user.id);
+    if (!user || !user.id) {
+      throw new UnauthorizedException("Valid Neon Auth session or JWT required");
+    }
+
+    const rate = await checkRateLimit(String(user.id));
     if (!rate.success) {
       throw new HttpException("Rate limit exceeded", HttpStatus.TOO_MANY_REQUESTS);
     }
 
-    req.user = session.user;
-    req.session = session.session;
+    req.user = user;
+    req.session = sessionData;
 
     const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
       context.getHandler(),
@@ -44,7 +79,7 @@ export class AuthGuard implements CanActivate {
     ]);
 
     if (requiredRoles && requiredRoles.length > 0) {
-      const userRole = String((session.user as { role?: string }).role ?? "recon-analyst");
+      const userRole = String(user.role ?? "recon-analyst");
       if (!requiredRoles.includes(userRole)) {
         throw new ForbiddenException(`Role '${userRole}' is not authorized for this resource`);
       }
