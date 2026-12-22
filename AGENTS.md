@@ -32,6 +32,8 @@ This file provides context about the project for AI assistants.
 ### Additional Features
 - Testing: vitest
 - Caching: redis
+- Settlements workspace: cut-off queue, upstream failure triage, disposition routing, remediation approvals, evidence verification, and counterparty pattern feedback pages under `apps/web/src/app/(workspace)/settlements/`
+- Risk workspace: policy/limit governance, model risk & drift, BCBS 248 reporting, stress testing, audit/SoD review, and escalation sign-off pages under `apps/web/src/app/(workspace)/risk/` (sample data in `apps/web/src/features/risk/governance-data.ts`)
 
 ## Project Structure
 

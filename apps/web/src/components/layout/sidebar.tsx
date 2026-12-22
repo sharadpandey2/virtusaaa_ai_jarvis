@@ -13,13 +13,16 @@ import {
   ChevronRight,
   Clock,
   FileCheck2,
+  FileSearch,
   FileSpreadsheet,
   GitBranch,
   GitCompareArrows,
   Landmark,
   LayoutDashboard,
+  Repeat,
   SearchCode,
   Send,
+  ShieldCheck,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -85,8 +88,19 @@ const ROLE_NAV: Record<TreasuryRoleId, NavGroup[]> = {
       title: "Settlements Desk",
       items: [
         { href: "/settlements/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+        { href: "/settlements/cutoff-queue" as Route, label: "Cut-off & Queue", icon: Clock },
+        { href: "/settlements/upstream-failures" as Route, label: "Upstream Failures", icon: AlertTriangle },
         { href: "/settlements/payments" as Route, label: "Payments", icon: Send },
-        { href: "/settlements/cutoffs" as Route, label: "Cut-offs", icon: Clock },
+        { href: "/settlements/cutoffs" as Route, label: "Workflow Queue", icon: GitCompareArrows },
+      ],
+    },
+    {
+      title: "Triage & Resolution",
+      items: [
+        { href: "/settlements/disposition" as Route, label: "Disposition & Routing", icon: GitBranch },
+        { href: "/settlements/remediation" as Route, label: "Remediation & Approvals", icon: ShieldCheck },
+        { href: "/settlements/evidence" as Route, label: "Evidence & Audit", icon: FileSearch },
+        { href: "/settlements/patterns" as Route, label: "Pattern Feedback", icon: Repeat },
       ],
     },
     {
@@ -105,6 +119,22 @@ const ROLE_NAV: Record<TreasuryRoleId, NavGroup[]> = {
         { href: "/risk/exposure" as Route, label: "Exposure & Root Cause", icon: GitBranch },
         { href: "/risk/compliance" as Route, label: "Compliance", icon: FileCheck2 },
         { href: "/risk/audit" as Route, label: "Audit Trail", icon: FileSpreadsheet },
+      ],
+    },
+    {
+      title: "Governance",
+      items: [
+        { href: "/risk/governance" as Route, label: "Policy & Limits", icon: ShieldCheck },
+        { href: "/risk/model-risk" as Route, label: "Model Risk & Drift", icon: TrendingUp },
+        { href: "/risk/reporting" as Route, label: "BCBS 248 Reporting", icon: FileSpreadsheet },
+        { href: "/risk/stress-testing" as Route, label: "Stress Testing", icon: Activity },
+      ],
+    },
+    {
+      title: "Oversight",
+      items: [
+        { href: "/risk/audit-review" as Route, label: "SoD & Audit Review", icon: FileSearch },
+        { href: "/risk/escalations" as Route, label: "Escalation & Sign-Off", icon: AlertTriangle },
       ],
     },
     {
