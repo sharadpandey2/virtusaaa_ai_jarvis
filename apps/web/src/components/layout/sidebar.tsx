@@ -52,9 +52,11 @@ const ROLE_NAV: Record<TreasuryRoleId, NavGroup[]> = {
       title: "Treasury Desk",
       items: [
         { href: "/treasury/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
-        { href: "/treasury/cash-position" as Route, label: "Cash Position", icon: Wallet },
-        { href: "/treasury/liquidity" as Route, label: "Liquidity Forecast", icon: TrendingUp },
-        { href: "/treasury/funding" as Route, label: "Funding", icon: Landmark },
+        { href: "/treasury/cash-position" as Route, label: "Cash & Position Ladder", icon: Wallet },
+        { href: "/treasury/liquidity" as Route, label: "Forecast & Stress Test", icon: TrendingUp },
+        { href: "/treasury/bcbs248" as Route, label: "BCBS 248", icon: FileCheck2 },
+        { href: "/treasury/funding" as Route, label: "Funding & Approvals", icon: Landmark },
+        { href: "/treasury/anomalies" as Route, label: "Anomaly Alerts", icon: AlertTriangle },
       ],
     },
     {
@@ -70,8 +72,11 @@ const ROLE_NAV: Record<TreasuryRoleId, NavGroup[]> = {
       title: "Reconciliation Desk",
       items: [
         { href: "/reconciliation/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
-        { href: "/reconciliation/matching" as Route, label: "Matching Queue", icon: GitCompareArrows },
-        { href: "/reconciliation/investigations" as Route, label: "Investigations", icon: SearchCode },
+        { href: "/reconciliation/investigations" as Route, label: "Break Queue", icon: SearchCode },
+        { href: "/reconciliation/matching" as Route, label: "Matching & Resolution", icon: GitCompareArrows },
+        { href: "/reconciliation/threading" as Route, label: "Event Threading", icon: GitBranch },
+        { href: "/reconciliation/copilot" as Route, label: "Copilot & Escalation", icon: BrainCircuit },
+        { href: "/reconciliation/feedback" as Route, label: "Feedback & Outcomes", icon: FileCheck2 },
       ],
     },
     {
