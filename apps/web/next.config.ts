@@ -7,6 +7,10 @@ import type { NextConfig } from "next";
 
 const appDir = dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = resolve(appDir, "../..");
+const rootEnvLocal = join(workspaceRoot, ".env.local");
+if (existsSync(rootEnvLocal)) {
+	process.loadEnvFile(rootEnvLocal);
+}
 const turbopackRoot = existsSync(join(workspaceRoot, "packages")) ? workspaceRoot : appDir;
 
 const nextConfig: NextConfig = {

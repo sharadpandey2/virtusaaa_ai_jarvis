@@ -27,6 +27,7 @@ This file provides context about the project for AI assistants.
 
 ### Authentication
 - Provider: better-auth-organizations
+- Web app: Neon Auth via `@neon/auth` (proxy at `/api/auth/[...path]`, env from root `.env.local`)
 
 ### Additional Features
 - Testing: vitest
