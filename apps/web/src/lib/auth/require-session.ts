@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/server";
+import { getAuth } from "@/lib/auth/server";
 import {
   ROLE_STORAGE_KEY,
   SANDBOX_STORAGE_KEY,
@@ -22,7 +22,7 @@ export async function requireWorkspaceSession(): Promise<void> {
 
   let hasSession = false;
   try {
-    const { data: session, error } = await auth.getSession();
+    const { data: session, error } = await getAuth().getSession();
     hasSession = !error && Boolean(session?.user);
   } catch {
     hasSession = false;
