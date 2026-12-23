@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import type { CanonicalTransaction } from "@Cash-Liquidity/kafka-contracts";
+import type { CanonicalTransaction } from "@Cash-Liquidity/contracts";
 
 const xmlParser = new XMLParser({
   ignoreAttributes: false,

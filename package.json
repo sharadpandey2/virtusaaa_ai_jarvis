@@ -7,7 +7,7 @@
     "build": "turbo build",
     "check-types": "turbo check-types",
     "dev:web": "turbo -F web dev",
-    "dev:server": "turbo -F server dev",
+    "dev:server": "turbo -F api-service dev",
     "db:push": "turbo -F @Cash-Liquidity/db db:push",
     "db:studio": "turbo -F @Cash-Liquidity/db db:studio",
     "db:generate": "turbo -F @Cash-Liquidity/db db:generate",
@@ -16,7 +16,7 @@
     "db:watch": "turbo -F @Cash-Liquidity/db db:watch",
     "db:stop": "turbo -F @Cash-Liquidity/db db:stop",
     "db:down": "turbo -F @Cash-Liquidity/db db:down",
-    "test": "pnpm --filter web test && pnpm --filter server test && pnpm --filter @Cash-Liquidity/api test"
+    "test": "pnpm --filter web test && pnpm --filter api-service test && pnpm --filter @Cash-Liquidity/api test"
   },
   "packageManager": "pnpm@11.9.0",
   "dependencies": {

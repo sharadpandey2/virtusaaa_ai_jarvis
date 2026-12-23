@@ -11,6 +11,7 @@ supportedArchitectures:
 allowBuilds:
   esbuild: true
   protobufjs: true
+  msgpackr-extract: false
 overrides:
   kysely: "0.28.17"
 catalog:
