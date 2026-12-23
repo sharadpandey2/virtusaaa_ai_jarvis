@@ -1,15 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { CheckCircle2, Repeat, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  PATTERN_TAGS,
-  type PatternTag,
-} from "@/features/settlements/operations-data";
+import { type PatternTag } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const TYPE_STYLE: Record<PatternTag["patternType"], string> = {
   "Settlement Lag": "border-amber-200 bg-amber-50 text-amber-800",
@@ -23,27 +21,32 @@ const STATUS_STYLE: Record<PatternTag["status"], string> = {
   rejected: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
+const INITIAL_STATE = buildSettlementsSeed();
+
 export default function PatternFeedbackPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [tags, setTags] = useState<PatternTag[]>(PATTERN_TAGS);
+  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const tags = state.patternTags;
 
   const proposedCount = tags.filter((t) => t.status === "proposed").length;
   const appliedCount = tags.filter((t) => t.status === "applied").length;
   const pendingCount = tags.filter((t) => t.status === "rejected").length;
 
-  const updateStatus = (id: string, status: PatternTag["status"]) => {
-    setTags((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
-    toast.success(
-      status === "applied"
-        ? `${id} feedback applied`
-        : `${id} feedback rejected`,
-      {
-        description:
-          status === "applied"
-            ? "Change queued for the model and rule owners."
-            : "Tag kept for reference. No rule change is made.",
-      },
-    );
+  const updateStatus = async (id: string, status: PatternTag["status"]) => {
+    const result = await apply("patterns.setStatus", { id, status });
+    if (result.ok) {
+      toast.success(
+        status === "applied" ? `${id} feedback applied` : `${id} feedback rejected`,
+        {
+          description:
+            status === "applied"
+              ? "Change saved and logged for the model and rule owners."
+              : "Tag kept for reference. No rule change is made.",
+        },
+      );
+    } else {
+      toast.error(result.error);
+    }
   };
 
   return (
@@ -137,7 +140,9 @@ export default function PatternFeedbackPage() {
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => updateStatus(tag.id, "applied")}
+                  onClick={() => {
+                    void updateStatus(tag.id, "applied");
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                 >
                   <CheckCircle2 className="h-3 w-3" />
@@ -145,7 +150,9 @@ export default function PatternFeedbackPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => updateStatus(tag.id, "rejected")}
+                  onClick={() => {
+                    void updateStatus(tag.id, "rejected");
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                 >
                   <XCircle className="h-3 w-3" />

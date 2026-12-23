@@ -286,7 +286,9 @@ export interface RemediationAction {
   requiredRole: string;
   status: "draft" | "awaiting_first_signoff" | "awaiting_second_signoff" | "ready_for_handoff";
   firstSigner: string | null;
+  firstSignerId?: string | null;
   secondSigner: string | null;
+  secondSignerId?: string | null;
 }
 
 export const REMEDIATION_ACTIONS: RemediationAction[] = [

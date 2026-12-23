@@ -1,16 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { Lock, PenLine, ShieldCheck, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  REMEDIATION_ACTIONS,
-  type RemediationAction,
-} from "@/features/settlements/operations-data";
+import { type RemediationAction } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const STATUS_LABEL: Record<RemediationAction["status"], string> = {
   draft: "Draft",
@@ -26,45 +24,44 @@ const STATUS_STYLE: Record<RemediationAction["status"], string> = {
   ready_for_handoff: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
+const INITIAL_STATE = buildSettlementsSeed();
+
 export default function RemediationApprovalPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [actions, setActions] = useState<RemediationAction[]>(REMEDIATION_ACTIONS);
+  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const actions = state.remediations;
 
-  const submitForApproval = (id: string) => {
-    setActions((prev) =>
-      prev.map((a) =>
-        a.id === id ? { ...a, status: "awaiting_first_signoff" } : a,
-      ),
-    );
-    toast.success(`${id} sent for approval`, {
-      description: "The action waits for authorised staff sign-off. AI cannot execute it.",
-    });
+  const submitForApproval = async (id: string) => {
+    const result = await apply("remediations.submit", { id });
+    if (result.ok) {
+      toast.success(`${id} sent for approval`, {
+        description: "The action waits for authorised staff sign-off. AI cannot execute it.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const firstSignoff = (id: string) => {
-    setActions((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? { ...a, firstSigner: "S. Kapoor (Treasury Ops)", status: "awaiting_second_signoff" }
-          : a,
-      ),
-    );
-    toast.success(`${id} has the first sign-off`, {
-      description: "A second authorised signer must approve before handoff.",
-    });
+  const firstSignoff = async (id: string) => {
+    const result = await apply("remediations.firstSignoff", { id });
+    if (result.ok) {
+      toast.success(`${id} has the first sign-off`, {
+        description: "A second authorised signer must approve before handoff.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const secondSignoff = (id: string) => {
-    setActions((prev) =>
-      prev.map((a) =>
-        a.id === id
-          ? { ...a, secondSigner: "M. Lindqvist (Authorised Approver)", status: "ready_for_handoff" }
-          : a,
-      ),
-    );
-    toast.success(`${id} passed dual sign-off`, {
-      description: "Action is ready for an operator to execute in the bank portal.",
-    });
+  const secondSignoff = async (id: string) => {
+    const result = await apply("remediations.secondSignoff", { id });
+    if (result.ok) {
+      toast.success(`${id} passed dual sign-off`, {
+        description: "Action is ready for an operator to execute in the bank portal.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
   const readyCount = actions.filter((a) => a.status === "ready_for_handoff").length;
@@ -123,6 +120,26 @@ export default function RemediationApprovalPage() {
                     {action.counterparty}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-slate-500">{action.reference}</p>
+                  {action.reference.includes("UPF-") && (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Linked upstream failure:{" "}
+                      <span className="font-medium text-slate-700">
+                        {state.failures.find((failure) =>
+                          action.reference.includes(failure.id),
+                        )?.status ?? "not found"}
+                      </span>
+                    </p>
+                  )}
+                  {action.reference.includes("DSP-") && (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Linked disposition:{" "}
+                      <span className="font-medium text-slate-700">
+                        {state.dispositions
+                          .find((entry) => action.reference.includes(entry.id))
+                          ?.status.replaceAll("_", " ") ?? "not found"}
+                      </span>
+                    </p>
+                  )}
                 </div>
                 <p className="font-mono text-lg font-semibold tabular-nums text-slate-900">
                   {formatCurrencyCompact(action.amount, action.currency)}
@@ -158,7 +175,9 @@ export default function RemediationApprovalPage() {
                 {action.status === "draft" && (
                   <button
                     type="button"
-                    onClick={() => submitForApproval(action.id)}
+                    onClick={() => {
+                      void submitForApproval(action.id);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     <PenLine className="h-3 w-3" />
@@ -168,7 +187,9 @@ export default function RemediationApprovalPage() {
                 {action.status === "awaiting_first_signoff" && (
                   <button
                     type="button"
-                    onClick={() => firstSignoff(action.id)}
+                    onClick={() => {
+                      void firstSignoff(action.id);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     <UserCheck className="h-3 w-3" />
@@ -178,7 +199,9 @@ export default function RemediationApprovalPage() {
                 {action.status === "awaiting_second_signoff" && (
                   <button
                     type="button"
-                    onClick={() => secondSignoff(action.id)}
+                    onClick={() => {
+                      void secondSignoff(action.id);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     <ShieldCheck className="h-3 w-3" />

@@ -1,46 +1,57 @@
 "use client";
 
-import { useState } from "react";
 import { FileSpreadsheet, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  BCBS_SNAPSHOTS,
-  REPORT_PACKS,
-  SHORTFALL_HISTORY,
-} from "@/features/risk/governance-data";
+import { SHORTFALL_HISTORY } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildRiskSeed, type BcbsSnapshot } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildRiskSeed();
 
 export default function Bcbs248ReportingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [snapshots, setSnapshots] = useState(BCBS_SNAPSHOTS);
-  const [exportedPacks, setExportedPacks] = useState<Set<string>>(new Set());
+  const { state, apply, setState } = useWorkspaceState("risk", INITIAL_STATE);
+  const snapshots = state.snapshots;
+  const packs = state.reportPacks;
+  const exportedPacks = new Set(state.exportedPackIds);
 
-  const reconcile = (snapshotId: string, timeUtc: string) => {
-    setSnapshots((prev) =>
-      prev.map((s) =>
-        s.snapshotId === snapshotId && s.timeUtc === timeUtc
-          ? { ...s, reconciled: true }
-          : s,
+  const reconcile = async (row: BcbsSnapshot) => {
+    setState((prev) => ({
+      ...prev,
+      snapshots: prev.snapshots.map((entry) =>
+        entry.snapshotId === row.snapshotId &&
+        entry.timeUtc === row.timeUtc &&
+        entry.account === row.account
+          ? { ...entry, reconciled: true }
+          : entry,
       ),
-    );
-    toast.success(`${snapshotId} (${timeUtc}) reconciled`, {
-      description: "Ledger and statement balances now match for this snapshot.",
+    }));
+    const result = await apply("snapshots.reconcile", {
+      snapshotId: row.snapshotId,
+      timeUtc: row.timeUtc,
+      account: row.account,
     });
+    if (result.ok) {
+      toast.success(`${row.snapshotId} (${row.account}) reconciled`, {
+        description: "Ledger and statement balances now match for this snapshot.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const exportPack = (packId: string, status: string) => {
-    if (status === "needs_reconciliation") {
-      toast.error(`${packId} is not ready to export`, {
-        description: "Reconcile all snapshots for this period first.",
+  const exportPack = async (packId: string) => {
+    const result = await apply("packs.export", { packId });
+    if (result.ok) {
+      toast.success(`${packId} exported`, {
+        description: "The pack is ready for the committee and supervisory filing.",
       });
-      return;
+    } else {
+      toast.error(`${packId} is not ready to export`, { description: result.error });
     }
-    setExportedPacks((prev) => new Set(prev).add(packId));
-    toast.success(`${packId} exported`, {
-      description: "The pack is ready for the committee and supervisory filing.",
-    });
   };
 
   const unreconciled = snapshots.filter((s) => !s.reconciled).length;
@@ -131,7 +142,9 @@ export default function Bcbs248ReportingPage() {
                       ) : (
                         <button
                           type="button"
-                          onClick={() => reconcile(row.snapshotId, row.timeUtc)}
+                          onClick={() => {
+                            void reconcile(row);
+                          }}
                           className="rounded-lg border border-sky-100 bg-sky-50/70 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-sky-50"
                         >
                           Reconcile
@@ -192,7 +205,7 @@ export default function Bcbs248ReportingPage() {
             Reporting Packs
           </h3>
           <div className="mt-3 space-y-3">
-            {REPORT_PACKS.map((pack) => (
+            {packs.map((pack) => (
               <div
                 key={pack.packId}
                 className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-sky-100 bg-sky-50/70 p-4 text-xs"
@@ -219,7 +232,9 @@ export default function Bcbs248ReportingPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => exportPack(pack.packId, pack.status)}
+                  onClick={() => {
+                    void exportPack(pack.packId);
+                  }}
                   className={`rounded-lg px-3 py-1.5 text-[11px] font-medium ${
                     exportedPacks.has(pack.packId)
                       ? "border border-emerald-200 bg-emerald-50 text-emerald-700"

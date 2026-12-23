@@ -6,13 +6,14 @@ import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  DISPOSITION_ITEMS,
   type DispositionItem,
   type DispositionKind,
   type RoutedTeam,
 } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const STATUS_STYLE: Record<DispositionItem["status"], string> = {
   pending: "border-amber-200 bg-amber-50 text-amber-800",
@@ -22,47 +23,69 @@ const STATUS_STYLE: Record<DispositionItem["status"], string> = {
 };
 
 const TEAMS: RoutedTeam[] = ["Treasury", "Cash Reconciliation"];
+const INITIAL_STATE = buildSettlementsSeed();
 
 export default function ExceptionDispositionPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [items, setItems] = useState<DispositionItem[]>(DISPOSITION_ITEMS);
-  const [teamDraft, setTeamDraft] = useState<Record<string, RoutedTeam>>(() =>
-    Object.fromEntries(DISPOSITION_ITEMS.map((i) => [i.id, i.assignedTeam])),
-  );
+  const { state, apply, setState } = useWorkspaceState("settlements", INITIAL_STATE);
+  const items = state.dispositions;
+  const [teamDraft, setTeamDraft] = useState<Record<string, RoutedTeam>>({});
+  const teamFor = (item: DispositionItem) => teamDraft[item.id] ?? item.assignedTeam;
 
   const pendingCount = items.filter((i) => i.status === "pending").length;
   const trueBreakCount = items.filter((i) => i.status === "true_break").length;
   const benignCount = items.filter((i) => i.status === "benign_delay").length;
 
-  const decide = (id: string, kind: DispositionKind) => {
+  const decide = async (item: DispositionItem, kind: DispositionKind) => {
+    const team = teamFor(item);
     const status: DispositionItem["status"] =
       kind === "True Break" ? "true_break" : "benign_delay";
-    const team = teamDraft[id];
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status, assignedTeam: team } : item,
+    setState((prev) => ({
+      ...prev,
+      dispositions: prev.dispositions.map((entry) =>
+        entry.id === item.id ? { ...entry, status, assignedTeam: team } : entry,
       ),
-    );
-    toast.success(`${id} marked as ${kind}`, {
-      description: `Routed to ${team} with operator reason code.`,
-    });
+    }));
+    const result = await apply("dispositions.decide", { id: item.id, kind, team });
+    if (result.ok) {
+      toast.success(`${item.id} marked as ${kind}`, {
+        description: `Routed to ${team}. The decision is logged in the Risk audit trail.`,
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const escalate = (id: string) => {
-    const team = teamDraft[id];
-    setItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, status: "escalated", assignedTeam: team } : item,
+  const escalate = async (item: DispositionItem) => {
+    const team = teamFor(item);
+    setState((prev) => ({
+      ...prev,
+      dispositions: prev.dispositions.map((entry) =>
+        entry.id === item.id
+          ? { ...entry, status: "escalated", assignedTeam: team }
+          : entry,
       ),
-    );
-    toast.success(`${id} escalated`, { description: `Escalated to ${team} lead.` });
+    }));
+    const result = await apply("dispositions.escalate", { id: item.id, team });
+    if (result.ok) {
+      toast.success(`${item.id} escalated`, {
+        description: `Sent to Risk Controller escalations as ESC-${item.id}.`,
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const reroute = (id: string, team: RoutedTeam) => {
-    setTeamDraft((prev) => ({ ...prev, [id]: team }));
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, assignedTeam: team } : item)),
-    );
+  const reroute = async (item: DispositionItem, team: RoutedTeam) => {
+    setTeamDraft((prev) => ({ ...prev, [item.id]: team }));
+    setState((prev) => ({
+      ...prev,
+      dispositions: prev.dispositions.map((entry) =>
+        entry.id === item.id ? { ...entry, assignedTeam: team } : entry,
+      ),
+    }));
+    const result = await apply("dispositions.reroute", { id: item.id, team });
+    if (!result.ok) toast.error(result.error);
   };
 
   return (
@@ -141,8 +164,10 @@ export default function ExceptionDispositionPage() {
                   </label>
                   <select
                     id={`team-${item.id}`}
-                    value={teamDraft[item.id]}
-                    onChange={(e) => reroute(item.id, e.target.value as RoutedTeam)}
+                    value={teamFor(item)}
+                    onChange={(e) => {
+                      void reroute(item, e.target.value as RoutedTeam);
+                    }}
                     className="rounded-lg border border-sky-100 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-sky-300 focus:outline-none"
                   >
                     {TEAMS.map((team) => (
@@ -160,21 +185,27 @@ export default function ExceptionDispositionPage() {
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => decide(item.id, "True Break")}
+                  onClick={() => {
+                    void decide(item, "True Break");
+                  }}
                   className="rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                 >
                   Confirm True Break
                 </button>
                 <button
                   type="button"
-                  onClick={() => decide(item.id, "Benign Delay")}
+                  onClick={() => {
+                    void decide(item, "Benign Delay");
+                  }}
                   className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
                 >
                   Mark Benign Delay
                 </button>
                 <button
                   type="button"
-                  onClick={() => escalate(item.id)}
+                  onClick={() => {
+                    void escalate(item);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
                 >
                   <Send className="h-3 w-3" />

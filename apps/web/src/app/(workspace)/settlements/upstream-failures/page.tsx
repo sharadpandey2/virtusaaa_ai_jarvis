@@ -5,12 +5,11 @@ import { AlertTriangle, ArrowRight, CheckCircle2, X } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  UPSTREAM_FAILURES,
-  type UpstreamFailure,
-} from "@/features/settlements/operations-data";
+import { type UpstreamFailure } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const CATEGORY_STYLE: Record<UpstreamFailure["category"], string> = {
   "Trade Delivery": "border-sky-100 bg-sky-50 text-slate-700",
@@ -26,19 +25,32 @@ const STATUS_STYLE: Record<UpstreamFailure["status"], string> = {
   resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
+const INITIAL_STATE = buildSettlementsSeed();
+
 export default function UpstreamFailureTriagePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [failures, setFailures] = useState<UpstreamFailure[]>(UPSTREAM_FAILURES);
-  const [selected, setSelected] = useState<UpstreamFailure | null>(null);
+  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const failures = state.failures;
+  const selected = failures.find((failure) => failure.id === selectedId) ?? null;
 
   const openCount = failures.filter((f) => f.status !== "resolved").length;
   const nosCount = failures.filter((f) => f.accountType === "Nostro").length;
   const vosCount = failures.filter((f) => f.accountType === "Vostro").length;
 
-  const setStatus = (id: string, status: UpstreamFailure["status"], label: string) => {
-    setFailures((prev) => prev.map((f) => (f.id === id ? { ...f, status } : f)));
-    setSelected((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
-    toast.success(`${id} ${label}`, { description: "Triage status saved to the audit trail." });
+  const setStatus = async (
+    id: string,
+    status: UpstreamFailure["status"],
+    label: string,
+  ) => {
+    const result = await apply("failures.setStatus", { id, status });
+    if (result.ok) {
+      toast.success(`${id} ${label}`, {
+        description: "Status saved to the shared workspace and the Risk audit trail.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
   return (
@@ -85,7 +97,7 @@ export default function UpstreamFailureTriagePage() {
                 {failures.map((failure) => (
                   <tr
                     key={failure.id}
-                    onClick={() => setSelected(failure)}
+                    onClick={() => setSelectedId(failure.id)}
                     className="cursor-pointer transition-colors hover:bg-sky-50/60"
                   >
                     <td className="px-4 py-3 font-mono font-medium text-slate-900">
@@ -156,7 +168,7 @@ export default function UpstreamFailureTriagePage() {
               </div>
               <button
                 type="button"
-                onClick={() => setSelected(null)}
+                onClick={() => setSelectedId(null)}
                 aria-label="Close detail panel"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-sky-50 hover:text-slate-700"
               >
@@ -220,21 +232,27 @@ export default function UpstreamFailureTriagePage() {
             <div className="flex items-center gap-2 border-t border-sky-100 bg-sky-50/70 px-6 py-3.5">
               <button
                 type="button"
-                onClick={() => setStatus(selected.id, "triage", "moved to triage")}
+                onClick={() => {
+                  void setStatus(selected.id, "triage", "moved to triage");
+                }}
                 className="flex-1 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-2 text-xs font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
               >
                 Start Triage
               </button>
               <button
                 type="button"
-                onClick={() => setStatus(selected.id, "escalated", "escalated")}
+                onClick={() => {
+                  void setStatus(selected.id, "escalated", "escalated");
+                }}
                 className="flex-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 hover:bg-amber-100"
               >
                 Escalate
               </button>
               <button
                 type="button"
-                onClick={() => setStatus(selected.id, "resolved", "marked resolved")}
+                onClick={() => {
+                  void setStatus(selected.id, "resolved", "marked resolved");
+                }}
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />

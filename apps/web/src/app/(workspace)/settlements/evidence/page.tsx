@@ -4,11 +4,10 @@ import { useState } from "react";
 import { CheckCircle2, FileSearch, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  BRIEFING_CLAIMS,
-  type BriefingClaim,
-} from "@/features/settlements/operations-data";
+import { type BriefingClaim } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const REASON_CODES = [
   "RC-01 Upstream settlement delay",
@@ -25,24 +24,24 @@ const STATUS_STYLE: Record<BriefingClaim["status"], string> = {
   discrepancy: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-interface AuditEntry {
-  claimId: string;
-  status: string;
-  reasonCode: string;
-}
+const INITIAL_STATE = buildSettlementsSeed();
 
 export default function EvidenceAuditVerificationPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [claims, setClaims] = useState<BriefingClaim[]>(BRIEFING_CLAIMS);
-  const [expandedId, setExpandedId] = useState<string | null>(BRIEFING_CLAIMS[0].id);
-  const [log, setLog] = useState<AuditEntry[]>([]);
+  const { state, apply, setState } = useWorkspaceState("settlements", INITIAL_STATE);
+  const claims = state.evidenceClaims;
+  const log = state.evidenceLog;
+  const [expandedId, setExpandedId] = useState<string | null>(
+    INITIAL_STATE.evidenceClaims[0]?.id ?? null,
+  );
 
-  const validate = (claim: BriefingClaim) => {
+  const validate = async (claim: BriefingClaim) => {
     const allMatch = claim.references.every((r) => r.matchesClaim);
-    const status: BriefingClaim["status"] = allMatch ? "verified" : "discrepancy";
-    setClaims((prev) =>
-      prev.map((c) => (c.id === claim.id ? { ...c, status } : c)),
-    );
+    const result = await apply("evidence.validate", { id: claim.id });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     toast[allMatch ? "success" : "warning"](
       `${claim.id} ${allMatch ? "verified against raw references" : "has a reference discrepancy"}`,
       {
@@ -53,7 +52,7 @@ export default function EvidenceAuditVerificationPage() {
     );
   };
 
-  const recordResolution = (claim: BriefingClaim) => {
+  const recordResolution = async (claim: BriefingClaim) => {
     if (claim.status === "unverified") {
       toast.error("Verify the references first", {
         description: "Run the reference check before you record a reason code.",
@@ -64,17 +63,25 @@ export default function EvidenceAuditVerificationPage() {
       toast.error("Select a resolution reason code");
       return;
     }
-    setLog((prev) => [
-      { claimId: claim.id, status: claim.status, reasonCode: claim.reasonCode ?? "" },
-      ...prev,
-    ]);
-    toast.success(`${claim.id} resolution recorded`, {
-      description: "Reason code saved for audit and feedback retraining.",
-    });
+    const result = await apply("evidence.recordResolution", { id: claim.id });
+    if (result.ok) {
+      toast.success(`${claim.id} resolution recorded`, {
+        description: "Reason code saved for audit and feedback retraining.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const setReasonCode = (id: string, reasonCode: string) => {
-    setClaims((prev) => prev.map((c) => (c.id === id ? { ...c, reasonCode } : c)));
+  const setReasonCode = async (id: string, reasonCode: string) => {
+    setState((prev) => ({
+      ...prev,
+      evidenceClaims: prev.evidenceClaims.map((claim) =>
+        claim.id === id ? { ...claim, reasonCode: reasonCode || null } : claim,
+      ),
+    }));
+    const result = await apply("evidence.setReasonCode", { id, reasonCode });
+    if (!result.ok) toast.error(result.error);
   };
 
   return (
@@ -127,6 +134,26 @@ export default function EvidenceAuditVerificationPage() {
                     <p className="mt-1 font-mono text-[11px] text-slate-500">
                       Case: {claim.caseReference}
                     </p>
+                    {state.failures
+                      .filter((failure) => claim.caseReference.includes(failure.id))
+                      .map((failure) => (
+                        <p key={failure.id} className="mt-1 text-[11px] text-slate-500">
+                          Upstream {failure.id}:{" "}
+                          <span className="font-medium capitalize text-slate-700">
+                            {failure.status}
+                          </span>
+                        </p>
+                      ))}
+                    {state.remediations
+                      .filter((action) => claim.caseReference.includes(action.id))
+                      .map((action) => (
+                        <p key={action.id} className="mt-1 text-[11px] text-slate-500">
+                          Remediation {action.id}:{" "}
+                          <span className="font-medium capitalize text-slate-700">
+                            {action.status.replaceAll("_", " ")}
+                          </span>
+                        </p>
+                      ))}
                   </div>
                   <button
                     type="button"
@@ -193,7 +220,9 @@ export default function EvidenceAuditVerificationPage() {
                 <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-sky-100/80 pt-4">
                   <button
                     type="button"
-                    onClick={() => validate(claim)}
+                    onClick={() => {
+                      void validate(claim);
+                    }}
                     className="rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     Verify against raw references
@@ -213,7 +242,9 @@ export default function EvidenceAuditVerificationPage() {
                     <select
                       id={`reason-${claim.id}`}
                       value={claim.reasonCode ?? ""}
-                      onChange={(e) => setReasonCode(claim.id, e.target.value)}
+                      onChange={(e) => {
+                        void setReasonCode(claim.id, e.target.value);
+                      }}
                       className="rounded-lg border border-sky-100 bg-white px-2.5 py-1.5 text-xs text-slate-800 focus:border-sky-300 focus:outline-none"
                     >
                       <option value="">Select reason code</option>
@@ -225,7 +256,9 @@ export default function EvidenceAuditVerificationPage() {
                     </select>
                     <button
                       type="button"
-                      onClick={() => recordResolution(claim)}
+                      onClick={() => {
+                        void recordResolution(claim);
+                      }}
                       className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
                     >
                       Record resolution
@@ -245,7 +278,7 @@ export default function EvidenceAuditVerificationPage() {
           </div>
           {log.length === 0 ? (
             <p className="px-4 py-6 text-xs text-slate-500">
-              No resolutions recorded in this session yet.
+              No resolutions recorded yet.
             </p>
           ) : (
             <table className="w-full text-left text-xs">

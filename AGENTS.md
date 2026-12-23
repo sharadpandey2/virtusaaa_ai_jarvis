@@ -34,6 +34,7 @@ This file provides context about the project for AI assistants.
 - Caching: redis
 - Settlements workspace: cut-off queue, upstream failure triage, disposition routing, remediation approvals, evidence verification, and counterparty pattern feedback pages under `apps/web/src/app/(workspace)/settlements/`
 - Risk workspace: policy/limit governance, model risk & drift, BCBS 248 reporting, stress testing, audit/SoD review, and escalation sign-off pages under `apps/web/src/app/(workspace)/risk/` (sample data in `apps/web/src/features/risk/governance-data.ts`)
+- Shared workspace state: settlements and risk pages load and save through same-origin `/api/workspaces/[workspace]` (`apps/web/src/app/api/workspaces/[workspace]/route.ts`) backed by the Postgres `workspace_states` table (`packages/db/src/schema/workspace.ts`, store in `packages/db/src/workspace-store.ts`; table auto-creates on first request). Client hook `apps/web/src/hooks/use-workspace-state.ts` polls every 5s. Mutations on one page update linked pages (for example settlement actions append Risk audit events and escalations; policy approval settles linked waivers). The API enforces RBAC server-side: settlements actions require the settlements-specialist role and risk actions require the risk-controller role; non-sandbox requests require a Neon Auth session whose role matches. Actor and approver IDs come from the session, and remediation dual sign-off rejects a second sign-off by the same actor as the first (`firstSignerId`/`secondSignerId` are stored on the action).
 
 ## Project Structure
 

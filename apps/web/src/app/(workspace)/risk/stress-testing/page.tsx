@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { Activity, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import { SCENARIOS } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildRiskSeed } from "@/lib/workspace-model";
 
 const CLUSTER_STYLE: Record<string, string> = {
   "Counterparty Outage": "border-rose-200 bg-rose-50 text-rose-700",
@@ -14,12 +14,20 @@ const CLUSTER_STYLE: Record<string, string> = {
   "Market-Stress Crunch": "border-pink-200 bg-pink-50 text-pink-700",
 };
 
+const INITIAL_STATE = buildRiskSeed();
+
 export default function StressTestingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [validated, setValidated] = useState<Set<string>>(new Set());
+  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const scenarios = state.scenarios;
+  const validated = new Set(state.validatedScenarioIds);
 
-  const validateScenario = (id: string, pass: boolean) => {
-    setValidated((prev) => new Set(prev).add(id));
+  const validateScenario = async (id: string, pass: boolean) => {
+    const result = await apply("scenarios.validate", { id });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     if (pass) {
       toast.success(`${id} buffer target validated`, {
         description: "The reduced buffer still covers projected shortfall and penalty cost.",
@@ -31,8 +39,8 @@ export default function StressTestingPage() {
     }
   };
 
-  const passing = SCENARIOS.filter((s) => s.bufferReductionPass).length;
-  const criticalCount = SCENARIOS.filter((s) => s.severity === "critical").length;
+  const passing = scenarios.filter((s) => s.bufferReductionPass).length;
+  const criticalCount = scenarios.filter((s) => s.severity === "critical").length;
 
   return (
     <AppShell
@@ -57,7 +65,7 @@ export default function StressTestingPage() {
         </div>
 
         <section className="grid gap-4 sm:grid-cols-3">
-          <StatCard label="Scenario Clusters" value={SCENARIOS.length} />
+          <StatCard label="Scenario Clusters" value={scenarios.length} />
           <StatCard
             label="Critical Scenarios"
             value={criticalCount}
@@ -65,13 +73,13 @@ export default function StressTestingPage() {
           />
           <StatCard
             label="Buffer Target Passes"
-            value={`${passing} of ${SCENARIOS.length}`}
-            tone={passing === SCENARIOS.length ? "text-emerald-700" : "text-amber-700"}
+            value={`${passing} of ${scenarios.length}`}
+            tone={passing === scenarios.length ? "text-emerald-700" : "text-amber-700"}
           />
         </section>
 
         <div className="space-y-4">
-          {SCENARIOS.map((scenario) => (
+          {scenarios.map((scenario) => (
             <div
               key={scenario.id}
               className="rounded-xl border border-white/80 bg-white/75 p-5 text-xs shadow-lg shadow-sky-100/50 backdrop-blur-sm"
@@ -163,9 +171,9 @@ export default function StressTestingPage() {
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-sky-100/80 pt-4">
                 <button
                   type="button"
-                  onClick={() =>
-                    validateScenario(scenario.id, scenario.bufferReductionPass)
-                  }
+                  onClick={() => {
+                    void validateScenario(scenario.id, scenario.bufferReductionPass);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                 >
                   <Activity className="h-3 w-3" />

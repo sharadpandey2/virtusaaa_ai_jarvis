@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
 	},
 	output: "standalone",
 	outputFileTracingRoot: workspaceRoot,
+	serverExternalPackages: ["pg"],
 };
 
 export default nextConfig;

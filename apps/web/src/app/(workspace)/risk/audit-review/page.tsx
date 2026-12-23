@@ -6,11 +6,12 @@ import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  AUDIT_REVIEW_EVENTS,
   SOD_CHECKS,
   type AuditReviewEvent,
 } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildRiskSeed } from "@/lib/workspace-model";
 
 const ACTOR_FILTERS: Array<"all" | AuditReviewEvent["actorType"]> = [
   "all",
@@ -19,19 +20,27 @@ const ACTOR_FILTERS: Array<"all" | AuditReviewEvent["actorType"]> = [
   "service",
 ];
 
+const INITIAL_STATE = buildRiskSeed();
+
 export default function AuditTrailSodReviewPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
   const [filter, setFilter] = useState<"all" | AuditReviewEvent["actorType"]>("all");
-  const [verified, setVerified] = useState<Set<string>>(new Set());
+  const verified = new Set(state.verifiedEventIds);
+  const allEvents = state.auditEvents;
 
-  const events = AUDIT_REVIEW_EVENTS.filter(
+  const events = allEvents.filter(
     (event) => filter === "all" || event.actorType === filter,
   );
 
-  const verifyEvent = (event: AuditReviewEvent) => {
+  const verifyEvent = async (event: AuditReviewEvent) => {
     const clean =
       event.rbacOk && event.tokenized && !event.fundsMovement && event.citationIds.length > 0;
-    setVerified((prev) => new Set(prev).add(event.id));
+    const result = await apply("audit.verify", { eventId: event.id });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     if (clean) {
       toast.success(`${event.id} passed the review`, {
         description: "RBAC is valid, no funds moved, and citations are present.",
@@ -43,8 +52,8 @@ export default function AuditTrailSodReviewPage() {
     }
   };
 
-  const llmEvents = AUDIT_REVIEW_EVENTS.filter((e) => e.llmInitiated).length;
-  const fundsEvents = AUDIT_REVIEW_EVENTS.filter((e) => e.fundsMovement).length;
+  const llmEvents = allEvents.filter((e) => e.llmInitiated).length;
+  const fundsEvents = allEvents.filter((e) => e.fundsMovement).length;
   const conflicts = SOD_CHECKS.filter((c) => c.status === "conflict").length;
 
   return (
@@ -80,7 +89,7 @@ export default function AuditTrailSodReviewPage() {
         </div>
 
         <section className="grid gap-4 sm:grid-cols-3">
-          <StatCard label="Audit Events Reviewed" value={AUDIT_REVIEW_EVENTS.length} />
+          <StatCard label="Audit Events Reviewed" value={allEvents.length} />
           <StatCard
             label="Funds Movement Events"
             value={fundsEvents}
@@ -137,7 +146,9 @@ export default function AuditTrailSodReviewPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => verifyEvent(event)}
+                  onClick={() => {
+                    void verifyEvent(event);
+                  }}
                   className={`rounded-lg px-3 py-1.5 text-[11px] font-medium ${
                     verified.has(event.id)
                       ? "border border-emerald-200 bg-emerald-50 text-emerald-700"

@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  ESCALATION_CASES,
-  type EscalationCase,
-} from "@/features/risk/governance-data";
+import { type EscalationCase } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildRiskSeed } from "@/lib/workspace-model";
 
 const APPROVER_ID = "APR-RISK-004";
+const INITIAL_STATE = buildRiskSeed();
 
 const STATUS_LABEL: Record<EscalationCase["status"], string> = {
   pending: "Awaiting Risk Controller",
@@ -30,16 +29,15 @@ const STATUS_STYLE: Record<EscalationCase["status"], string> = {
 
 export default function ExceptionEscalationPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [cases, setCases] = useState<EscalationCase[]>(ESCALATION_CASES);
+  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const cases = state.escalations;
 
-  const decide = (id: string, status: EscalationCase["status"]) => {
-    const target = cases.find((c) => c.id === id);
-    if (!target) return;
-    setCases((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, status, approverId: APPROVER_ID } : c,
-      ),
-    );
+  const decide = async (id: string, status: EscalationCase["status"]) => {
+    const result = await apply("escalations.decide", { id, status });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     const message =
       status === "approved"
         ? "Approved"
@@ -47,7 +45,7 @@ export default function ExceptionEscalationPage() {
           ? "Rejected"
           : "Waiver granted";
     toast.success(`${id} ${message.toLowerCase()}`, {
-      description: `Signed by ${APPROVER_ID}. The decision is written to the immutable audit log.`,
+      description: `Signed by ${APPROVER_ID}. The decision is in the audit trail and linked policy rules are updated.`,
     });
   };
 
@@ -156,7 +154,9 @@ export default function ExceptionEscalationPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => decide(item.id, "approved")}
+                    onClick={() => {
+                      void decide(item.id, "approved");
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     <ShieldCheck className="h-3 w-3" />
@@ -165,7 +165,9 @@ export default function ExceptionEscalationPage() {
                   {item.category === "Governance waiver" && (
                     <button
                       type="button"
-                      onClick={() => decide(item.id, "waiver_granted")}
+                      onClick={() => {
+                        void decide(item.id, "waiver_granted");
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-pink-200 bg-pink-50 px-3 py-1.5 text-[11px] font-medium text-pink-700 hover:bg-pink-100"
                     >
                       <ShieldCheck className="h-3 w-3" />
@@ -174,7 +176,9 @@ export default function ExceptionEscalationPage() {
                   )}
                   <button
                     type="button"
-                    onClick={() => decide(item.id, "rejected")}
+                    onClick={() => {
+                      void decide(item.id, "rejected");
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                   >
                     <XCircle className="h-3 w-3" />

@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { CheckCircle2, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
   COUNTERPARTY_TIERS,
-  POLICY_RULES,
   type PolicyRule,
 } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildRiskSeed } from "@/lib/workspace-model";
 
 const STATUS_LABEL: Record<PolicyRule["status"], string> = {
   active: "Active",
@@ -24,17 +24,23 @@ const STATUS_STYLE: Record<PolicyRule["status"], string> = {
   pending_approval: "border-amber-200 bg-amber-50 text-amber-800",
 };
 
+const INITIAL_STATE = buildRiskSeed();
+
 export default function LimitPolicyGovernancePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [rules, setRules] = useState<PolicyRule[]>(POLICY_RULES);
+  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const rules = state.policies;
 
-  const approveRule = (policyId: string) => {
-    setRules((prev) =>
-      prev.map((r) => (r.policyId === policyId ? { ...r, status: "active" } : r)),
-    );
-    toast.success(`${policyId} approved`, {
-      description: "The deterministic rule and model feature now use the new threshold.",
-    });
+  const approveRule = async (policyId: string) => {
+    const result = await apply("policies.approve", { policyId });
+    if (result.ok) {
+      toast.success(`${policyId} approved`, {
+        description:
+          "The rule and model feature use the new threshold. The decision is in the audit trail and linked waivers are updated.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
   const breachers = rules.filter((r) => r.status === "breached").length;
@@ -137,7 +143,9 @@ export default function LimitPolicyGovernancePage() {
                 <div className="mt-4">
                   <button
                     type="button"
-                    onClick={() => approveRule(rule.policyId)}
+                    onClick={() => {
+                      void approveRule(rule.policyId);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     <CheckCircle2 className="h-3 w-3" />

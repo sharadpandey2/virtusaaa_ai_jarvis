@@ -5,11 +5,14 @@ import { Clock, Flag, TimerReset } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import { QUEUE_ITEMS, type RailType } from "@/features/settlements/operations-data";
+import { type RailType } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const RAIL_FILTERS: Array<"all" | RailType> = ["all", "RTGS", "SWIFT", "Local"];
+const INITIAL_STATE = buildSettlementsSeed();
 
 const STATUS_STYLE: Record<string, string> = {
   queued: "border-sky-100 bg-sky-50 text-slate-700",
@@ -26,23 +29,23 @@ function slaTone(minutes: number): string {
 
 export default function CutOffQueueMonitoringPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply, setState } = useWorkspaceState("settlements", INITIAL_STATE);
   const [railFilter, setRailFilter] = useState<"all" | RailType>("all");
   const [priorityOnly, setPriorityOnly] = useState(false);
-  const [flagged, setFlagged] = useState<Set<string>>(
-    () => new Set(QUEUE_ITEMS.filter((i) => i.slaMinutes <= 30).map((i) => i.id)),
-  );
+  const queueItems = state.queue;
+  const flagged = useMemo(() => new Set(state.flaggedQueueIds), [state.flaggedQueueIds]);
 
   const sorted = useMemo(() => {
-    return [...QUEUE_ITEMS]
+    return [...queueItems]
       .filter((item) => railFilter === "all" || item.railType === railFilter)
       .filter((item) => !priorityOnly || flagged.has(item.id))
       .sort((a, b) => a.slaMinutes - b.slaMinutes);
-  }, [railFilter, priorityOnly, flagged]);
+  }, [queueItems, railFilter, priorityOnly, flagged]);
 
-  const tightCount = QUEUE_ITEMS.filter((i) => i.slaMinutes <= 30).length;
-  const pendingValue = QUEUE_ITEMS.reduce((sum, i) => sum + i.amount, 0);
+  const tightCount = queueItems.filter((i) => i.slaMinutes <= 30).length;
+  const pendingValue = queueItems.reduce((sum, i) => sum + i.amount, 0);
   const railGroups = (["RTGS", "SWIFT", "Local"] as RailType[]).map((railType) => {
-    const items = QUEUE_ITEMS.filter((i) => i.railType === railType);
+    const items = queueItems.filter((i) => i.railType === railType);
     return {
       railType,
       count: items.length,
@@ -52,13 +55,20 @@ export default function CutOffQueueMonitoringPage() {
     };
   });
 
-  const toggleFlag = (id: string) => {
-    setFlagged((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const toggleFlag = async (id: string) => {
+    const nextPriority = !flagged.has(id);
+    setState((prev) => ({
+      ...prev,
+      flaggedQueueIds: nextPriority
+        ? [...new Set([...prev.flaggedQueueIds, id])]
+        : prev.flaggedQueueIds.filter((entry) => entry !== id),
+    }));
+    const result = await apply("queue.setPriority", { id, priority: nextPriority });
+    if (result.ok) {
+      toast.success(nextPriority ? `${id} moved to priority` : `Removed priority from ${id}`);
+    } else {
+      toast.error(result.error);
+    }
   };
 
   return (
@@ -70,7 +80,7 @@ export default function CutOffQueueMonitoringPage() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="grid gap-4 sm:grid-cols-3">
-          <StatCard label="Items in Queue" value={QUEUE_ITEMS.length} />
+          <StatCard label="Items in Queue" value={queueItems.length} />
           <StatCard
             label="Tight SLA (30 min or less)"
             value={tightCount}
@@ -199,12 +209,7 @@ export default function CutOffQueueMonitoringPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          toggleFlag(item.id);
-                          toast.success(
-                            flagged.has(item.id)
-                              ? `Removed priority from ${item.id}`
-                              : `${item.id} moved to priority`,
-                          );
+                          void toggleFlag(item.id);
                         }}
                         aria-label={`Toggle priority for ${item.id}`}
                         className={`rounded-md border p-1.5 ${

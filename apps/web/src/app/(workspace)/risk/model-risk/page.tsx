@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Activity, BrainCircuit, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
@@ -8,10 +7,11 @@ import { AppShell } from "@/components/layout/app-shell";
 import {
   FEATURE_DRIFT,
   MANUAL_OVERRIDES,
-  MODEL_EVALUATIONS,
   type ModelEvaluation,
 } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildRiskSeed } from "@/lib/workspace-model";
 
 const GATE_LABEL: Record<ModelEvaluation["gateStatus"], string> = {
   approved: "Approved",
@@ -31,26 +31,39 @@ const DRIFT_STYLE: Record<string, string> = {
   breach: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
+const INITIAL_STATE = buildRiskSeed();
+
 export default function ModelRiskDriftPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [models, setModels] = useState<ModelEvaluation[]>(MODEL_EVALUATIONS);
+  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const models = state.models;
 
-  const approveGate = (version: string) => {
-    setModels((prev) =>
-      prev.map((m) => (m.modelVersion === version ? { ...m, gateStatus: "approved" } : m)),
-    );
-    toast.success(`${version} passed the retraining gate`, {
-      description: "The model stays in shadow mode until the release is scheduled.",
+  const approveGate = async (version: string) => {
+    const result = await apply("models.setGate", {
+      modelVersion: version,
+      gateStatus: "approved",
     });
+    if (result.ok) {
+      toast.success(`${version} passed the retraining gate`, {
+        description: "The model stays in shadow mode until the release is scheduled.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
-  const blockGate = (version: string) => {
-    setModels((prev) =>
-      prev.map((m) => (m.modelVersion === version ? { ...m, gateStatus: "blocked" } : m)),
-    );
-    toast.warning(`${version} blocked at the gate`, {
-      description: "Model update cannot go to production. Review drift before resubmission.",
+  const blockGate = async (version: string) => {
+    const result = await apply("models.setGate", {
+      modelVersion: version,
+      gateStatus: "blocked",
     });
+    if (result.ok) {
+      toast.warning(`${version} blocked at the gate`, {
+        description: "Model update cannot go to production. Review drift before resubmission.",
+      });
+    } else {
+      toast.error(result.error);
+    }
   };
 
   const pendingCount = models.filter((m) => m.gateStatus === "pending_review").length;
@@ -141,7 +154,9 @@ export default function ModelRiskDriftPage() {
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => approveGate(model.modelVersion)}
+                    onClick={() => {
+                      void approveGate(model.modelVersion);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                   >
                     <CheckCircle2 className="h-3 w-3" />
@@ -149,7 +164,9 @@ export default function ModelRiskDriftPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => blockGate(model.modelVersion)}
+                    onClick={() => {
+                      void blockGate(model.modelVersion);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                   >
                     <XCircle className="h-3 w-3" />
