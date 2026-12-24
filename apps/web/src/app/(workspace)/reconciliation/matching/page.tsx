@@ -6,9 +6,14 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { MATCH_WORKSPACES, type MatchWorkspace } from "@/features/reconciliation/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import {
+  buildReconciliationSeed,
+  type ResolutionAction,
+} from "@/lib/workspace-model";
 
-type ResolutionAction = "match" | "partial" | "split" | "adjustment" | "write-off";
+const INITIAL_STATE = buildReconciliationSeed();
 
 const ACTION_LABEL: Record<ResolutionAction, string> = {
   match: "Confirm Match",
@@ -26,31 +31,16 @@ const ACTION_STYLE: Record<ResolutionAction, string> = {
   "write-off": "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100",
 };
 
-interface ResolutionEntry {
-  id: string;
-  breakId: string;
-  action: ResolutionAction;
-  detail: string;
-  note: string;
-  timeUtc: string;
-}
-
-function nowUtcLabel(): string {
-  const now = new Date();
-  return `${String(now.getUTCHours()).padStart(2, "0")}:${String(
-    now.getUTCMinutes(),
-  ).padStart(2, "0")} UTC`;
-}
-
 export default function ReconciliationMatchingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
   const [selectedBreakId, setSelectedBreakId] = useState(MATCH_WORKSPACES[0]!.breakId);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const [action, setAction] = useState<ResolutionAction | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
-  const [resolutions, setResolutions] = useState<ResolutionEntry[]>([]);
-  const [resolvedBreaks, setResolvedBreaks] = useState<string[]>([]);
+  const resolutions = state.resolutions;
+  const resolvedBreaks = state.resolvedBreaks;
 
   const workspace: MatchWorkspace =
     MATCH_WORKSPACES.find((w) => w.breakId === selectedBreakId) ?? MATCH_WORKSPACES[0]!;
@@ -72,7 +62,7 @@ export default function ReconciliationMatchingPage() {
     setNote("");
   };
 
-  const confirmResolution = () => {
+  const confirmResolution = async () => {
     if (!action) return;
     if (!note.trim()) {
       toast.error("Add a short note before you confirm this action.");
@@ -83,28 +73,22 @@ export default function ReconciliationMatchingPage() {
       return;
     }
 
-    const candidateRef = selectedCandidate ? ` using candidate ${selectedCandidate.bankRef}` : "";
-    const amountPart =
-      amount.trim().length > 0
-        ? ` Amount: ${workspace.ledger.currency} ${amount.trim()}.`
-        : "";
-    const detail = `${ACTION_LABEL[action]} on ${workspace.breakId}${candidateRef}.${amountPart}`;
-
-    const entry: ResolutionEntry = {
-      id: `RES-${300 + resolutions.length + 1}`,
+    const result = await apply("resolutions.create", {
       breakId: workspace.breakId,
       action,
-      detail,
+      amount: amount.trim() || undefined,
       note: note.trim(),
-      timeUtc: nowUtcLabel(),
-    };
-    setResolutions((prev) => [entry, ...prev]);
-    setResolvedBreaks((prev) => [...prev, workspace.breakId]);
+      candidateRef: selectedCandidate?.bankRef,
+    });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     setAction(null);
     setAmount("");
     setNote("");
     toast.success(`${workspace.breakId} — ${ACTION_LABEL[action]} recorded`, {
-      description: "Resolution saved to the analyst outcome log.",
+      description: "Resolution saved to the shared workspace outcome log.",
     });
   };
 
@@ -421,7 +405,9 @@ export default function ReconciliationMatchingPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={confirmResolution}
+                  onClick={() => {
+                    void confirmResolution();
+                  }}
                   className="rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                 >
                   Confirm {ACTION_LABEL[action]}

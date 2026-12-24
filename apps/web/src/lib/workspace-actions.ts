@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import {
   getOrSeedWorkspace,
@@ -6,14 +6,25 @@ import {
   type WorkspaceSnapshot,
 } from "@Cash-Liquidity/db/workspace-store";
 import {
+  allNotificationIds,
+  buildLiquiditySeed,
+  buildReconciliationSeed,
   buildRiskSeed,
   buildSettlementsSeed,
+  buildSharedSeed,
   isWorkspaceKey,
+  type ExceptionAction,
+  type LiquidityState,
+  type ReconciliationState,
+  type ResolutionAction,
   type RiskState,
   type SettlementsState,
+  type SharedState,
   type WorkspaceKey,
 } from "@/lib/workspace-model";
 import type { AuditReviewEvent } from "@/features/risk/governance-data";
+import { COPILOT_CASES } from "@/features/reconciliation/data";
+import { formatCurrencyCompact } from "@/lib/treasury-data";
 
 export class WorkspaceActionError extends Error {
   constructor(
@@ -80,10 +91,72 @@ const escalationDecidePayload = z.object({
   id: z.string().min(1),
   status: z.enum(["approved", "rejected", "waiver_granted"]),
 });
+const fundingDecisionPayload = z.object({
+  id: z.string().min(1),
+  decision: z.enum(["approved", "rejected"]),
+  confirmed: z
+    .boolean()
+    .refine((value) => value === true, {
+      message: "Confirm the decision before you sign off.",
+    }),
+});
+const acknowledgementPayload = z.object({
+  id: z.string().min(1),
+  status: z.enum(["acknowledged", "escalated"]),
+});
+const resubmissionStatusPayload = z.object({
+  id: z.string().min(1),
+  status: z.enum(["resubmitted", "cleared"]),
+});
+const breakStatusPayload = z.object({
+  id: z.string().min(1),
+  status: z.enum(["open", "suppressed"]),
+});
+const resolutionCreatePayload = z.object({
+  breakId: z.string().min(1),
+  action: z.enum(["match", "partial", "split", "adjustment", "write-off"]),
+  amount: z.string().optional(),
+  note: z.string().trim().min(1, "Add a short note before you confirm this action."),
+  candidateRef: z.string().optional(),
+});
+const feedbackRecordPayload = z.object({
+  breakId: z.string().min(1),
+  modelSuggestion: z.string().trim().min(1, "Enter the model suggestion."),
+  analystDecision: z.string().trim().min(1, "Enter the analyst decision."),
+  outcome: z.enum(["accepted", "modified", "rejected"]),
+  note: z.string().optional(),
+});
+const retrainingApprovePayload = z.object({ id: z.string().min(1) });
+const draftPayload = z.object({
+  draftId: z.string().min(1),
+  body: z.string(),
+});
+const exceptionDecidePayload = z.object({
+  id: z.string().min(1),
+  action: z.enum(["accepted", "modified", "rejected"]),
+  note: z.string().optional(),
+});
 
-const REQUIRED_WORKSPACE_ROLE: Record<WorkspaceKey, string> = {
+const REQUIRED_WORKSPACE_ROLE: Record<WorkspaceKey, string | null> = {
   settlements: "settlements-specialist",
   risk: "risk-controller",
+  liquidity: "liquidity-manager",
+  reconciliation: "recon-analyst",
+  shared: null,
+};
+
+const RESOLUTION_LABEL: Record<ResolutionAction, string> = {
+  match: "Confirm Match",
+  partial: "Partial Match",
+  split: "Split",
+  adjustment: "Adjustment",
+  "write-off": "Write-off",
+};
+
+const EXCEPTION_STATUS: Record<ExceptionAction, "resolved" | "in_review" | "escalated"> = {
+  accepted: "resolved",
+  modified: "in_review",
+  rejected: "escalated",
 };
 
 function parse<T>(schema: z.ZodType<T>, payload: unknown): T {
@@ -158,13 +231,55 @@ function policyForPattern(proposedChange: string): string {
   return "POL-SLA-007";
 }
 
+function nextFundingAuditId(audit: LiquidityState["fundingAudit"]): string {
+  let max = 1000;
+  for (const entry of audit) {
+    const match = /^FA-(\d+)$/.exec(entry.id);
+    if (match?.[1]) max = Math.max(max, Number(match[1]));
+  }
+  return `FA-${max + 1}`;
+}
+
+function hashAuditEntry(seed: string): string {
+  const hex = createHash("sha256").update(seed).digest("hex");
+  return `${hex.slice(0, 12)}...${hex.slice(-12)}`;
+}
+
+const DRAFT_IDS = new Set(
+  COPILOT_CASES.flatMap((entry) => entry.drafts.map((draft) => draft.id)),
+);
+
+function assertDraft(draftId: string): void {
+  if (!DRAFT_IDS.has(draftId)) {
+    throw new WorkspaceActionError(404, `Draft ${draftId} was not found.`);
+  }
+}
+
+function withSettlementDefaults(state: SettlementsState): SettlementsState {
+  return {
+    ...buildSettlementsSeed(),
+    ...state,
+    releases: state.releases ?? buildSettlementsSeed().releases,
+  };
+}
+
 export async function readWorkspaceState(
   workspace: WorkspaceKey,
 ): Promise<WorkspaceSnapshot<unknown>> {
   if (workspace === "settlements") {
-    return getOrSeedWorkspace("settlements", buildSettlementsSeed());
+    const snapshot = await getOrSeedWorkspace("settlements", buildSettlementsSeed());
+    return { ...snapshot, state: withSettlementDefaults(snapshot.state) };
   }
-  return getOrSeedWorkspace("risk", buildRiskSeed());
+  if (workspace === "risk") {
+    return getOrSeedWorkspace("risk", buildRiskSeed());
+  }
+  if (workspace === "liquidity") {
+    return getOrSeedWorkspace("liquidity", buildLiquiditySeed());
+  }
+  if (workspace === "reconciliation") {
+    return getOrSeedWorkspace("reconciliation", buildReconciliationSeed());
+  }
+  return getOrSeedWorkspace("shared", buildSharedSeed());
 }
 
 async function runSettlementsAction(
@@ -173,6 +288,37 @@ async function runSettlementsAction(
   actor: WorkspaceActor,
 ): Promise<WorkspaceSnapshot<SettlementsState>> {
   switch (action) {
+    case "releases.approve": {
+      const { id } = parse(idPayload, payload);
+      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+        state.releases ??= buildSettlementsSeed().releases;
+        const release = state.releases.find((item) => item.id === id);
+        if (!release) {
+          throw new WorkspaceActionError(404, `Release ${id} was not found.`);
+        }
+        if (release.status !== "pending_dual_control") {
+          throw new WorkspaceActionError(409, `Release ${id} is already ${release.status}.`);
+        }
+        release.status = "released";
+        return state;
+      });
+      const release = snapshot.state.releases.find((item) => item.id === id);
+      if (release) {
+        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+          appendAuditEvent(risk, {
+            actor: actor.email,
+            action: `Approved dual-control release ${id} on ${release.rail}`,
+            resource: `${id} / ${release.counterparty}`,
+            policyId: "POL-SLA-007",
+            approverId: actor.approverId,
+            citationIds: [id, release.rail],
+          });
+          return risk;
+        });
+      }
+      return snapshot;
+    }
+
     case "queue.setPriority": {
       const { id, priority } = parse(queuePriorityPayload, payload);
       return mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
@@ -717,6 +863,313 @@ async function runRiskAction(
   }
 }
 
+async function runLiquidityAction(
+  action: string,
+  payload: unknown,
+  actor: WorkspaceActor,
+): Promise<WorkspaceSnapshot<LiquidityState>> {
+  switch (action) {
+    case "funding.decide": {
+      const { id, decision } = parse(fundingDecisionPayload, payload);
+      return mutateWorkspace("liquidity", buildLiquiditySeed(), (state) => {
+        const option = state.funding.find((entry) => entry.id === id);
+        if (!option) {
+          throw new WorkspaceActionError(404, `Funding instruction ${id} was not found.`);
+        }
+        if (option.status !== "suggested") {
+          throw new WorkspaceActionError(
+            409,
+            `Funding instruction ${id} is already ${option.status}.`,
+          );
+        }
+        option.status = decision;
+        const timestampUtc = formatUtcTime();
+        const entryId = nextFundingAuditId(state.fundingAudit);
+        const actorLabel = actor.label;
+        const detail =
+          decision === "approved"
+            ? `${option.facility} ${formatCurrencyCompact(option.amount, option.currency)} from ${option.sourceAccount} to ${option.targetAccount}.`
+            : `${option.facility} ${formatCurrencyCompact(option.amount, option.currency)} rejected by reviewer.`;
+        state.fundingAudit = [
+          {
+            id: entryId,
+            timestampUtc,
+            actor: actorLabel,
+            action: decision === "approved" ? "APPROVED" : "REJECTED",
+            fundingId: option.id,
+            detail,
+            hash: hashAuditEntry(`${entryId}-${actorLabel}-${timestampUtc}-${option.id}`),
+          },
+          ...state.fundingAudit,
+        ];
+        return state;
+      });
+    }
+
+    case "bcbs.breach.setStatus": {
+      const { id, status } = parse(acknowledgementPayload, payload);
+      return mutateWorkspace("liquidity", buildLiquiditySeed(), (state) => {
+        const breach = state.bcbsBreaches.find((entry) => entry.id === id);
+        if (!breach) {
+          throw new WorkspaceActionError(404, `BCBS breach ${id} was not found.`);
+        }
+        breach.status = status;
+        return state;
+      });
+    }
+
+    case "bcbs.resubmission.setStatus": {
+      const { id, status } = parse(resubmissionStatusPayload, payload);
+      return mutateWorkspace("liquidity", buildLiquiditySeed(), (state) => {
+        const resubmission = state.bcbsResubmissions.find((entry) => entry.id === id);
+        if (!resubmission) {
+          throw new WorkspaceActionError(404, `Resubmission ${id} was not found.`);
+        }
+        resubmission.status = status;
+        return state;
+      });
+    }
+
+    case "anomalies.setStatus": {
+      const { id, status } = parse(acknowledgementPayload, payload);
+      return mutateWorkspace("liquidity", buildLiquiditySeed(), (state) => {
+        const anomaly = state.anomalies.find((entry) => entry.id === id);
+        if (!anomaly) {
+          throw new WorkspaceActionError(404, `Anomaly ${id} was not found.`);
+        }
+        anomaly.status = status;
+        return state;
+      });
+    }
+
+    default:
+      throw new WorkspaceActionError(400, `Unknown liquidity action: ${action}`);
+  }
+}
+
+function nextResolutionId(resolutions: ReconciliationState["resolutions"]): string {
+  let max = 300;
+  for (const entry of resolutions) {
+    const match = /^RES-(\d+)$/.exec(entry.id);
+    if (match?.[1]) max = Math.max(max, Number(match[1]));
+  }
+  return `RES-${max + 1}`;
+}
+
+function nextDecisionId(decisions: ReconciliationState["decisions"]): string {
+  let max = 300;
+  for (const entry of decisions) {
+    const match = /^DEC-(\d+)$/.exec(entry.id);
+    if (match?.[1]) max = Math.max(max, Number(match[1]));
+  }
+  return `DEC-${max + 1}`;
+}
+
+function nextExceptionAuditId(audit: SharedState["exceptionAudit"]): string {
+  let max = 100;
+  for (const entry of audit) {
+    const match = /^EXA-(\d+)$/.exec(entry.id);
+    if (match?.[1]) max = Math.max(max, Number(match[1]));
+  }
+  return `EXA-${max + 1}`;
+}
+
+async function runReconciliationAction(
+  action: string,
+  payload: unknown,
+  actor: WorkspaceActor,
+): Promise<WorkspaceSnapshot<ReconciliationState>> {
+  switch (action) {
+    case "breaks.setStatus": {
+      const { id, status } = parse(breakStatusPayload, payload);
+      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+        const item = state.breakQueue.find((entry) => entry.id === id);
+        if (!item) {
+          throw new WorkspaceActionError(404, `Break ${id} was not found.`);
+        }
+        item.status = status;
+        return state;
+      });
+    }
+
+    case "resolutions.create": {
+      const { breakId, action: resolutionAction, amount, note, candidateRef } = parse(
+        resolutionCreatePayload,
+        payload,
+      );
+      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+        const queueItem = state.breakQueue.find((entry) => entry.id === breakId);
+        if (!queueItem) {
+          throw new WorkspaceActionError(404, `Break ${breakId} was not found.`);
+        }
+        const trimmedAmount = amount?.trim() ?? "";
+        if (
+          resolutionAction !== "match" &&
+          resolutionAction !== "write-off" &&
+          trimmedAmount.length === 0
+        ) {
+          throw new WorkspaceActionError(
+            400,
+            "Enter an amount for this resolution action.",
+          );
+        }
+        if (trimmedAmount.length > 0) {
+          const numericAmount = Number(trimmedAmount);
+          if (!Number.isFinite(numericAmount) || numericAmount < 0) {
+            throw new WorkspaceActionError(400, "Enter a valid amount for this resolution action.");
+          }
+        }
+        const candidatePart = candidateRef?.trim()
+          ? ` using candidate ${candidateRef.trim()}`
+          : "";
+        const amountPart =
+          trimmedAmount.length > 0
+            ? ` Amount: ${queueItem.currency} ${trimmedAmount}.`
+            : "";
+        const detail = `${RESOLUTION_LABEL[resolutionAction]} on ${breakId}${candidatePart}.${amountPart}`;
+        const entry = {
+          id: nextResolutionId(state.resolutions),
+          breakId,
+          action: resolutionAction,
+          detail,
+          note,
+          timeUtc: formatUtcTime(),
+        };
+        state.resolutions = [entry, ...state.resolutions];
+        if (!state.resolvedBreaks.includes(breakId)) {
+          state.resolvedBreaks = [...state.resolvedBreaks, breakId];
+        }
+        queueItem.status = "resolved";
+        return state;
+      });
+    }
+
+    case "feedback.record": {
+      const { breakId, modelSuggestion, analystDecision, outcome, note } = parse(
+        feedbackRecordPayload,
+        payload,
+      );
+      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+        if (!state.breakQueue.some((entry) => entry.id === breakId)) {
+          throw new WorkspaceActionError(404, `Break ${breakId} was not found.`);
+        }
+        state.decisions = [
+          {
+            id: nextDecisionId(state.decisions),
+            breakId,
+            modelSuggestion,
+            analystDecision,
+            outcome,
+            analyst: actor.label,
+            timestampUtc: formatUtcTime(),
+            note: note?.trim() || "No extra note.",
+          },
+          ...state.decisions,
+        ];
+        state.feedbackCaptured += 1;
+        return state;
+      });
+    }
+
+    case "retraining.approve": {
+      const { id } = parse(retrainingApprovePayload, payload);
+      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+        const candidate = state.retrainingCandidates.find((entry) => entry.id === id);
+        if (!candidate) {
+          throw new WorkspaceActionError(404, `Retraining job ${id} was not found.`);
+        }
+        if (candidate.status !== "queued") {
+          throw new WorkspaceActionError(
+            409,
+            `Retraining job ${id} is already ${candidate.status}.`,
+          );
+        }
+        candidate.status = "approved";
+        return state;
+      });
+    }
+
+    case "copilot.saveDraft": {
+      const { draftId, body } = parse(draftPayload, payload);
+      assertDraft(draftId);
+      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+        state.draftEdits = { ...state.draftEdits, [draftId]: body };
+        return state;
+      });
+    }
+
+    case "copilot.sendDraft": {
+      const { draftId, body } = parse(draftPayload, payload);
+      assertDraft(draftId);
+      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+        state.draftEdits = { ...state.draftEdits, [draftId]: body };
+        if (!state.sentDraftIds.includes(draftId)) {
+          state.sentDraftIds = [...state.sentDraftIds, draftId];
+        }
+        return state;
+      });
+    }
+
+    default:
+      throw new WorkspaceActionError(400, `Unknown reconciliation action: ${action}`);
+  }
+}
+
+async function runSharedAction(
+  action: string,
+  payload: unknown,
+  actor: WorkspaceActor,
+): Promise<WorkspaceSnapshot<SharedState>> {
+  switch (action) {
+    case "exceptions.decide": {
+      const { id, action: decision, note } = parse(exceptionDecidePayload, payload);
+      return mutateWorkspace("shared", buildSharedSeed(), (state) => {
+        const exception = state.exceptions.find((entry) => entry.id === id);
+        if (!exception) {
+          throw new WorkspaceActionError(404, `Exception ${id} was not found.`);
+        }
+        exception.status = EXCEPTION_STATUS[decision];
+        const timeUtc = formatUtcTime();
+        state.exceptionAudit = [
+          {
+            id: nextExceptionAuditId(state.exceptionAudit),
+            exceptionId: id,
+            action: decision,
+            note: note?.trim() || "No extra note.",
+            actor: actor.label,
+            timeUtc,
+          },
+          ...state.exceptionAudit,
+        ];
+        return state;
+      });
+    }
+
+    case "notifications.markRead": {
+      const { id } = parse(idPayload, payload);
+      if (!allNotificationIds().includes(id)) {
+        throw new WorkspaceActionError(404, `Notification ${id} was not found.`);
+      }
+      return mutateWorkspace("shared", buildSharedSeed(), (state) => {
+        if (!state.notificationsReadIds.includes(id)) {
+          state.notificationsReadIds = [...state.notificationsReadIds, id];
+        }
+        return state;
+      });
+    }
+
+    case "notifications.markAllRead": {
+      return mutateWorkspace("shared", buildSharedSeed(), (state) => {
+        state.notificationsReadIds = allNotificationIds();
+        return state;
+      });
+    }
+
+    default:
+      throw new WorkspaceActionError(400, `Unknown shared action: ${action}`);
+  }
+}
+
 export async function runWorkspaceAction(
   workspace: WorkspaceKey,
   action: string,
@@ -727,14 +1180,24 @@ export async function runWorkspaceAction(
     throw new WorkspaceActionError(404, "Unknown workspace");
   }
   const requiredRole = REQUIRED_WORKSPACE_ROLE[workspace];
-  if (actor.role !== requiredRole) {
+  if (requiredRole && actor.role !== requiredRole) {
     throw new WorkspaceActionError(
       403,
       `Role '${actor.role}' cannot run ${workspace} actions. The ${requiredRole} role is required.`,
     );
   }
   if (workspace === "settlements") {
-    return runSettlementsAction(action, payload, actor);
+    const snapshot = await runSettlementsAction(action, payload, actor);
+    return { ...snapshot, state: withSettlementDefaults(snapshot.state) };
   }
-  return runRiskAction(action, payload, actor);
+  if (workspace === "risk") {
+    return runRiskAction(action, payload, actor);
+  }
+  if (workspace === "liquidity") {
+    return runLiquidityAction(action, payload, actor);
+  }
+  if (workspace === "reconciliation") {
+    return runReconciliationAction(action, payload, actor);
+  }
+  return runSharedAction(action, payload, actor);
 }

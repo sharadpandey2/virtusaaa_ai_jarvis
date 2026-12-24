@@ -6,22 +6,28 @@ import type { Route } from "next";
 import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
-import { INITIAL_RELEASES, type ReleaseItem } from "@/features/settlements/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildSettlementsSeed();
 
 export default function SettlementsDashboardPage() {
   const { usingSampleData, gatewayOnline, cutoffs, totals } = useTreasuryData();
-  const [releases, setReleases] = useState<ReleaseItem[]>(INITIAL_RELEASES);
+  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const releases = state.releases;
   const [confirmId, setConfirmId] = useState<string | null>(null);
 
-  const approveRelease = (id: string) => {
-    setReleases((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: "released" } : r)),
-    );
-    toast.success(`Settlement ${id} released`, {
-      description: "Dual-control signature recorded.",
-    });
+  const approveRelease = async (id: string) => {
+    const result = await apply("releases.approve", { id });
+    if (result.ok) {
+      toast.success(`Settlement ${id} released`, {
+        description: "Dual-control signature saved to the shared workspace and Risk audit trail.",
+      });
+    } else {
+      toast.error(result.error);
+    }
     setConfirmId(null);
   };
 
@@ -106,7 +112,9 @@ export default function SettlementsDashboardPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => approveRelease(rel.id)}
+                          onClick={() => {
+                            void approveRelease(rel.id);
+                          }}
                           className="rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-2.5 py-1 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                         >
                           Confirm Release

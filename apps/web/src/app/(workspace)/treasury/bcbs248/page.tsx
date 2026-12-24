@@ -6,18 +6,18 @@ import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  BCBS248_BREACHES,
   BCBS248_METRICS,
-  BCBS248_RESUBMISSIONS,
-  type BcbsBreach,
   type BcbsBreachStatus,
-  type BcbsResubmission,
   type BcbsResubmissionStatus,
   type BcbsStatus,
 } from "@/features/treasury/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildLiquiditySeed } from "@/lib/workspace-model";
 
 type BcbsView = "metrics" | "breaches" | "resubmissions";
+
+const INITIAL_STATE = buildLiquiditySeed();
 
 const VIEW_LABEL: Record<BcbsView, string> = {
   metrics: "Metrics",
@@ -71,11 +71,10 @@ function downloadCsv(filename: string, header: string[], rows: Array<Array<strin
 
 export default function TreasuryBcbs248Page() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const breaches = state.bcbsBreaches;
+  const resubmissions = state.bcbsResubmissions;
   const [view, setView] = useState<BcbsView>("metrics");
-  const [breaches, setBreaches] = useState<BcbsBreach[]>(BCBS248_BREACHES);
-  const [resubmissions, setResubmissions] = useState<BcbsResubmission[]>(
-    BCBS248_RESUBMISSIONS,
-  );
 
   const withinLimit = BCBS248_METRICS.filter((m) => m.status === "within_limit").length;
   const openBreaches = breaches.filter((b) => b.status !== "acknowledged").length;
@@ -169,32 +168,24 @@ export default function TreasuryBcbs248Page() {
     });
   };
 
-  const acknowledgeBreach = (id: string) => {
-    setBreaches((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: "acknowledged" } : b)),
-    );
-    toast.success(`Breach ${id} acknowledged`);
+  const updateBreach = async (id: string, status: "acknowledged" | "escalated") => {
+    const result = await apply("bcbs.breach.setStatus", { id, status });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    if (status === "acknowledged") toast.success(`Breach ${id} acknowledged`);
+    else toast.message(`Breach ${id} escalated to the Risk Office`);
   };
 
-  const escalateBreach = (id: string) => {
-    setBreaches((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: "escalated" } : b)),
-    );
-    toast.message(`Breach ${id} escalated to the Risk Office`);
-  };
-
-  const markResubmitted = (id: string) => {
-    setResubmissions((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: "resubmitted" } : r)),
-    );
-    toast.success(`Resubmission ${id} marked as resubmitted`);
-  };
-
-  const clearResubmission = (id: string) => {
-    setResubmissions((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status: "cleared" } : r)),
-    );
-    toast.success(`Resubmission ${id} cleared`);
+  const updateResubmission = async (id: string, status: "resubmitted" | "cleared") => {
+    const result = await apply("bcbs.resubmission.setStatus", { id, status });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    if (status === "resubmitted") toast.success(`Resubmission ${id} marked as resubmitted`);
+    else toast.success(`Resubmission ${id} cleared`);
   };
 
   return (
@@ -390,14 +381,14 @@ export default function TreasuryBcbs248Page() {
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => acknowledgeBreach(b.id)}
+                              onClick={() => void updateBreach(b.id, "acknowledged")}
                               className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
                             >
                               Acknowledge
                             </button>
                             <button
                               type="button"
-                              onClick={() => escalateBreach(b.id)}
+                              onClick={() => void updateBreach(b.id, "escalated")}
                               className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                             >
                               Escalate
@@ -406,7 +397,7 @@ export default function TreasuryBcbs248Page() {
                         ) : b.status === "acknowledged" ? (
                           <button
                             type="button"
-                            onClick={() => escalateBreach(b.id)}
+                            onClick={() => void updateBreach(b.id, "escalated")}
                             className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                           >
                             Escalate
@@ -473,7 +464,7 @@ export default function TreasuryBcbs248Page() {
                         {r.status === "flagged" ? (
                           <button
                             type="button"
-                            onClick={() => markResubmitted(r.id)}
+                            onClick={() => void updateResubmission(r.id, "resubmitted")}
                             className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-100"
                           >
                             Mark Resubmitted
@@ -481,7 +472,7 @@ export default function TreasuryBcbs248Page() {
                         ) : r.status === "resubmitted" ? (
                           <button
                             type="button"
-                            onClick={() => clearResubmission(r.id)}
+                            onClick={() => void updateResubmission(r.id, "cleared")}
                             className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100"
                           >
                             Clear Flag

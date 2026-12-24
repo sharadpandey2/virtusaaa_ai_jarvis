@@ -1,30 +1,43 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { BrainCircuit, CheckCircle2, Copy, FileText, Send } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { COPILOT_CASES } from "@/features/reconciliation/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildReconciliationSeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildReconciliationSeed();
 
 export default function ReconciliationCopilotPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
   const [activeCaseId, setActiveCaseId] = useState(COPILOT_CASES[0]!.caseId);
   const activeCase =
     COPILOT_CASES.find((c) => c.caseId === activeCaseId) ?? COPILOT_CASES[0]!;
 
-  const initialDrafts = useMemo(
-    () =>
-      Object.fromEntries(
-        COPILOT_CASES.flatMap((c) => c.drafts.map((d) => [d.id, d.body])),
-      ),
-    [],
-  );
-  const [draftText, setDraftText] = useState<Record<string, string>>(initialDrafts);
-  const [sentIds, setSentIds] = useState<string[]>([]);
+  const [localDrafts, setLocalDrafts] = useState<Record<string, string>>({});
+  const draftBody = (draftId: string, fallback: string) =>
+    localDrafts[draftId] ?? state.draftEdits[draftId] ?? fallback;
+  const sentIds = state.sentDraftIds;
 
-  const copyDraft = async (id: string) => {
-    const text = draftText[id] ?? "";
+  const saveDraft = async (draftId: string, body: string) => {
+    const result = await apply("copilot.saveDraft", { draftId, body });
+    if (result.ok) {
+      setLocalDrafts((prev) => {
+        const next = { ...prev };
+        delete next[draftId];
+        return next;
+      });
+    } else {
+      toast.error(result.error);
+    }
+  };
+
+  const copyDraft = async (draftId: string, fallback: string) => {
+    const text = draftBody(draftId, fallback);
     try {
       await navigator.clipboard.writeText(text);
       toast.success("Draft copied to the clipboard");
@@ -33,10 +46,22 @@ export default function ReconciliationCopilotPage() {
     }
   };
 
-  const markSent = (id: string, label: string) => {
-    setSentIds((prev) => [...prev, id]);
+  const markSent = async (draftId: string, fallback: string, label: string) => {
+    const result = await apply("copilot.sendDraft", {
+      draftId,
+      body: draftBody(draftId, fallback),
+    });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    setLocalDrafts((prev) => {
+      const next = { ...prev };
+      delete next[draftId];
+      return next;
+    });
     toast.success(`${label} marked as sent`, {
-      description: "The escalation record is logged for the case.",
+      description: "Saved to the shared workspace for the case.",
     });
   };
 
@@ -163,10 +188,14 @@ export default function ReconciliationCopilotPage() {
                   )}
                 </div>
                 <textarea
-                  value={draftText[draft.id] ?? draft.body}
-                  onChange={(e) =>
-                    setDraftText((prev) => ({ ...prev, [draft.id]: e.target.value }))
-                  }
+                  value={draftBody(draft.id, draft.body)}
+                  onChange={(e) => {
+                    const body = e.target.value;
+                    setLocalDrafts((prev) => ({ ...prev, [draft.id]: body }));
+                  }}
+                  onBlur={(e) => {
+                    void saveDraft(draft.id, e.target.value);
+                  }}
                   rows={8}
                   className="mt-3 w-full rounded-lg border border-sky-100 bg-white/80 p-3 font-mono text-[11px] leading-relaxed text-slate-700 outline-none focus:border-sky-300"
                   aria-label={`${draft.kind} draft for ${activeCase.caseId}`}
@@ -174,7 +203,9 @@ export default function ReconciliationCopilotPage() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => void copyDraft(draft.id)}
+                    onClick={() => {
+                      void copyDraft(draft.id, draft.body);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-md border border-sky-200 bg-white/80 px-3 py-1.5 text-[11px] font-medium text-sky-700 hover:bg-sky-50"
                   >
                     <Copy className="h-3.5 w-3.5" />
@@ -183,7 +214,9 @@ export default function ReconciliationCopilotPage() {
                   <button
                     type="button"
                     disabled={isSent}
-                    onClick={() => markSent(draft.id, draft.kind)}
+                    onClick={() => {
+                      void markSent(draft.id, draft.body, draft.kind);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send className="h-3.5 w-3.5" />

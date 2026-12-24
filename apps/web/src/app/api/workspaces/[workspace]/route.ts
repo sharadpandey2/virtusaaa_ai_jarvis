@@ -18,9 +18,12 @@ import {
   type WorkspaceActor,
 } from "@/lib/workspace-actions";
 
-const REQUIRED_ROLE: Record<WorkspaceKey, TreasuryRoleId> = {
+const REQUIRED_ROLE: Record<WorkspaceKey, TreasuryRoleId | null> = {
   settlements: "settlements-specialist",
   risk: "risk-controller",
+  liquidity: "liquidity-manager",
+  reconciliation: "recon-analyst",
+  shared: null,
 };
 
 const DEMO_EMAILS: Record<TreasuryRoleId, string> = {
@@ -89,11 +92,21 @@ async function resolveActor(
 
   if (cookieStore.get(SANDBOX_STORAGE_KEY)?.value === "1") {
     const cookieRole = cookieStore.get(ROLE_STORAGE_KEY)?.value;
-    if (!isValidRole(cookieRole) || cookieRole !== requiredRole) {
+    if (!isValidRole(cookieRole)) {
       return {
         response: NextResponse.json(
           {
-            error: `Sandbox role '${cookieRole ?? "none"}' cannot access the ${workspace} workspace. The ${requiredRole} role is required.`,
+            error: `Sandbox role '${cookieRole ?? "none"}' cannot access the ${workspace} workspace. Select a role first.`,
+          },
+          { status: 403 },
+        ),
+      };
+    }
+    if (requiredRole && cookieRole !== requiredRole) {
+      return {
+        response: NextResponse.json(
+          {
+            error: `Sandbox role '${cookieRole}' cannot access the ${workspace} workspace. The ${requiredRole} role is required.`,
           },
           { status: 403 },
         ),
@@ -127,7 +140,7 @@ async function resolveActor(
       ? user.role
       : resolveRoleFromEmail(user.email);
 
-  if (sessionRole !== requiredRole) {
+  if (requiredRole && sessionRole !== requiredRole) {
     return {
       response: NextResponse.json(
         {

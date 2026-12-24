@@ -6,13 +6,16 @@ import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  LIQUIDITY_ANOMALIES,
   type AnomalyStatus,
   type AnomalyType,
   type LiquidityAnomaly,
 } from "@/features/treasury/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildLiquiditySeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildLiquiditySeed();
 
 const SEVERITY_STYLE: Record<LiquidityAnomaly["severity"], string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
@@ -35,7 +38,8 @@ const TYPE_FILTERS: Array<"all" | AnomalyType> = [
 
 export default function TreasuryAnomaliesPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [anomalies, setAnomalies] = useState<LiquidityAnomaly[]>(LIQUIDITY_ANOMALIES);
+  const { state, apply } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const anomalies = state.anomalies;
   const [severityFilter, setSeverityFilter] = useState<"all" | LiquidityAnomaly["severity"]>(
     "all",
   );
@@ -61,8 +65,12 @@ export default function TreasuryAnomaliesPage() {
       .map((a) => a.minutesToCutoff),
   );
 
-  const setStatus = (id: string, status: AnomalyStatus) => {
-    setAnomalies((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+  const setStatus = async (id: string, status: AnomalyStatus) => {
+    const result = await apply("anomalies.setStatus", { id, status });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     if (status === "acknowledged") {
       toast.success(`Anomaly ${id} acknowledged`);
     } else {

@@ -6,14 +6,15 @@ import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  INITIAL_FUNDING,
-  INITIAL_FUNDING_AUDIT,
-  type FundingAuditEntry,
   type FundingOption,
   type FundingStatus,
 } from "@/features/treasury/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildLiquiditySeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildLiquiditySeed();
 
 const STATUS_STYLE: Record<FundingStatus, string> = {
   suggested: "border-amber-200 bg-amber-50 text-amber-800",
@@ -27,66 +28,36 @@ const STATUS_LABEL: Record<FundingStatus, string> = {
   rejected: "Rejected",
 };
 
-function nowUtcLabel(): string {
-  const now = new Date();
-  return `${String(now.getUTCHours()).padStart(2, "0")}:${String(
-    now.getUTCMinutes(),
-  ).padStart(2, "0")} UTC`;
-}
-
-function pseudoHash(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  const a = hash.toString(16).padStart(8, "0");
-  const b = ((hash * 2654435761) >>> 0).toString(16).padStart(8, "0");
-  return `${a}...${b}`;
-}
-
 export default function TreasuryFundingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [options, setOptions] = useState<FundingOption[]>(INITIAL_FUNDING);
-  const [auditLog, setAuditLog] = useState<FundingAuditEntry[]>(INITIAL_FUNDING_AUDIT);
+  const { state, apply } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const options = state.funding;
+  const auditLog = state.fundingAudit;
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [approverName, setApproverName] = useState("");
   const [confirmed, setConfirmed] = useState(false);
 
   const reviewOption = options.find((o) => o.id === reviewId && o.status === "suggested") ?? null;
-  const canSignOff = Boolean(reviewOption && approverName.trim().length > 0 && confirmed);
+  const canSignOff = Boolean(reviewOption && confirmed);
 
   const openReview = (id: string) => {
     setReviewId(id);
-    setApproverName("");
     setConfirmed(false);
   };
 
-  const decideFunding = (option: FundingOption, decision: "approved" | "rejected") => {
-    const actor = approverName.trim();
-    if (!actor || !confirmed) return;
-
-    setOptions((prev) =>
-      prev.map((o) => (o.id === option.id ? { ...o, status: decision } : o)),
-    );
-
-    const timestamp = nowUtcLabel();
-    const entryId = `FA-${1005 + auditLog.length}`;
-    const verb = decision === "approved" ? "APPROVED" : "REJECTED";
-    const detail =
-      decision === "approved"
-        ? `${option.facility} ${formatCurrencyCompact(option.amount, option.currency)} from ${option.sourceAccount} to ${option.targetAccount}.`
-        : `${option.facility} ${formatCurrencyCompact(option.amount, option.currency)} rejected by reviewer.`;
-    const entry: FundingAuditEntry = {
-      id: entryId,
-      timestampUtc: timestamp,
-      actor,
-      action: verb,
-      fundingId: option.id,
-      detail,
-      hash: pseudoHash(`${entryId}-${actor}-${timestamp}-${option.id}`),
-    };
-    setAuditLog((prev) => [entry, ...prev]);
-
+  const decideFunding = async (option: FundingOption, decision: "approved" | "rejected") => {
+    if (!confirmed) return;
+    const result = await apply("funding.decide", {
+      id: option.id,
+      decision,
+      confirmed,
+    });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    const entry = result.state.fundingAudit[0];
+    const actor = entry?.actor ?? "the authorised approver";
+    const entryId = entry?.id ?? "new";
     if (decision === "approved") {
       toast.success(`Funding instruction ${option.id} approved`, {
         description: `Signed off by ${actor}. Dispatched to Settlements with audit trail entry ${entryId}.`,
@@ -97,7 +68,6 @@ export default function TreasuryFundingPage() {
       });
     }
     setReviewId(null);
-    setApproverName("");
     setConfirmed(false);
   };
 
@@ -170,24 +140,10 @@ export default function TreasuryFundingPage() {
               </p>
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-              <div>
-                <label
-                  htmlFor="treasury-approver-name"
-                  className="text-xs font-medium text-slate-700"
-                >
-                  Approver name (required)
-                </label>
-                <input
-                  id="treasury-approver-name"
-                  type="text"
-                  value={approverName}
-                  onChange={(e) => setApproverName(e.target.value)}
-                  placeholder="Full name of the sign-off officer"
-                  className="mt-1 h-9 w-full max-w-sm rounded-lg border border-sky-100 bg-white/80 px-3 text-xs text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-sky-300"
-                />
-              </div>
-            </div>
+            <p className="mt-4 rounded-lg border border-sky-100 bg-sky-50/60 p-3 text-xs text-slate-700">
+              Your signed-in identity is recorded as the approver on the server. Tick the box
+              below to confirm this decision.
+            </p>
 
             <label className="mt-3 flex items-start gap-2 text-xs text-slate-700">
               <input
@@ -197,8 +153,8 @@ export default function TreasuryFundingPage() {
                 className="mt-0.5 h-3.5 w-3.5 accent-sky-600"
               />
               <span>
-                I confirm this funding decision. My name, the action and the time will be written
-                to the audit log.
+                I confirm this funding decision. My identity, the action and the time will be
+                written to the audit log.
               </span>
             </label>
 
@@ -206,7 +162,7 @@ export default function TreasuryFundingPage() {
               <button
                 type="button"
                 disabled={!canSignOff}
-                onClick={() => decideFunding(reviewOption, "approved")}
+                onClick={() => void decideFunding(reviewOption, "approved")}
                 className="inline-flex items-center gap-1.5 rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
@@ -215,7 +171,7 @@ export default function TreasuryFundingPage() {
               <button
                 type="button"
                 disabled={!canSignOff}
-                onClick={() => decideFunding(reviewOption, "rejected")}
+                onClick={() => void decideFunding(reviewOption, "rejected")}
                 className="inline-flex items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <XCircle className="h-3.5 w-3.5" />
@@ -223,7 +179,7 @@ export default function TreasuryFundingPage() {
               </button>
               {!canSignOff && (
                 <span className="text-[11px] text-slate-500">
-                  Enter the approver name and tick the confirmation box to enable sign-off.
+                  Tick the confirmation box to enable sign-off.
                 </span>
               )}
             </div>

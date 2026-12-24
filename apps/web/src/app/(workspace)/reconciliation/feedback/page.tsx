@@ -7,14 +7,15 @@ import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
   BREAK_QUEUE,
-  INITIAL_DECISIONS,
   MODEL_METRICS,
-  RETRAINING_CANDIDATES,
-  type AnalystDecision,
   type FeedbackOutcome,
   type RetrainingCandidate,
 } from "@/features/reconciliation/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildReconciliationSeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildReconciliationSeed();
 
 const OUTCOME_STYLE: Record<FeedbackOutcome, string> = {
   accepted: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -28,24 +29,17 @@ const RETRAIN_STYLE: Record<RetrainingCandidate["status"], string> = {
   deployed: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
-function nowUtcLabel(): string {
-  const now = new Date();
-  return `${String(now.getUTCHours()).padStart(2, "0")}:${String(
-    now.getUTCMinutes(),
-  ).padStart(2, "0")} UTC`;
-}
-
 export default function ReconciliationFeedbackPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [decisions, setDecisions] = useState<AnalystDecision[]>(INITIAL_DECISIONS);
-  const [candidates, setCandidates] = useState<RetrainingCandidate[]>(RETRAINING_CANDIDATES);
-  const [captured, setCaptured] = useState(MODEL_METRICS.feedbackCaptured);
+  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
+  const decisions = state.decisions;
+  const candidates = state.retrainingCandidates;
+  const captured = state.feedbackCaptured;
 
   const [breakId, setBreakId] = useState(BREAK_QUEUE[0]!.id);
   const [modelSuggestion, setModelSuggestion] = useState(BREAK_QUEUE[0]!.summary);
   const [analystDecision, setAnalystDecision] = useState("");
   const [outcome, setOutcome] = useState<FeedbackOutcome>("accepted");
-  const [analyst, setAnalyst] = useState("");
   const [note, setNote] = useState("");
 
   const onBreakChange = (id: string) => {
@@ -54,7 +48,7 @@ export default function ReconciliationFeedbackPage() {
     if (item) setModelSuggestion(item.summary);
   };
 
-  const submitFeedback = () => {
+  const submitFeedback = async () => {
     if (modelSuggestion.trim().length === 0) {
       toast.error("Enter the model suggestion.");
       return;
@@ -63,36 +57,33 @@ export default function ReconciliationFeedbackPage() {
       toast.error("Enter the analyst decision.");
       return;
     }
-    if (analyst.trim().length === 0) {
-      toast.error("Enter the analyst name.");
-      return;
-    }
 
-    const entry: AnalystDecision = {
-      id: `DEC-${301 + decisions.length}`,
+    const result = await apply("feedback.record", {
       breakId,
       modelSuggestion: modelSuggestion.trim(),
       analystDecision: analystDecision.trim(),
       outcome,
-      analyst: analyst.trim(),
-      timestampUtc: nowUtcLabel(),
-      note: note.trim() || "No extra note.",
-    };
-    setDecisions((prev) => [entry, ...prev]);
-    setCaptured((prev) => prev + 1);
+      note: note.trim() || undefined,
+    });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     setAnalystDecision("");
     setNote("");
     toast.success(`Feedback for ${breakId} recorded`, {
-      description: "The outcome is saved for precision and recall evaluation.",
+      description: "Saved to the shared workspace for precision and recall evaluation.",
     });
   };
 
-  const approveRetraining = (id: string) => {
-    setCandidates((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, status: "approved" } : c)),
-    );
+  const approveRetraining = async (id: string) => {
+    const result = await apply("retraining.approve", { id });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     toast.success(`Retraining job ${id} approved`, {
-      description: "The model update stays in the controlled review path before deployment.",
+      description: "Saved to the shared workspace. The update stays in the controlled review path before deployment.",
     });
   };
 
@@ -205,19 +196,6 @@ export default function ReconciliationFeedbackPage() {
               />
             </div>
             <div>
-              <label htmlFor="fb-analyst" className="text-[11px] font-medium text-slate-600">
-                Analyst name (required)
-              </label>
-              <input
-                id="fb-analyst"
-                type="text"
-                value={analyst}
-                onChange={(e) => setAnalyst(e.target.value)}
-                placeholder="Your name"
-                className="mt-1 h-8 w-full rounded-lg border border-sky-100 bg-white/80 px-2.5 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-sky-300"
-              />
-            </div>
-            <div>
               <label htmlFor="fb-note" className="text-[11px] font-medium text-slate-600">
                 Note
               </label>
@@ -233,7 +211,9 @@ export default function ReconciliationFeedbackPage() {
           </div>
           <button
             type="button"
-            onClick={submitFeedback}
+            onClick={() => {
+              void submitFeedback();
+            }}
             className="mt-4 rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
           >
             Record Outcome
@@ -334,7 +314,9 @@ export default function ReconciliationFeedbackPage() {
                       {c.status === "queued" ? (
                         <button
                           type="button"
-                          onClick={() => approveRetraining(c.id)}
+                          onClick={() => {
+                            void approveRetraining(c.id);
+                          }}
                           className="rounded-md border border-sky-200 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-50"
                         >
                           Approve Retraining

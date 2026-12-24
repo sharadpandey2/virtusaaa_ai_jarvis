@@ -29,8 +29,38 @@ import {
   type ModelEvaluation,
   type PolicyRule,
 } from "@/features/risk/governance-data";
+import {
+  BCBS248_BREACHES,
+  BCBS248_RESUBMISSIONS,
+  INITIAL_FUNDING,
+  INITIAL_FUNDING_AUDIT,
+  LIQUIDITY_ANOMALIES,
+  type BcbsBreach,
+  type BcbsResubmission,
+  type FundingAuditEntry,
+  type FundingOption,
+  type LiquidityAnomaly,
+} from "@/features/treasury/data";
+import { INITIAL_RELEASES, type ReleaseItem } from "@/features/settlements/data";
+import {
+  BREAK_QUEUE,
+  INITIAL_DECISIONS,
+  MODEL_METRICS,
+  RETRAINING_CANDIDATES,
+  type AnalystDecision,
+  type BreakQueueItem,
+  type RetrainingCandidate,
+} from "@/features/reconciliation/data";
+import { SAMPLE_EXCEPTIONS } from "@/lib/treasury-data";
+import { WORKFLOW_NOTIFICATIONS } from "@/features/workflows/data";
+import type { TreasuryException } from "@/types/treasury";
 
-export type WorkspaceKey = "settlements" | "risk";
+export type WorkspaceKey =
+  | "settlements"
+  | "risk"
+  | "liquidity"
+  | "reconciliation"
+  | "shared";
 
 export type BcbsSnapshot = (typeof BCBS_SNAPSHOTS)[number];
 export type ReportPack = (typeof REPORT_PACKS)[number];
@@ -50,6 +80,7 @@ export interface EvidenceResolution {
 
 export interface SettlementsState {
   queue: QueueItem[];
+  releases: ReleaseItem[];
   flaggedQueueIds: string[];
   failures: UpstreamFailure[];
   dispositions: DispositionItem[];
@@ -72,6 +103,58 @@ export interface RiskState {
   escalations: EscalationCase[];
 }
 
+export interface LiquidityState {
+  funding: FundingOption[];
+  fundingAudit: FundingAuditEntry[];
+  bcbsBreaches: BcbsBreach[];
+  bcbsResubmissions: BcbsResubmission[];
+  anomalies: LiquidityAnomaly[];
+}
+
+export type ResolutionAction =
+  | "match"
+  | "partial"
+  | "split"
+  | "adjustment"
+  | "write-off";
+
+export interface ResolutionEntry {
+  id: string;
+  breakId: string;
+  action: ResolutionAction;
+  detail: string;
+  note: string;
+  timeUtc: string;
+}
+
+export interface ReconciliationState {
+  breakQueue: BreakQueueItem[];
+  resolutions: ResolutionEntry[];
+  resolvedBreaks: string[];
+  decisions: AnalystDecision[];
+  retrainingCandidates: RetrainingCandidate[];
+  feedbackCaptured: number;
+  sentDraftIds: string[];
+  draftEdits: Record<string, string>;
+}
+
+export type ExceptionAction = "accepted" | "modified" | "rejected";
+
+export interface ExceptionActionRecord {
+  id: string;
+  exceptionId: string;
+  action: ExceptionAction;
+  note: string;
+  actor: string;
+  timeUtc: string;
+}
+
+export interface SharedState {
+  exceptions: TreasuryException[];
+  exceptionAudit: ExceptionActionRecord[];
+  notificationsReadIds: string[];
+}
+
 export interface WorkspaceEnvelope<T> {
   state: T;
   updatedAt: string;
@@ -84,6 +167,7 @@ function clone<T>(value: T): T {
 export function buildSettlementsSeed(): SettlementsState {
   return {
     queue: clone(QUEUE_ITEMS),
+    releases: clone(INITIAL_RELEASES),
     flaggedQueueIds: QUEUE_ITEMS.filter((item) => item.slaMinutes <= 30).map((item) => item.id),
     failures: clone(UPSTREAM_FAILURES),
     dispositions: clone(DISPOSITION_ITEMS),
@@ -109,6 +193,47 @@ export function buildRiskSeed(): RiskState {
   };
 }
 
+export function buildLiquiditySeed(): LiquidityState {
+  return {
+    funding: clone(INITIAL_FUNDING),
+    fundingAudit: clone(INITIAL_FUNDING_AUDIT),
+    bcbsBreaches: clone(BCBS248_BREACHES),
+    bcbsResubmissions: clone(BCBS248_RESUBMISSIONS),
+    anomalies: clone(LIQUIDITY_ANOMALIES),
+  };
+}
+
+export function buildReconciliationSeed(): ReconciliationState {
+  return {
+    breakQueue: clone(BREAK_QUEUE),
+    resolutions: [],
+    resolvedBreaks: [],
+    decisions: clone(INITIAL_DECISIONS),
+    retrainingCandidates: clone(RETRAINING_CANDIDATES),
+    feedbackCaptured: MODEL_METRICS.feedbackCaptured,
+    sentDraftIds: [],
+    draftEdits: {},
+  };
+}
+
+export function buildSharedSeed(): SharedState {
+  return {
+    exceptions: clone(SAMPLE_EXCEPTIONS),
+    exceptionAudit: [],
+    notificationsReadIds: [],
+  };
+}
+
 export function isWorkspaceKey(value: string): value is WorkspaceKey {
-  return value === "settlements" || value === "risk";
+  return (
+    value === "settlements" ||
+    value === "risk" ||
+    value === "liquidity" ||
+    value === "reconciliation" ||
+    value === "shared"
+  );
+}
+
+export function allNotificationIds(): string[] {
+  return WORKFLOW_NOTIFICATIONS.map((item) => item.id);
 }

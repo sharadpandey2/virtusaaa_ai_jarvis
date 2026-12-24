@@ -8,13 +8,16 @@ import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  BREAK_QUEUE,
   PRIORITY_STYLE,
   type BreakPriority,
   type BreakQueueItem,
 } from "@/features/reconciliation/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildReconciliationSeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildReconciliationSeed();
 
 const CATEGORY_ORDER: BreakPriority[] = ["P1", "P2", "P3"];
 
@@ -32,7 +35,8 @@ const STATUS_LABEL: Record<BreakQueueItem["status"], string> = {
 
 export default function ReconciliationInvestigationsPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [queue, setQueue] = useState<BreakQueueItem[]>(BREAK_QUEUE);
+  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
+  const queue = state.breakQueue;
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "suppressed">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -68,14 +72,21 @@ export default function ReconciliationInvestigationsPage() {
       ? Math.round(queue.reduce((sum, i) => sum + i.ageMinutes, 0) / queue.length)
       : 0;
 
-  const updateStatus = (id: string, status: BreakQueueItem["status"]) => {
-    setQueue((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
+  const updateStatus = async (id: string, status: BreakQueueItem["status"]) => {
+    if (status !== "open" && status !== "suppressed") return;
+    const result = await apply("breaks.setStatus", { id, status });
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
     if (status === "suppressed") {
       toast.success(`Break ${id} suppressed as a false positive`, {
-        description: "The feedback is logged for model evaluation.",
+        description: "Saved to the shared workspace for model evaluation.",
       });
-    } else if (status === "open") {
-      toast.message(`Break ${id} reopened`);
+    } else {
+      toast.message(`Break ${id} reopened`, {
+        description: "Saved to the shared workspace.",
+      });
     }
   };
 
@@ -197,7 +208,9 @@ export default function ReconciliationInvestigationsPage() {
                           </Link>
                           <button
                             type="button"
-                            onClick={() => updateStatus(item.id, "suppressed")}
+                            onClick={() => {
+                              void updateStatus(item.id, "suppressed");
+                            }}
                             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
                           >
                             <ShieldOff className="h-3 w-3" />
@@ -207,7 +220,9 @@ export default function ReconciliationInvestigationsPage() {
                       ) : item.status === "suppressed" ? (
                         <button
                           type="button"
-                          onClick={() => updateStatus(item.id, "open")}
+                          onClick={() => {
+                            void updateStatus(item.id, "open");
+                          }}
                           className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-50"
                         >
                           <CheckCircle2 className="h-3 w-3" />

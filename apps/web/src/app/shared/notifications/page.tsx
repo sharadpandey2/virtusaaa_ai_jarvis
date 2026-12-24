@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { WORKFLOW_NOTIFICATIONS } from "@/features/workflows/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { buildSharedSeed } from "@/lib/workspace-model";
+
+const INITIAL_STATE = buildSharedSeed();
 
 const SEVERITY_STYLE: Record<string, string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
@@ -14,11 +18,22 @@ const SEVERITY_STYLE: Record<string, string> = {
 
 export default function NotificationsPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const [readIds, setReadIds] = useState<string[]>([]);
+  const { state, apply } = useWorkspaceState("shared", INITIAL_STATE);
+  const readIds = state.notificationsReadIds;
 
   const unreadCount = WORKFLOW_NOTIFICATIONS.filter(
     (n) => !readIds.includes(n.id),
   ).length;
+
+  const markRead = async (id: string) => {
+    const result = await apply("notifications.markRead", { id });
+    if (!result.ok) toast.error(result.error);
+  };
+
+  const markAllRead = async () => {
+    const result = await apply("notifications.markAllRead");
+    if (!result.ok) toast.error(result.error);
+  };
 
   return (
     <AppShell
@@ -38,7 +53,9 @@ export default function NotificationsPage() {
           </div>
           <button
             type="button"
-            onClick={() => setReadIds(WORKFLOW_NOTIFICATIONS.map((n) => n.id))}
+            onClick={() => {
+              void markAllRead();
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-sky-100 bg-sky-50/70 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-sky-50"
           >
             <CheckCheck className="h-3.5 w-3.5" />
@@ -53,7 +70,9 @@ export default function NotificationsPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setReadIds((prev) => [...prev, item.id])}
+                onClick={() => {
+                  if (!isRead) void markRead(item.id);
+                }}
                 className={`block w-full rounded-xl border p-4 text-left shadow-lg shadow-sky-100/50 backdrop-blur-sm transition-colors ${
                   isRead
                     ? "border-sky-100/70 bg-white/50 opacity-70"

@@ -13,7 +13,11 @@ export function ExceptionDetailPanel({
 }: {
   exception: TreasuryException | null;
   onClose: () => void;
-  onResolve: (id: string, action: "accepted" | "modified" | "rejected", note?: string) => void;
+  onResolve: (
+    id: string,
+    action: "accepted" | "modified" | "rejected",
+    note?: string,
+  ) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const [pendingAction, setPendingAction] = useState<
     "accepted" | "modified" | "rejected" | null
@@ -35,11 +39,15 @@ export function ExceptionDetailPanel({
 
   if (!exception) return null;
 
-  const confirmAction = () => {
+  const confirmAction = async () => {
     if (!pendingAction) return;
-    onResolve(exception.id, pendingAction, modifyNote || undefined);
+    const result = await onResolve(exception.id, pendingAction, modifyNote || undefined);
+    if (!result.ok) {
+      toast.error(result.error ?? "Could not save the decision.");
+      return;
+    }
     toast.success(`Exception ${exception.id} ${pendingAction}`, {
-      description: "Audit log entry recorded.",
+      description: "Saved to the shared workspace and audit log.",
     });
     setPendingAction(null);
     onClose();
@@ -166,7 +174,9 @@ export function ExceptionDetailPanel({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={confirmAction}
+                  onClick={() => {
+                    void confirmAction();
+                  }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />

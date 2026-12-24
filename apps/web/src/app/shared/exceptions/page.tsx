@@ -5,8 +5,12 @@ import { Layers, ShieldAlert } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { ExceptionDetailPanel } from "@/components/tables/exception-detail-panel";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSharedSeed, type ExceptionAction } from "@/lib/workspace-model";
 import type { ExceptionSeverity, TreasuryException } from "@/types/treasury";
+
+const INITIAL_STATE = buildSharedSeed();
 
 const SEVERITY_PILL: Record<ExceptionSeverity, string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
@@ -16,10 +20,10 @@ const SEVERITY_PILL: Record<ExceptionSeverity, string> = {
 };
 
 export default function ExceptionsPage() {
-  const { usingSampleData, gatewayOnline, exceptions: initialExceptions, totals } =
-    useTreasuryData();
+  const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply } = useWorkspaceState("shared", INITIAL_STATE);
+  const exceptions = state.exceptions;
 
-  const [exceptions, setExceptions] = useState<TreasuryException[]>(initialExceptions);
   const [searchQuery, setSearchQuery] = useState("");
   const [severityFilter, setSeverityFilter] = useState<string>("all");
   const [groupByIncident, setGroupByIncident] = useState<boolean>(false);
@@ -39,10 +43,13 @@ export default function ExceptionsPage() {
     });
   }, [exceptions, severityFilter, searchQuery]);
 
-  const handleResolve = (id: string) => {
-    setExceptions((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: "resolved" } : item)),
-    );
+  const handleResolve = async (
+    id: string,
+    action: ExceptionAction,
+    note?: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const result = await apply("exceptions.decide", { id, action, note });
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
   };
 
   return (
