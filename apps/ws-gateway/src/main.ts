@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import fs from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
@@ -24,6 +25,10 @@ class RedisIoAdapter extends IoAdapter {
     if (this.adapterConstructor) server.adapter(this.adapterConstructor);
     return server;
   }
+}
+
+for (const file of ['.env.local', '.env']) {
+  if (fs.existsSync(file)) process.loadEnvFile(file);
 }
 
 async function bootstrap() {
