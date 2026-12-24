@@ -14,6 +14,7 @@
     "db:push": "node ./scripts/init-pgvector.mjs && drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
+    "workspace:mode": "node ./scripts/workspace-mode.mjs",
     "db:migrate": "drizzle-kit migrate",
     "db:start": "docker compose up -d",
     "db:watch": "docker compose up",

@@ -2,6 +2,7 @@ import {
   boolean,
   doublePrecision,
   index,
+  integer,
   pgTable,
   serial,
   text,
@@ -26,10 +27,20 @@ export const operatorFeedback = pgTable(
         | "BREAK_OVERRIDE"
         | "FALSE_POSITIVE"
         | "CONFIRMED_ANOMALY"
+        | "accepted"
+        | "modified"
+        | "rejected"
       >()
       .notNull(),
     notes: text("notes"),
     adjustedThreshold: doublePrecision("adjusted_threshold"),
+    sortOrder: integer("sort_order"),
+    modelSuggestion: text("model_suggestion"),
+    analystDecision: text("analyst_decision"),
+    outcome: text("outcome"),
+    analystLabel: text("analyst_label"),
+    timestampUtc: text("timestamp_utc"),
+    noteText: text("note_text"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [

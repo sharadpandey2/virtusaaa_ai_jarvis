@@ -11,6 +11,8 @@ export * from "./feedback";
 export * from "./copilot";
 export * from "./compliance";
 export * from "./realtime";
+export * from "./settlements";
+export * from "./reconciliation";
 export * from "./workspace";
 
 // <better-fullstack:recipe-schema-exports sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855>

@@ -89,7 +89,16 @@ export const reconciliationBreaks = pgTable(
     reasonCode: text("reason_code").notNull(),
     category: text("category"),
     status: text("status")
-      .$type<"OPEN" | "ASSIGNED" | "ESCALATED" | "RESOLVED" | "CLOSED">()
+      .$type<
+        | "OPEN"
+        | "ASSIGNED"
+        | "ESCALATED"
+        | "RESOLVED"
+        | "CLOSED"
+        | "open"
+        | "suppressed"
+        | "resolved"
+      >()
       .default("OPEN")
       .notNull(),
     assignedTo: text("assigned_to").references(() => user.id, {
@@ -97,6 +106,18 @@ export const reconciliationBreaks = pgTable(
     }),
     priority: integer("priority").default(3).notNull(),
     resolutionNotes: text("resolution_notes"),
+    sortOrder: integer("sort_order"),
+    priorityLabel: text("priority_label"),
+    bank: text("bank"),
+    ledgerRef: text("ledger_ref"),
+    bankRef: text("bank_ref"),
+    source: text("source"),
+    counterparty: text("counterparty"),
+    ageMinutes: integer("age_minutes"),
+    cutoffUtc: text("cutoff_utc"),
+    slaMinutes: integer("sla_minutes"),
+    confidence: integer("confidence"),
+    summary: text("summary"),
     resolvedAt: timestamp("resolved_at"),
     dueAt: timestamp("due_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),

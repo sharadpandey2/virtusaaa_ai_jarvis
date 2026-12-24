@@ -6,6 +6,10 @@ import {
   type WorkspaceSnapshot,
 } from "@Cash-Liquidity/db/workspace-store";
 import {
+  mutateDomainWorkspace,
+  readDomainWorkspace,
+} from "@Cash-Liquidity/db/workspace-domain-store";
+import {
   allNotificationIds,
   buildLiquiditySeed,
   buildReconciliationSeed,
@@ -267,8 +271,7 @@ export async function readWorkspaceState(
   workspace: WorkspaceKey,
 ): Promise<WorkspaceSnapshot<unknown>> {
   if (workspace === "settlements") {
-    const snapshot = await getOrSeedWorkspace("settlements", buildSettlementsSeed());
-    return { ...snapshot, state: withSettlementDefaults(snapshot.state) };
+    return readDomainWorkspace("settlements", buildSettlementsSeed());
   }
   if (workspace === "risk") {
     return getOrSeedWorkspace("risk", buildRiskSeed());
@@ -277,7 +280,7 @@ export async function readWorkspaceState(
     return getOrSeedWorkspace("liquidity", buildLiquiditySeed());
   }
   if (workspace === "reconciliation") {
-    return getOrSeedWorkspace("reconciliation", buildReconciliationSeed());
+    return readDomainWorkspace("reconciliation", buildReconciliationSeed());
   }
   return getOrSeedWorkspace("shared", buildSharedSeed());
 }
@@ -290,7 +293,7 @@ async function runSettlementsAction(
   switch (action) {
     case "releases.approve": {
       const { id } = parse(idPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         state.releases ??= buildSettlementsSeed().releases;
         const release = state.releases.find((item) => item.id === id);
         if (!release) {
@@ -321,7 +324,7 @@ async function runSettlementsAction(
 
     case "queue.setPriority": {
       const { id, priority } = parse(queuePriorityPayload, payload);
-      return mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      return mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         if (!state.queue.some((item) => item.id === id)) {
           throw new WorkspaceActionError(404, `Queue item ${id} was not found.`);
         }
@@ -335,7 +338,7 @@ async function runSettlementsAction(
 
     case "failures.setStatus": {
       const { id, status } = parse(failureStatusPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const failure = state.failures.find((item) => item.id === id);
         if (!failure) {
           throw new WorkspaceActionError(404, `Upstream failure ${id} was not found.`);
@@ -362,7 +365,7 @@ async function runSettlementsAction(
 
     case "dispositions.decide": {
       const { id, kind, team } = parse(dispositionDecidePayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const item = state.dispositions.find((entry) => entry.id === id);
         if (!item) {
           throw new WorkspaceActionError(404, `Disposition item ${id} was not found.`);
@@ -387,7 +390,7 @@ async function runSettlementsAction(
 
     case "dispositions.reroute": {
       const { id, team } = parse(dispositionReroutePayload, payload);
-      return mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      return mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const item = state.dispositions.find((entry) => entry.id === id);
         if (!item) {
           throw new WorkspaceActionError(404, `Disposition item ${id} was not found.`);
@@ -399,7 +402,7 @@ async function runSettlementsAction(
 
     case "dispositions.escalate": {
       const { id, team } = parse(dispositionEscalatePayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const item = state.dispositions.find((entry) => entry.id === id);
         if (!item) {
           throw new WorkspaceActionError(404, `Disposition item ${id} was not found.`);
@@ -447,7 +450,7 @@ async function runSettlementsAction(
 
     case "remediations.submit": {
       const { id } = parse(idPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const actionItem = state.remediations.find((entry) => entry.id === id);
         if (!actionItem) {
           throw new WorkspaceActionError(404, `Remediation ${id} was not found.`);
@@ -477,7 +480,7 @@ async function runSettlementsAction(
 
     case "remediations.firstSignoff": {
       const { id } = parse(idPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const actionItem = state.remediations.find((entry) => entry.id === id);
         if (!actionItem) {
           throw new WorkspaceActionError(404, `Remediation ${id} was not found.`);
@@ -509,7 +512,7 @@ async function runSettlementsAction(
 
     case "remediations.secondSignoff": {
       const { id } = parse(idPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const actionItem = state.remediations.find((entry) => entry.id === id);
         if (!actionItem) {
           throw new WorkspaceActionError(404, `Remediation ${id} was not found.`);
@@ -563,7 +566,7 @@ async function runSettlementsAction(
 
     case "evidence.validate": {
       const { id } = parse(idPayload, payload);
-      return mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      return mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const claim = state.evidenceClaims.find((entry) => entry.id === id);
         if (!claim) {
           throw new WorkspaceActionError(404, `Evidence claim ${id} was not found.`);
@@ -576,7 +579,7 @@ async function runSettlementsAction(
 
     case "evidence.setReasonCode": {
       const { id, reasonCode } = parse(reasonCodePayload, payload);
-      return mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      return mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const claim = state.evidenceClaims.find((entry) => entry.id === id);
         if (!claim) {
           throw new WorkspaceActionError(404, `Evidence claim ${id} was not found.`);
@@ -588,7 +591,7 @@ async function runSettlementsAction(
 
     case "evidence.recordResolution": {
       const { id } = parse(idPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const claim = state.evidenceClaims.find((entry) => entry.id === id);
         if (!claim) {
           throw new WorkspaceActionError(404, `Evidence claim ${id} was not found.`);
@@ -630,7 +633,7 @@ async function runSettlementsAction(
 
     case "patterns.setStatus": {
       const { id, status } = parse(patternStatusPayload, payload);
-      const snapshot = await mutateWorkspace("settlements", buildSettlementsSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
         const tag = state.patternTags.find((entry) => entry.id === id);
         if (!tag) {
           throw new WorkspaceActionError(404, `Pattern tag ${id} was not found.`);
@@ -982,7 +985,7 @@ async function runReconciliationAction(
   switch (action) {
     case "breaks.setStatus": {
       const { id, status } = parse(breakStatusPayload, payload);
-      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         const item = state.breakQueue.find((entry) => entry.id === id);
         if (!item) {
           throw new WorkspaceActionError(404, `Break ${id} was not found.`);
@@ -997,7 +1000,7 @@ async function runReconciliationAction(
         resolutionCreatePayload,
         payload,
       );
-      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         const queueItem = state.breakQueue.find((entry) => entry.id === breakId);
         if (!queueItem) {
           throw new WorkspaceActionError(404, `Break ${breakId} was not found.`);
@@ -1049,7 +1052,7 @@ async function runReconciliationAction(
         feedbackRecordPayload,
         payload,
       );
-      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         if (!state.breakQueue.some((entry) => entry.id === breakId)) {
           throw new WorkspaceActionError(404, `Break ${breakId} was not found.`);
         }
@@ -1073,7 +1076,7 @@ async function runReconciliationAction(
 
     case "retraining.approve": {
       const { id } = parse(retrainingApprovePayload, payload);
-      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         const candidate = state.retrainingCandidates.find((entry) => entry.id === id);
         if (!candidate) {
           throw new WorkspaceActionError(404, `Retraining job ${id} was not found.`);
@@ -1092,7 +1095,7 @@ async function runReconciliationAction(
     case "copilot.saveDraft": {
       const { draftId, body } = parse(draftPayload, payload);
       assertDraft(draftId);
-      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         state.draftEdits = { ...state.draftEdits, [draftId]: body };
         return state;
       });
@@ -1101,7 +1104,7 @@ async function runReconciliationAction(
     case "copilot.sendDraft": {
       const { draftId, body } = parse(draftPayload, payload);
       assertDraft(draftId);
-      return mutateWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         state.draftEdits = { ...state.draftEdits, [draftId]: body };
         if (!state.sentDraftIds.includes(draftId)) {
           state.sentDraftIds = [...state.sentDraftIds, draftId];
