@@ -76,7 +76,7 @@ export class AppService implements OnModuleDestroy {
     return (await response.json()) as T;
   }
 
-  async listAlertCases(limit = 50) {
-    return listRecentAlertCases(limit);
+  async listAlertCases(limit = 50, offset = 0) {
+    return listRecentAlertCases(limit, offset);
   }
 }
