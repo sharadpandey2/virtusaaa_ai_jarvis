@@ -2,6 +2,7 @@ import {
   boolean,
   doublePrecision,
   index,
+  integer,
   pgTable,
   serial,
   text,
@@ -92,3 +93,16 @@ export const accountBalanceSnapshots = pgTable(
     ),
   ],
 );
+
+/** Health of upstream data feeds shown on the treasury dashboard. */
+export const treasuryDataFeeds = pgTable("treasury_data_feeds", {
+  id: text("id").primaryKey(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  source: text("source").notNull(),
+  standard: text("standard").notNull(),
+  latencySeconds: doublePrecision("latency_seconds").notNull(),
+  slaTargetSeconds: doublePrecision("sla_target_seconds").notNull(),
+  autoMatchRate: doublePrecision("auto_match_rate").notNull(),
+  status: text("status").notNull(),
+  lastHeartbeatUtc: text("last_heartbeat_utc").notNull(),
+});
