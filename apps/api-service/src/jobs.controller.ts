@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Inject, Post, UseGuards } from "@nestjs/common";
 import { AuthGuard, Roles } from "./auth.guard";
 import { JobsService } from "./jobs.service";
 
@@ -6,7 +6,7 @@ const JOB_TYPES = ["reconcile", "liquidity-forecast", "copilot-briefing"];
 
 @Controller()
 export class JobsController {
-  constructor(private readonly jobsService: JobsService) {}
+  constructor(@Inject(JobsService) private readonly jobsService: JobsService) {}
 
   @UseGuards(AuthGuard)
   @Roles("liquidity-manager", "recon-analyst", "settlements-specialist", "risk-controller")
