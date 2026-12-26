@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Inject, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { AppService, type IngestPayload } from "./app.service";
 import { AuthGuard, Roles } from "./auth.guard";
+import { cacheGetOrSet } from "./lib/cache";
 
 @Controller()
 export class AppController {
@@ -46,7 +47,16 @@ export class AppController {
   @UseGuards(AuthGuard)
   @Roles("liquidity-manager", "recon-analyst", "settlements-specialist", "risk-controller")
   @Get("api/cases")
-  async listCases() {
-    return this.appService.listAlertCases();
+  async listCases(
+    @Query("limit") limitRaw?: string,
+    @Query("offset") offsetRaw?: string,
+  ) {
+    const limit = Math.min(Math.max(Number.parseInt(limitRaw ?? "50", 10) || 50, 1), 100);
+    const offset = Math.max(Number.parseInt(offsetRaw ?? "0", 10) || 0, 0);
+    return cacheGetOrSet(
+      `api:cases:${limit}:${offset}`,
+      () => this.appService.listAlertCases(limit, offset),
+      30,
+    );
   }
 }

@@ -832,6 +832,12 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** True when both slices serialize to the same JSON. Used to skip unchanged tables. */
+function sameSlice(a: unknown, b: unknown): boolean {
+  if (a === undefined || b === undefined) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 async function bulkInsert(
   client: PoolClient,
   table: string,
@@ -1009,81 +1015,123 @@ function normalizeState(
 async function writeSettlementsState(
   client: PoolClient,
   state: SettlementsStateData,
+  previous?: SettlementsStateData,
 ): Promise<void> {
-  await client.query(
-    `TRUNCATE TABLE settlement_evidence_references, settlement_evidence_claims,
-     settlement_queue_items, settlement_releases, settlement_payments,
-     settlement_corridor_sweeps, settlement_upstream_failures, settlement_dispositions,
-     settlement_remediations, settlement_evidence_resolutions, settlement_pattern_tags`,
-  );
+  const skip = {
+    queue:
+      !!previous &&
+      sameSlice(previous.queue, state.queue) &&
+      sameSlice(previous.flaggedQueueIds, state.flaggedQueueIds),
+    releases: !!previous && sameSlice(previous.releases, state.releases),
+    payments: !!previous && sameSlice(previous.payments, state.payments),
+    sweeps: !!previous && sameSlice(previous.sweeps, state.sweeps),
+    failures: !!previous && sameSlice(previous.failures, state.failures),
+    dispositions: !!previous && sameSlice(previous.dispositions, state.dispositions),
+    remediations: !!previous && sameSlice(previous.remediations, state.remediations),
+    evidence: !!previous && sameSlice(previous.evidenceClaims, state.evidenceClaims),
+    evidenceLog: !!previous && sameSlice(previous.evidenceLog, state.evidenceLog),
+    patterns: !!previous && sameSlice(previous.patternTags, state.patternTags),
+  };
 
-  const flagged = new Set(state.flaggedQueueIds);
-  await bulkInsert(
-    client,
-    "settlement_queue_items",
-    ["id", "sort_order", "rail_type", "rail", "counterparty", "amount", "currency", "instruction_type", "cutoff_utc", "sla_minutes", "status", "flagged"],
-    state.queue.map((item, index) => [item.id, index, item.railType, item.rail, item.counterparty, item.amount, item.currency, item.instructionType, item.cutoffUtc, item.slaMinutes, item.status, flagged.has(item.id)]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_releases",
-    ["id", "sort_order", "rail", "counterparty", "amount", "currency", "cutoff_utc", "status"],
-    state.releases.map((item, index) => [item.id, index, item.rail, item.counterparty, item.amount, item.currency, item.cutoffUtc, item.status]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_payments",
-    ["id", "sort_order", "rail", "beneficiary", "corridor", "amount", "currency", "value_date", "status"],
-    state.payments.map((item, index) => [item.id, index, item.rail, item.beneficiary, item.corridor, item.amount, item.currency, item.valueDate, item.status]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_corridor_sweeps",
-    ["id", "sort_order", "corridor", "source_account", "target_account", "amount", "currency", "status"],
-    state.sweeps.map((item, index) => [item.id, index, item.corridor, item.sourceAccount, item.targetAccount, item.amount, item.currency, item.status]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_upstream_failures",
-    ["id", "sort_order", "category", "source", "reference", "account", "account_type", "amount", "currency", "reported_utc", "delay_minutes", "downstream_break", "detail", "next_step", "status"],
-    state.failures.map((item, index) => [item.id, index, item.category, item.source, item.reference, item.account, item.accountType, item.amount, item.currency, item.reportedUtc, item.delayMinutes, item.downstreamBreak, item.detail, item.nextStep, item.status]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_dispositions",
-    ["id", "sort_order", "anomaly_type", "reference", "counterparty", "amount", "currency", "model_score", "model_reason", "suggested_disposition", "suggested_team", "status", "assigned_team"],
-    state.dispositions.map((item, index) => [item.id, index, item.anomalyType, item.reference, item.counterparty, item.amount, item.currency, item.modelScore, item.modelReason, item.suggestedDisposition, item.suggestedTeam, item.status, item.assignedTeam]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_remediations",
-    ["id", "sort_order", "action_type", "reference", "counterparty", "amount", "currency", "description", "required_role", "status", "first_signer", "first_signer_id", "second_signer", "second_signer_id"],
-    state.remediations.map((item, index) => [item.id, index, item.actionType, item.reference, item.counterparty, item.amount, item.currency, item.description, item.requiredRole, item.status, item.firstSigner, item.firstSignerId ?? null, item.secondSigner, item.secondSignerId ?? null]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_evidence_claims",
-    ["id", "sort_order", "briefing_id", "briefing_title", "case_reference", "claim", "conclusion", "status", "reason_code"],
-    state.evidenceClaims.map((claim, index) => [claim.id, index, claim.briefingId, claim.briefingTitle, claim.caseReference, claim.claim, claim.conclusion, claim.status, claim.reasonCode]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_evidence_references",
-    ["claim_id", "id", "sort_order", "standard", "source", "excerpt", "matches_claim"],
-    state.evidenceClaims.flatMap((claim) => claim.references.map((ref, refIndex) => [claim.id, ref.id, refIndex, ref.standard, ref.source, ref.excerpt, ref.matchesClaim])),
-  );
-  await bulkInsert(
-    client,
-    "settlement_evidence_resolutions",
-    ["id", "sort_order", "claim_id", "status", "reason_code", "recorded_at"],
-    state.evidenceLog.map((item, index) => [item.id, index, item.claimId, item.status, item.reasonCode, item.recordedAt]),
-  );
-  await bulkInsert(
-    client,
-    "settlement_pattern_tags",
-    ["id", "sort_order", "counterparty", "rail", "pattern_type", "observation", "average_lag_minutes", "occurrences", "proposed_change", "current_value", "proposed_value", "status"],
-    state.patternTags.map((item, index) => [item.id, index, item.counterparty, item.rail, item.patternType, item.observation, item.averageLagMinutes, item.occurrences, item.proposedChange, item.currentValue, item.proposedValue, item.status]),
-  );
+  if (!skip.queue) {
+    const flagged = new Set(state.flaggedQueueIds);
+    await client.query("TRUNCATE TABLE settlement_queue_items");
+    await bulkInsert(
+      client,
+      "settlement_queue_items",
+      ["id", "sort_order", "rail_type", "rail", "counterparty", "amount", "currency", "instruction_type", "cutoff_utc", "sla_minutes", "status", "flagged"],
+      state.queue.map((item, index) => [item.id, index, item.railType, item.rail, item.counterparty, item.amount, item.currency, item.instructionType, item.cutoffUtc, item.slaMinutes, item.status, flagged.has(item.id)]),
+    );
+  }
+  if (!skip.releases) {
+    await client.query("TRUNCATE TABLE settlement_releases");
+    await bulkInsert(
+      client,
+      "settlement_releases",
+      ["id", "sort_order", "rail", "counterparty", "amount", "currency", "cutoff_utc", "status"],
+      state.releases.map((item, index) => [item.id, index, item.rail, item.counterparty, item.amount, item.currency, item.cutoffUtc, item.status]),
+    );
+  }
+  if (!skip.payments) {
+    await client.query("TRUNCATE TABLE settlement_payments");
+    await bulkInsert(
+      client,
+      "settlement_payments",
+      ["id", "sort_order", "rail", "beneficiary", "corridor", "amount", "currency", "value_date", "status"],
+      state.payments.map((item, index) => [item.id, index, item.rail, item.beneficiary, item.corridor, item.amount, item.currency, item.valueDate, item.status]),
+    );
+  }
+  if (!skip.sweeps) {
+    await client.query("TRUNCATE TABLE settlement_corridor_sweeps");
+    await bulkInsert(
+      client,
+      "settlement_corridor_sweeps",
+      ["id", "sort_order", "corridor", "source_account", "target_account", "amount", "currency", "status"],
+      state.sweeps.map((item, index) => [item.id, index, item.corridor, item.sourceAccount, item.targetAccount, item.amount, item.currency, item.status]),
+    );
+  }
+  if (!skip.failures) {
+    await client.query("TRUNCATE TABLE settlement_upstream_failures");
+    await bulkInsert(
+      client,
+      "settlement_upstream_failures",
+      ["id", "sort_order", "category", "source", "reference", "account", "account_type", "amount", "currency", "reported_utc", "delay_minutes", "downstream_break", "detail", "next_step", "status"],
+      state.failures.map((item, index) => [item.id, index, item.category, item.source, item.reference, item.account, item.accountType, item.amount, item.currency, item.reportedUtc, item.delayMinutes, item.downstreamBreak, item.detail, item.nextStep, item.status]),
+    );
+  }
+  if (!skip.dispositions) {
+    await client.query("TRUNCATE TABLE settlement_dispositions");
+    await bulkInsert(
+      client,
+      "settlement_dispositions",
+      ["id", "sort_order", "anomaly_type", "reference", "counterparty", "amount", "currency", "model_score", "model_reason", "suggested_disposition", "suggested_team", "status", "assigned_team"],
+      state.dispositions.map((item, index) => [item.id, index, item.anomalyType, item.reference, item.counterparty, item.amount, item.currency, item.modelScore, item.modelReason, item.suggestedDisposition, item.suggestedTeam, item.status, item.assignedTeam]),
+    );
+  }
+  if (!skip.remediations) {
+    await client.query("TRUNCATE TABLE settlement_remediations");
+    await bulkInsert(
+      client,
+      "settlement_remediations",
+      ["id", "sort_order", "action_type", "reference", "counterparty", "amount", "currency", "description", "required_role", "status", "first_signer", "first_signer_id", "second_signer", "second_signer_id"],
+      state.remediations.map((item, index) => [item.id, index, item.actionType, item.reference, item.counterparty, item.amount, item.currency, item.description, item.requiredRole, item.status, item.firstSigner, item.firstSignerId ?? null, item.secondSigner, item.secondSignerId ?? null]),
+    );
+  }
+  if (!skip.evidence) {
+    await client.query(
+      "TRUNCATE TABLE settlement_evidence_references, settlement_evidence_claims",
+    );
+    await bulkInsert(
+      client,
+      "settlement_evidence_claims",
+      ["id", "sort_order", "briefing_id", "briefing_title", "case_reference", "claim", "conclusion", "status", "reason_code"],
+      state.evidenceClaims.map((claim, index) => [claim.id, index, claim.briefingId, claim.briefingTitle, claim.caseReference, claim.claim, claim.conclusion, claim.status, claim.reasonCode]),
+    );
+    await bulkInsert(
+      client,
+      "settlement_evidence_references",
+      ["claim_id", "id", "sort_order", "standard", "source", "excerpt", "matches_claim"],
+      state.evidenceClaims.flatMap((claim) => claim.references.map((ref, refIndex) => [claim.id, ref.id, refIndex, ref.standard, ref.source, ref.excerpt, ref.matchesClaim])),
+    );
+  }
+  if (!skip.evidenceLog) {
+    await client.query("TRUNCATE TABLE settlement_evidence_resolutions");
+    await bulkInsert(
+      client,
+      "settlement_evidence_resolutions",
+      ["id", "sort_order", "claim_id", "status", "reason_code", "recorded_at"],
+      state.evidenceLog.map((item, index) => [item.id, index, item.claimId, item.status, item.reasonCode, item.recordedAt]),
+    );
+  }
+  if (!skip.patterns) {
+    await client.query("TRUNCATE TABLE settlement_pattern_tags");
+    await bulkInsert(
+      client,
+      "settlement_pattern_tags",
+      ["id", "sort_order", "counterparty", "rail", "pattern_type", "observation", "average_lag_minutes", "occurrences", "proposed_change", "current_value", "proposed_value", "status"],
+      state.patternTags.map((item, index) => [item.id, index, item.counterparty, item.rail, item.patternType, item.observation, item.averageLagMinutes, item.occurrences, item.proposedChange, item.currentValue, item.proposedValue, item.status]),
+    );
+  }
 }
 
 async function readSettlementsState(client: PoolClient): Promise<SettlementsStateData> {
@@ -1256,13 +1304,24 @@ async function readSettlementsState(client: PoolClient): Promise<SettlementsStat
 async function writeReconciliationState(
   client: PoolClient,
   state: ReconciliationStateData,
+  previous?: ReconciliationStateData,
 ): Promise<void> {
+  const skipBreaks = !!previous && sameSlice(previous.breakQueue, state.breakQueue);
+  const skipResolutions = !!previous && sameSlice(previous.resolutions, state.resolutions);
+  const skipDecisions = !!previous && sameSlice(previous.decisions, state.decisions);
+  const skipCandidates = !!previous && sameSlice(previous.retrainingCandidates, state.retrainingCandidates);
+  const skipDrafts =
+    !!previous &&
+    sameSlice(previous.draftEdits, state.draftEdits) &&
+    sameSlice(previous.sentDraftIds, state.sentDraftIds);
+  const skipMeta =
+    !!previous &&
+    sameSlice(previous.feedbackCaptured, state.feedbackCaptured) &&
+    sameSlice(previous.resolvedBreaks, state.resolvedBreaks) &&
+    sameSlice(previous.sentDraftIds, state.sentDraftIds);
+
+  if (!skipBreaks) {
   await client.query("DELETE FROM reconciliation_breaks WHERE break_id LIKE 'BRK-%'");
-  await client.query("DELETE FROM reconciliation_matches WHERE match_id LIKE 'RES-%'");
-  await client.query("DELETE FROM operator_feedback WHERE feedback_id LIKE 'DEC-%'");
-  await client.query("DELETE FROM reconciliation_retraining_candidates");
-  await client.query("DELETE FROM reconciliation_copilot_drafts");
-  await client.query("DELETE FROM reconciliation_state_meta");
 
   for (const [index, item] of state.breakQueue.entries()) {
     await client.query(
@@ -1303,7 +1362,10 @@ async function writeReconciliationState(
       ],
     );
   }
+  }
 
+  if (!skipResolutions) {
+  await client.query("DELETE FROM reconciliation_matches WHERE match_id LIKE 'RES-%'");
   for (const [index, item] of state.resolutions.entries()) {
     await client.query(
       `INSERT INTO reconciliation_matches
@@ -1326,7 +1388,10 @@ async function writeReconciliationState(
       ],
     );
   }
+  }
 
+  if (!skipDecisions) {
+  await client.query("DELETE FROM operator_feedback WHERE feedback_id LIKE 'DEC-%'");
   for (const [index, item] of state.decisions.entries()) {
     await client.query(
       `INSERT INTO operator_feedback
@@ -1350,7 +1415,10 @@ async function writeReconciliationState(
       ],
     );
   }
+  }
 
+  if (!skipCandidates) {
+  await client.query("DELETE FROM reconciliation_retraining_candidates");
   for (const [index, item] of state.retrainingCandidates.entries()) {
     await client.query(
       `INSERT INTO reconciliation_retraining_candidates
@@ -1359,7 +1427,10 @@ async function writeReconciliationState(
       [item.id, index, item.model, item.change, item.samples, item.expectedImpact, item.status],
     );
   }
+  }
 
+  if (!skipDrafts) {
+  await client.query("DELETE FROM reconciliation_copilot_drafts");
   const draftIds = new Set([
     ...Object.keys(state.draftEdits),
     ...state.sentDraftIds,
@@ -1371,7 +1442,10 @@ async function writeReconciliationState(
       [draftId, state.draftEdits[draftId] ?? "", state.sentDraftIds.includes(draftId)],
     );
   }
+  }
 
+  if (!skipMeta) {
+  await client.query("DELETE FROM reconciliation_state_meta");
   await client.query(
     `INSERT INTO reconciliation_state_meta (key, value) VALUES ($1, $2::jsonb), ($3, $4::jsonb), ($5, $6::jsonb)`,
     [
@@ -1383,6 +1457,7 @@ async function writeReconciliationState(
       JSON.stringify(state.sentDraftIds),
     ],
   );
+  }
 }
 
 async function readReconciliationState(
@@ -1492,101 +1567,166 @@ async function readReconciliationState(
   };
 }
 
-async function writeRiskState(client: PoolClient, state: RiskStateData): Promise<void> {
-  await client.query(
-    `TRUNCATE TABLE risk_policies, risk_counterparty_tiers, risk_models, risk_feature_drift,
-     risk_manual_overrides, risk_bcbs_snapshots, risk_shortfall_history, risk_report_packs,
-     risk_audit_events, risk_sod_checks, risk_compliance_controls, risk_scenarios,
-     risk_escalations, risk_root_cause_steps`,
-  );
+async function writeRiskState(
+  client: PoolClient,
+  state: RiskStateData,
+  previous?: RiskStateData,
+): Promise<void> {
+  const skip = {
+    policies: !!previous && sameSlice(previous.policies, state.policies),
+    tiers: !!previous && sameSlice(previous.counterpartyTiers, state.counterpartyTiers),
+    models: !!previous && sameSlice(previous.models, state.models),
+    drift: !!previous && sameSlice(previous.featureDrift, state.featureDrift),
+    overrides: !!previous && sameSlice(previous.manualOverrides, state.manualOverrides),
+    snapshots: !!previous && sameSlice(previous.snapshots, state.snapshots),
+    shortfalls: !!previous && sameSlice(previous.shortfallHistory, state.shortfallHistory),
+    packs:
+      !!previous &&
+      sameSlice(previous.reportPacks, state.reportPacks) &&
+      sameSlice(previous.exportedPackIds, state.exportedPackIds),
+    audit:
+      !!previous &&
+      sameSlice(previous.auditEvents, state.auditEvents) &&
+      sameSlice(previous.verifiedEventIds, state.verifiedEventIds),
+    sod: !!previous && sameSlice(previous.sodChecks, state.sodChecks),
+    controls: !!previous && sameSlice(previous.complianceControls, state.complianceControls),
+    scenarios:
+      !!previous &&
+      sameSlice(previous.scenarios, state.scenarios) &&
+      sameSlice(previous.validatedScenarioIds, state.validatedScenarioIds),
+    escalations: !!previous && sameSlice(previous.escalations, state.escalations),
+    chain: !!previous && sameSlice(previous.rootCauseSteps, state.rootCauseSteps),
+  };
 
-  await bulkInsert(
-    client,
-    "risk_policies",
-    ["policy_id", "sort_order", "name", "category", "scope", "threshold", "current_value", "limit_breach_pct", "rule_target", "model_feature", "status"],
-    state.policies.map((item, index) => [item.policyId, index, item.name, item.category, item.scope, item.threshold, item.current, item.limitBreachPct, item.ruleTarget, item.modelFeature, item.status]),
-  );
-  await bulkInsert(
-    client,
-    "risk_counterparty_tiers",
-    ["counterparty", "sort_order", "tier", "sla_minutes", "concentration_pct", "second_check"],
-    state.counterpartyTiers.map((item, index) => [item.counterparty, index, item.tier, item.slaMinutes, item.concentrationPct, item.secondCheck]),
-  );
-  await bulkInsert(
-    client,
-    "risk_models",
-    ["model_version", "sort_order", "model_name", "stage", "precision", "recall", "pr_auc", "false_positive_rate", "wape_pct", "mae", "interval_coverage_pct", "feature_drift_score", "override_rate_pct", "gate_status", "notes"],
-    state.models.map((item, index) => [item.modelVersion, index, item.modelName, item.stage, item.precision, item.recall, item.prAuc, item.falsePositiveRate, item.wapePct, item.mae, item.intervalCoveragePct, item.featureDriftScore, item.overrideRatePct, item.gateStatus, item.notes]),
-  );
-  await bulkInsert(
-    client,
-    "risk_feature_drift",
-    ["feature", "sort_order", "drift_score", "threshold", "status", "detail"],
-    state.featureDrift.map((item, index) => [item.feature, index, item.driftScore, item.threshold, item.status, item.detail]),
-  );
-  await bulkInsert(
-    client,
-    "risk_manual_overrides",
-    ["case_id", "override_date", "sort_order", "model_version", "override_reason_code", "approver_id", "immutable_log_hash"],
-    state.manualOverrides.map((item, index) => [item.caseId, item.date, index, item.modelVersion, item.overrideReasonCode, item.approverId, item.immutableLogHash]),
-  );
-  await bulkInsert(
-    client,
-    "risk_bcbs_snapshots",
-    ["snapshot_id", "time_utc", "account", "sort_order", "ledger_balance", "statement_balance", "buffer", "overdraft", "shortfall_minutes", "reconciled"],
-    state.snapshots.map((item, index) => [item.snapshotId, item.timeUtc, item.account, index, item.ledgerBalance, item.statementBalance, item.buffer, item.overdraft, item.shortfallMinutes, item.reconciled]),
-  );
-  await bulkInsert(
-    client,
-    "risk_shortfall_history",
-    ["shortfall_date", "account", "sort_order", "peak_shortfall", "duration_minutes", "cause", "overdraft_cost"],
-    state.shortfallHistory.map((item, index) => [item.date, item.account, index, item.peakShortfall, item.durationMinutes, item.cause, item.overdraftCost]),
-  );
-  const exportedPacks = new Set(state.exportedPackIds);
-  await bulkInsert(
-    client,
-    "risk_report_packs",
-    ["pack_id", "sort_order", "name", "audience", "period", "status", "format", "exported"],
-    state.reportPacks.map((item, index) => [item.packId, index, item.name, item.audience, item.period, item.status, item.format, exportedPacks.has(item.packId)]),
-  );
-  const verifiedEvents = new Set(state.verifiedEventIds);
-  await bulkInsert(
-    client,
-    "risk_audit_events",
-    ["id", "sort_order", "time_utc", "actor", "actor_type", "action", "resource", "policy_id", "approver_id", "immutable_log_hash", "citation_ids", "funds_movement", "llm_initiated", "rbac_ok", "sod_ok", "tokenized", "verified"],
-    state.auditEvents.map((item, index) => [item.id, index, item.timeUtc, item.actor, item.actorType, item.action, item.resource, item.policyId, item.approverId, item.immutableLogHash, JSON.stringify(item.citationIds), item.fundsMovement, item.llmInitiated, item.rbacOk, item.sodOk, item.tokenized, verifiedEvents.has(item.id)]),
-  );
-  await bulkInsert(
-    client,
-    "risk_sod_checks",
-    ["id", "sort_order", "actor", "conflicting_roles", "detail", "status"],
-    state.sodChecks.map((item, index) => [item.id, index, item.actor, item.conflictingRoles, item.detail, item.status]),
-  );
-  await bulkInsert(
-    client,
-    "risk_compliance_controls",
-    ["id", "sort_order", "framework", "requirement", "owner", "status", "last_check_utc"],
-    state.complianceControls.map((item, index) => [item.id, index, item.framework, item.requirement, item.owner, item.status, item.lastCheckUtc]),
-  );
-  const validatedScenarios = new Set(state.validatedScenarioIds);
-  await bulkInsert(
-    client,
-    "risk_scenarios",
-    ["id", "sort_order", "name", "cluster", "severity", "probability_pct", "projected_shortfall", "buffer_after", "overdraft_cost", "buffer_reduction_tested_pct", "buffer_reduction_pass", "narrative", "validated"],
-    state.scenarios.map((item, index) => [item.id, index, item.name, item.cluster, item.severity, item.probabilityPct, item.projectedShortfall, item.bufferAfter, item.overdraftCost, item.bufferReductionTestedPct, item.bufferReductionPass, item.narrative, validatedScenarios.has(item.id)]),
-  );
-  await bulkInsert(
-    client,
-    "risk_escalations",
-    ["id", "sort_order", "title", "routed_from", "category", "policy_id", "limit_breach_pct", "amount", "currency", "requested_by", "detail", "status", "approver_id"],
-    state.escalations.map((item, index) => [item.id, index, item.title, item.routedFrom, item.category, item.policyId, item.limitBreachPct, item.amount, item.currency, item.requestedBy, item.detail, item.status, item.approverId]),
-  );
-  await bulkInsert(
-    client,
-    "risk_root_cause_steps",
-    ["stage", "sort_order", "title", "detail", "tone"],
-    state.rootCauseSteps.map((item, index) => [item.stage, index, item.title, item.detail, item.tone]),
-  );
+  if (!skip.policies) {
+    await client.query("TRUNCATE TABLE risk_policies");
+    await bulkInsert(
+      client,
+      "risk_policies",
+      ["policy_id", "sort_order", "name", "category", "scope", "threshold", "current_value", "limit_breach_pct", "rule_target", "model_feature", "status"],
+      state.policies.map((item, index) => [item.policyId, index, item.name, item.category, item.scope, item.threshold, item.current, item.limitBreachPct, item.ruleTarget, item.modelFeature, item.status]),
+    );
+  }
+  if (!skip.tiers) {
+    await client.query("TRUNCATE TABLE risk_counterparty_tiers");
+    await bulkInsert(
+      client,
+      "risk_counterparty_tiers",
+      ["counterparty", "sort_order", "tier", "sla_minutes", "concentration_pct", "second_check"],
+      state.counterpartyTiers.map((item, index) => [item.counterparty, index, item.tier, item.slaMinutes, item.concentrationPct, item.secondCheck]),
+    );
+  }
+  if (!skip.models) {
+    await client.query("TRUNCATE TABLE risk_models");
+    await bulkInsert(
+      client,
+      "risk_models",
+      ["model_version", "sort_order", "model_name", "stage", "precision", "recall", "pr_auc", "false_positive_rate", "wape_pct", "mae", "interval_coverage_pct", "feature_drift_score", "override_rate_pct", "gate_status", "notes"],
+      state.models.map((item, index) => [item.modelVersion, index, item.modelName, item.stage, item.precision, item.recall, item.prAuc, item.falsePositiveRate, item.wapePct, item.mae, item.intervalCoveragePct, item.featureDriftScore, item.overrideRatePct, item.gateStatus, item.notes]),
+    );
+  }
+  if (!skip.drift) {
+    await client.query("TRUNCATE TABLE risk_feature_drift");
+    await bulkInsert(
+      client,
+      "risk_feature_drift",
+      ["feature", "sort_order", "drift_score", "threshold", "status", "detail"],
+      state.featureDrift.map((item, index) => [item.feature, index, item.driftScore, item.threshold, item.status, item.detail]),
+    );
+  }
+  if (!skip.overrides) {
+    await client.query("TRUNCATE TABLE risk_manual_overrides");
+    await bulkInsert(
+      client,
+      "risk_manual_overrides",
+      ["case_id", "override_date", "sort_order", "model_version", "override_reason_code", "approver_id", "immutable_log_hash"],
+      state.manualOverrides.map((item, index) => [item.caseId, item.date, index, item.modelVersion, item.overrideReasonCode, item.approverId, item.immutableLogHash]),
+    );
+  }
+  if (!skip.snapshots) {
+    await client.query("TRUNCATE TABLE risk_bcbs_snapshots");
+    await bulkInsert(
+      client,
+      "risk_bcbs_snapshots",
+      ["snapshot_id", "time_utc", "account", "sort_order", "ledger_balance", "statement_balance", "buffer", "overdraft", "shortfall_minutes", "reconciled"],
+      state.snapshots.map((item, index) => [item.snapshotId, item.timeUtc, item.account, index, item.ledgerBalance, item.statementBalance, item.buffer, item.overdraft, item.shortfallMinutes, item.reconciled]),
+    );
+  }
+  if (!skip.shortfalls) {
+    await client.query("TRUNCATE TABLE risk_shortfall_history");
+    await bulkInsert(
+      client,
+      "risk_shortfall_history",
+      ["shortfall_date", "account", "sort_order", "peak_shortfall", "duration_minutes", "cause", "overdraft_cost"],
+      state.shortfallHistory.map((item, index) => [item.date, item.account, index, item.peakShortfall, item.durationMinutes, item.cause, item.overdraftCost]),
+    );
+  }
+  if (!skip.packs) {
+    const exportedPacks = new Set(state.exportedPackIds);
+    await client.query("TRUNCATE TABLE risk_report_packs");
+    await bulkInsert(
+      client,
+      "risk_report_packs",
+      ["pack_id", "sort_order", "name", "audience", "period", "status", "format", "exported"],
+      state.reportPacks.map((item, index) => [item.packId, index, item.name, item.audience, item.period, item.status, item.format, exportedPacks.has(item.packId)]),
+    );
+  }
+  if (!skip.audit) {
+    const verifiedEvents = new Set(state.verifiedEventIds);
+    await client.query("TRUNCATE TABLE risk_audit_events");
+    await bulkInsert(
+      client,
+      "risk_audit_events",
+      ["id", "sort_order", "time_utc", "actor", "actor_type", "action", "resource", "policy_id", "approver_id", "immutable_log_hash", "citation_ids", "funds_movement", "llm_initiated", "rbac_ok", "sod_ok", "tokenized", "verified"],
+      state.auditEvents.map((item, index) => [item.id, index, item.timeUtc, item.actor, item.actorType, item.action, item.resource, item.policyId, item.approverId, item.immutableLogHash, JSON.stringify(item.citationIds), item.fundsMovement, item.llmInitiated, item.rbacOk, item.sodOk, item.tokenized, verifiedEvents.has(item.id)]),
+    );
+  }
+  if (!skip.sod) {
+    await client.query("TRUNCATE TABLE risk_sod_checks");
+    await bulkInsert(
+      client,
+      "risk_sod_checks",
+      ["id", "sort_order", "actor", "conflicting_roles", "detail", "status"],
+      state.sodChecks.map((item, index) => [item.id, index, item.actor, item.conflictingRoles, item.detail, item.status]),
+    );
+  }
+  if (!skip.controls) {
+    await client.query("TRUNCATE TABLE risk_compliance_controls");
+    await bulkInsert(
+      client,
+      "risk_compliance_controls",
+      ["id", "sort_order", "framework", "requirement", "owner", "status", "last_check_utc"],
+      state.complianceControls.map((item, index) => [item.id, index, item.framework, item.requirement, item.owner, item.status, item.lastCheckUtc]),
+    );
+  }
+  if (!skip.scenarios) {
+    const validatedScenarios = new Set(state.validatedScenarioIds);
+    await client.query("TRUNCATE TABLE risk_scenarios");
+    await bulkInsert(
+      client,
+      "risk_scenarios",
+      ["id", "sort_order", "name", "cluster", "severity", "probability_pct", "projected_shortfall", "buffer_after", "overdraft_cost", "buffer_reduction_tested_pct", "buffer_reduction_pass", "narrative", "validated"],
+      state.scenarios.map((item, index) => [item.id, index, item.name, item.cluster, item.severity, item.probabilityPct, item.projectedShortfall, item.bufferAfter, item.overdraftCost, item.bufferReductionTestedPct, item.bufferReductionPass, item.narrative, validatedScenarios.has(item.id)]),
+    );
+  }
+  if (!skip.escalations) {
+    await client.query("TRUNCATE TABLE risk_escalations");
+    await bulkInsert(
+      client,
+      "risk_escalations",
+      ["id", "sort_order", "title", "routed_from", "category", "policy_id", "limit_breach_pct", "amount", "currency", "requested_by", "detail", "status", "approver_id"],
+      state.escalations.map((item, index) => [item.id, index, item.title, item.routedFrom, item.category, item.policyId, item.limitBreachPct, item.amount, item.currency, item.requestedBy, item.detail, item.status, item.approverId]),
+    );
+  }
+  if (!skip.chain) {
+    await client.query("TRUNCATE TABLE risk_root_cause_steps");
+    await bulkInsert(
+      client,
+      "risk_root_cause_steps",
+      ["stage", "sort_order", "title", "detail", "tone"],
+      state.rootCauseSteps.map((item, index) => [item.stage, index, item.title, item.detail, item.tone]),
+    );
+  }
 }
 
 async function readRiskState(client: PoolClient): Promise<RiskStateData> {
@@ -1776,13 +1916,26 @@ async function writeDomainState(
   client: PoolClient,
   workspace: DomainWorkspace,
   state: unknown,
+  previous?: unknown,
 ): Promise<void> {
   if (workspace === "settlements") {
-    await writeSettlementsState(client, state as SettlementsStateData);
+    await writeSettlementsState(
+      client,
+      state as SettlementsStateData,
+      previous as SettlementsStateData | undefined,
+    );
   } else if (workspace === "risk") {
-    await writeRiskState(client, state as RiskStateData);
+    await writeRiskState(
+      client,
+      state as RiskStateData,
+      previous as RiskStateData | undefined,
+    );
   } else {
-    await writeReconciliationState(client, state as ReconciliationStateData);
+    await writeReconciliationState(
+      client,
+      state as ReconciliationStateData,
+      previous as ReconciliationStateData | undefined,
+    );
   }
 }
 
@@ -1952,7 +2105,9 @@ export async function mutateDomainWorkspace<T>(
 
     const current = (await readDomainState(client, workspace, seed)) as T;
     const next = updater(clone(current));
-    await writeDomainState(client, workspace, next);
+    if (!sameSlice(current, next)) {
+      await writeDomainState(client, workspace, next, current);
+    }
     const updatedAt = new Date();
     await client.query(
       "UPDATE workspace_storage_modes SET updated_at=$2 WHERE workspace=$1",

@@ -7,7 +7,7 @@ export type WorkspaceActionResult<T> =
   | { ok: true; state: T; updatedAt: string }
   | { ok: false; error: string };
 
-const POLL_INTERVAL_MS = 5000;
+const POLL_INTERVAL_MS = 15000;
 
 export function useWorkspaceState<T>(
   workspace: WorkspaceKey,
@@ -35,9 +35,19 @@ export function useWorkspaceState<T>(
 
   const refresh = useCallback(async () => {
     try {
+      const headers: HeadersInit = {};
+      if (latestUpdatedAt.current) {
+        headers["If-None-Match"] = `"${latestUpdatedAt.current}"`;
+      }
       const response = await fetch(`/api/workspaces/${workspace}`, {
         cache: "no-store",
+        headers,
       });
+      if (response.status === 304) {
+        setError(null);
+        setLoading(false);
+        return;
+      }
       const data = (await response.json()) as
         | WorkspaceEnvelope<T>
         | { error?: string };
@@ -74,7 +84,9 @@ export function useWorkspaceState<T>(
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
     const timer = window.setInterval(() => {
-      if (!pendingRef.current) void refresh();
+      if (!pendingRef.current && document.visibilityState === "visible") {
+        void refresh();
+      }
     }, POLL_INTERVAL_MS);
 
     return () => {
