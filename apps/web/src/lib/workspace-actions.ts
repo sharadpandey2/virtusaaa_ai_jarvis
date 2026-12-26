@@ -79,6 +79,14 @@ const patternStatusPayload = z.object({
   id: z.string().min(1),
   status: z.enum(["proposed", "applied", "rejected"]),
 });
+const paymentStatusPayload = z.object({
+  id: z.string().min(1),
+  status: z.enum(["queued", "validated", "released", "held"]),
+});
+const sweepStatusPayload = z.object({
+  id: z.string().min(1),
+  status: z.enum(["ready", "scheduled", "executed"]),
+});
 const policyApprovePayload = z.object({ policyId: z.string().min(1) });
 const modelGatePayload = z.object({
   modelVersion: z.string().min(1),
@@ -94,6 +102,10 @@ const auditVerifyPayload = z.object({ eventId: z.string().min(1) });
 const escalationDecidePayload = z.object({
   id: z.string().min(1),
   status: z.enum(["approved", "rejected", "waiver_granted"]),
+});
+const complianceStatusPayload = z.object({
+  id: z.string().min(1),
+  status: z.enum(["compliant", "attention", "breach"]),
 });
 const fundingDecisionPayload = z.object({
   id: z.string().min(1),
@@ -260,10 +272,13 @@ function assertDraft(draftId: string): void {
 }
 
 function withSettlementDefaults(state: SettlementsState): SettlementsState {
+  const seed = buildSettlementsSeed();
   return {
-    ...buildSettlementsSeed(),
+    ...seed,
     ...state,
-    releases: state.releases ?? buildSettlementsSeed().releases,
+    releases: state.releases ?? seed.releases,
+    payments: state.payments ?? seed.payments,
+    sweeps: state.sweeps ?? seed.sweeps,
   };
 }
 
@@ -274,7 +289,7 @@ export async function readWorkspaceState(
     return readDomainWorkspace("settlements", buildSettlementsSeed());
   }
   if (workspace === "risk") {
-    return getOrSeedWorkspace("risk", buildRiskSeed());
+    return readDomainWorkspace("risk", buildRiskSeed());
   }
   if (workspace === "liquidity") {
     return getOrSeedWorkspace("liquidity", buildLiquiditySeed());
@@ -307,7 +322,7 @@ async function runSettlementsAction(
       });
       const release = snapshot.state.releases.find((item) => item.id === id);
       if (release) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `Approved dual-control release ${id} on ${release.rail}`,
@@ -348,7 +363,7 @@ async function runSettlementsAction(
       });
       const failure = snapshot.state.failures.find((item) => item.id === id);
       if (failure) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `Set upstream failure ${id} to ${status}`,
@@ -374,7 +389,7 @@ async function runSettlementsAction(
         item.assignedTeam = team;
         return state;
       });
-      await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         appendAuditEvent(risk, {
           actor: actor.email,
           action: `Marked ${id} as ${kind} and routed to ${team}`,
@@ -414,7 +429,7 @@ async function runSettlementsAction(
       const item = snapshot.state.dispositions.find((entry) => entry.id === id);
       if (item) {
         const escalationId = `ESC-${item.id}`;
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           if (!risk.escalations.some((entry) => entry.id === escalationId)) {
             risk.escalations = [
               {
@@ -463,7 +478,7 @@ async function runSettlementsAction(
       });
       const actionItem = snapshot.state.remediations.find((entry) => entry.id === id);
       if (actionItem) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `Submitted remediation ${id} for approval`,
@@ -495,7 +510,7 @@ async function runSettlementsAction(
       });
       const actionItem = snapshot.state.remediations.find((entry) => entry.id === id);
       if (actionItem) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `Recorded first sign-off on remediation ${id}`,
@@ -549,7 +564,7 @@ async function runSettlementsAction(
       });
       const actionItem = snapshot.state.remediations.find((entry) => entry.id === id);
       if (actionItem) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `Recorded authorised second sign-off on ${id}`,
@@ -616,7 +631,7 @@ async function runSettlementsAction(
       });
       const claim = snapshot.state.evidenceClaims.find((entry) => entry.id === id);
       if (claim) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `Recorded evidence resolution ${claim.id} (${claim.status})`,
@@ -643,7 +658,7 @@ async function runSettlementsAction(
       });
       const tag = snapshot.state.patternTags.find((entry) => entry.id === id);
       if (tag && (status === "applied" || status === "rejected")) {
-        await mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
           appendAuditEvent(risk, {
             actor: actor.email,
             action: `${status === "applied" ? "Applied" : "Rejected"} pattern feedback ${id} (${tag.proposedChange})`,
@@ -651,6 +666,77 @@ async function runSettlementsAction(
             policyId: policyForPattern(tag.proposedChange),
             approverId: actor.approverId,
             citationIds: [id],
+          });
+          return risk;
+        });
+      }
+      return snapshot;
+    }
+
+    case "payments.setStatus": {
+      const { id, status } = parse(paymentStatusPayload, payload);
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
+        state.payments ??= buildSettlementsSeed().payments;
+        const payment = state.payments.find((entry) => entry.id === id);
+        if (!payment) {
+          throw new WorkspaceActionError(404, `Payment ${id} was not found.`);
+        }
+        if (payment.status === status) {
+          throw new WorkspaceActionError(409, `Payment ${id} is already ${status}.`);
+        }
+        if (payment.status === "released") {
+          throw new WorkspaceActionError(409, `Payment ${id} is already released.`);
+        }
+        payment.status = status;
+        return state;
+      });
+      const payment = snapshot.state.payments.find((entry) => entry.id === id);
+      if (payment) {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
+          appendAuditEvent(risk, {
+            actor: actor.email,
+            action: `Set payment ${id} to ${status}`,
+            resource: `${id} / ${payment.beneficiary}`,
+            policyId: "POL-SLA-007",
+            approverId: actor.approverId,
+            citationIds: [id, payment.rail],
+          });
+          return risk;
+        });
+      }
+      return snapshot;
+    }
+
+    case "sweeps.setStatus": {
+      const { id, status } = parse(sweepStatusPayload, payload);
+      const snapshot = await mutateDomainWorkspace("settlements", buildSettlementsSeed(), (state) => {
+        state.sweeps ??= buildSettlementsSeed().sweeps;
+        const sweep = state.sweeps.find((entry) => entry.id === id);
+        if (!sweep) {
+          throw new WorkspaceActionError(404, `Corridor sweep ${id} was not found.`);
+        }
+        if (sweep.status === status) {
+          throw new WorkspaceActionError(409, `Sweep ${id} is already ${status}.`);
+        }
+        if (sweep.status === "executed") {
+          throw new WorkspaceActionError(409, `Sweep ${id} is already executed.`);
+        }
+        if (status === "executed" && sweep.status !== "ready") {
+          throw new WorkspaceActionError(409, `Sweep ${id} must be ready before execution.`);
+        }
+        sweep.status = status;
+        return state;
+      });
+      const sweep = snapshot.state.sweeps.find((entry) => entry.id === id);
+      if (sweep) {
+        await mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
+          appendAuditEvent(risk, {
+            actor: actor.email,
+            action: `Set corridor sweep ${id} to ${status} (${sweep.corridor})`,
+            resource: `${id} / ${sweep.sourceAccount}`,
+            policyId: "POL-BUF-001",
+            approverId: actor.approverId,
+            citationIds: [id, sweep.corridor],
           });
           return risk;
         });
@@ -671,7 +757,7 @@ async function runRiskAction(
   switch (action) {
     case "policies.approve": {
       const { policyId } = parse(policyApprovePayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         const rule = risk.policies.find((entry) => entry.policyId === policyId);
         if (!rule) {
           throw new WorkspaceActionError(404, `Policy ${policyId} was not found.`);
@@ -703,7 +789,7 @@ async function runRiskAction(
 
     case "models.setGate": {
       const { modelVersion, gateStatus } = parse(modelGatePayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         const model = risk.models.find((entry) => entry.modelVersion === modelVersion);
         if (!model) {
           throw new WorkspaceActionError(404, `Model ${modelVersion} was not found.`);
@@ -728,7 +814,7 @@ async function runRiskAction(
 
     case "snapshots.reconcile": {
       const { snapshotId, timeUtc, account } = parse(reconcilePayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         const snapshot = risk.snapshots.find(
           (entry) =>
             entry.snapshotId === snapshotId &&
@@ -762,7 +848,7 @@ async function runRiskAction(
 
     case "packs.export": {
       const { packId } = parse(packExportPayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         const pack = risk.reportPacks.find((entry) => entry.packId === packId);
         if (!pack) {
           throw new WorkspaceActionError(404, `Reporting pack ${packId} was not found.`);
@@ -790,7 +876,7 @@ async function runRiskAction(
 
     case "audit.verify": {
       const { eventId } = parse(auditVerifyPayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         if (!risk.auditEvents.some((event) => event.id === eventId)) {
           throw new WorkspaceActionError(404, `Audit event ${eventId} was not found.`);
         }
@@ -803,7 +889,7 @@ async function runRiskAction(
 
     case "scenarios.validate": {
       const { id } = parse(idPayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         const scenario = risk.scenarios.find((entry) => entry.id === id);
         if (!scenario) {
           throw new WorkspaceActionError(404, `Scenario ${id} was not found.`);
@@ -825,7 +911,7 @@ async function runRiskAction(
 
     case "escalations.decide": {
       const { id, status } = parse(escalationDecidePayload, payload);
-      return mutateWorkspace("risk", buildRiskSeed(), (risk) => {
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
         const escalation = risk.escalations.find((entry) => entry.id === id);
         if (!escalation) {
           throw new WorkspaceActionError(404, `Escalation ${id} was not found.`);
@@ -856,6 +942,50 @@ async function runRiskAction(
           policyId: escalation.policyId,
           approverId: actor.approverId,
           citationIds: [id, escalation.policyId],
+        });
+        return risk;
+      });
+    }
+
+    case "compliance.setStatus": {
+      const { id, status } = parse(complianceStatusPayload, payload);
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
+        const control = risk.complianceControls.find((entry) => entry.id === id);
+        if (!control) {
+          throw new WorkspaceActionError(404, `Compliance control ${id} was not found.`);
+        }
+        control.status = status;
+        control.lastCheckUtc = formatUtcTime();
+        appendAuditEvent(risk, {
+          actor: actor.approverId,
+          action: `Marked compliance control ${id} (${control.framework}) ${status}`,
+          resource: `${id} / ${control.owner}`,
+          policyId: "POL-BUF-001",
+          approverId: actor.approverId,
+          citationIds: [id, control.framework],
+        });
+        return risk;
+      });
+    }
+
+    case "sod.resolve": {
+      const { id } = parse(idPayload, payload);
+      return mutateDomainWorkspace("risk", buildRiskSeed(), (risk) => {
+        const check = risk.sodChecks.find((entry) => entry.id === id);
+        if (!check) {
+          throw new WorkspaceActionError(404, `SoD check ${id} was not found.`);
+        }
+        if (check.status === "clear") {
+          throw new WorkspaceActionError(409, `SoD check ${id} is already clear.`);
+        }
+        check.status = "clear";
+        appendAuditEvent(risk, {
+          actor: actor.approverId,
+          action: `Cleared segregation-of-duties check ${id} for ${check.actor}`,
+          resource: `${id} / ${check.actor}`,
+          policyId: "POL-OVD-014",
+          approverId: actor.approverId,
+          citationIds: [id, check.actor],
         });
         return risk;
       });

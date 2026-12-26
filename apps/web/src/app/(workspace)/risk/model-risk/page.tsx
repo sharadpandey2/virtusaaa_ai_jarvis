@@ -4,11 +4,7 @@ import { Activity, BrainCircuit, CheckCircle2, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  FEATURE_DRIFT,
-  MANUAL_OVERRIDES,
-  type ModelEvaluation,
-} from "@/features/risk/governance-data";
+import { type ModelEvaluation } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { buildRiskSeed } from "@/lib/workspace-model";
@@ -37,6 +33,8 @@ export default function ModelRiskDriftPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
   const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
   const models = state.models;
+  const driftRows = state.featureDrift;
+  const overrideRows = state.manualOverrides;
 
   const approveGate = async (version: string) => {
     const result = await apply("models.setGate", {
@@ -196,7 +194,7 @@ export default function ModelRiskDriftPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/70">
-                {FEATURE_DRIFT.map((row) => (
+                {driftRows.map((row) => (
                   <tr key={row.feature} className="hover:bg-sky-50/60">
                     <td className="px-4 py-3 font-mono font-medium text-slate-900">
                       {row.feature}
@@ -239,7 +237,7 @@ export default function ModelRiskDriftPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/70">
-                {MANUAL_OVERRIDES.map((row) => (
+                {overrideRows.map((row) => (
                   <tr key={`${row.caseId}-${row.date}`} className="hover:bg-sky-50/60">
                     <td className="px-4 py-3 font-mono font-medium text-slate-900">
                       {row.caseId}

@@ -15,6 +15,7 @@ import {
 import {
   AUDIT_REVIEW_EVENTS,
   BCBS_SNAPSHOTS,
+  COUNTERPARTY_TIERS,
   ESCALATION_CASES,
   FEATURE_DRIFT,
   MANUAL_OVERRIDES,
@@ -41,7 +42,16 @@ import {
   type FundingOption,
   type LiquidityAnomaly,
 } from "@/features/treasury/data";
-import { INITIAL_RELEASES, type ReleaseItem } from "@/features/settlements/data";
+import {
+  CORRIDOR_SWEEPS,
+  INITIAL_RELEASES,
+  PAYMENT_INSTRUCTIONS,
+  type CorridorSweep,
+  type PaymentInstruction,
+  type ReleaseItem,
+} from "@/features/settlements/data";
+import { CHAIN_STEPS } from "@/features/risk/data";
+import { COMPLIANCE_CONTROLS } from "@/features/risk/data";
 import {
   BREAK_QUEUE,
   INITIAL_DECISIONS,
@@ -69,6 +79,9 @@ export type ManualOverride = (typeof MANUAL_OVERRIDES)[number];
 export type Scenario = (typeof SCENARIOS)[number];
 export type SodCheck = (typeof SOD_CHECKS)[number];
 export type ShortfallRow = (typeof SHORTFALL_HISTORY)[number];
+export type CounterpartyTier = (typeof COUNTERPARTY_TIERS)[number];
+export type ComplianceControl = (typeof COMPLIANCE_CONTROLS)[number];
+export type RootCauseStep = (typeof CHAIN_STEPS)[number];
 
 export interface EvidenceResolution {
   id: string;
@@ -81,6 +94,8 @@ export interface EvidenceResolution {
 export interface SettlementsState {
   queue: QueueItem[];
   releases: ReleaseItem[];
+  payments: PaymentInstruction[];
+  sweeps: CorridorSweep[];
   flaggedQueueIds: string[];
   failures: UpstreamFailure[];
   dispositions: DispositionItem[];
@@ -92,15 +107,22 @@ export interface SettlementsState {
 
 export interface RiskState {
   policies: PolicyRule[];
+  counterpartyTiers: CounterpartyTier[];
   models: ModelEvaluation[];
+  featureDrift: FeatureDriftRow[];
+  manualOverrides: ManualOverride[];
   snapshots: BcbsSnapshot[];
+  shortfallHistory: ShortfallRow[];
   reportPacks: ReportPack[];
   exportedPackIds: string[];
   auditEvents: AuditReviewEvent[];
   verifiedEventIds: string[];
+  sodChecks: SodCheck[];
+  complianceControls: ComplianceControl[];
   scenarios: Scenario[];
   validatedScenarioIds: string[];
   escalations: EscalationCase[];
+  rootCauseSteps: RootCauseStep[];
 }
 
 export interface LiquidityState {
@@ -168,6 +190,8 @@ export function buildSettlementsSeed(): SettlementsState {
   return {
     queue: clone(QUEUE_ITEMS),
     releases: clone(INITIAL_RELEASES),
+    payments: clone(PAYMENT_INSTRUCTIONS),
+    sweeps: clone(CORRIDOR_SWEEPS),
     flaggedQueueIds: QUEUE_ITEMS.filter((item) => item.slaMinutes <= 30).map((item) => item.id),
     failures: clone(UPSTREAM_FAILURES),
     dispositions: clone(DISPOSITION_ITEMS),
@@ -181,15 +205,22 @@ export function buildSettlementsSeed(): SettlementsState {
 export function buildRiskSeed(): RiskState {
   return {
     policies: clone(POLICY_RULES),
+    counterpartyTiers: clone(COUNTERPARTY_TIERS),
     models: clone(MODEL_EVALUATIONS),
+    featureDrift: clone(FEATURE_DRIFT),
+    manualOverrides: clone(MANUAL_OVERRIDES),
     snapshots: clone(BCBS_SNAPSHOTS),
+    shortfallHistory: clone(SHORTFALL_HISTORY),
     reportPacks: clone(REPORT_PACKS),
     exportedPackIds: [],
     auditEvents: clone(AUDIT_REVIEW_EVENTS),
     verifiedEventIds: [],
+    sodChecks: clone(SOD_CHECKS),
+    complianceControls: clone(COMPLIANCE_CONTROLS),
     scenarios: clone(SCENARIOS),
     validatedScenarioIds: [],
     escalations: clone(ESCALATION_CASES),
+    rootCauseSteps: clone(CHAIN_STEPS),
   };
 }
 

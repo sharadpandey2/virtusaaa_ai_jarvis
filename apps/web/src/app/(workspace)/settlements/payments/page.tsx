@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Send } from "lucide-react";
+import { CheckCircle2, Play, Send } from "lucide-react";
+import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import {
-  CORRIDOR_SWEEPS,
-  PAYMENT_INSTRUCTIONS,
+  type CorridorSweep,
   type PaymentInstruction,
 } from "@/features/settlements/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
+import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const STATUS_STYLE: Record<PaymentInstruction["status"], string> = {
   queued: "border-sky-100 bg-sky-50 text-slate-700",
@@ -19,16 +21,55 @@ const STATUS_STYLE: Record<PaymentInstruction["status"], string> = {
   held: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
+const SWEEP_STYLE: Record<CorridorSweep["status"], string> = {
+  ready: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  scheduled: "border-sky-100 bg-white text-slate-600",
+  executed: "border-sky-200 bg-sky-50 text-sky-700",
+};
+
+const INITIAL_STATE = buildSettlementsSeed();
+
 export default function SettlementsPaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const payments = state.payments;
+  const sweeps = state.sweeps;
 
-  const filtered = PAYMENT_INSTRUCTIONS.filter(
+  const filtered = payments.filter(
     (item) => statusFilter === "all" || item.status === statusFilter,
   );
-  const pendingCount = PAYMENT_INSTRUCTIONS.filter(
-    (item) => item.status !== "released",
-  ).length;
+  const pendingCount = payments.filter((item) => item.status !== "released").length;
+
+  const setPaymentStatus = async (
+    item: PaymentInstruction,
+    status: PaymentInstruction["status"],
+    label: string,
+  ) => {
+    const result = await apply("payments.setStatus", { id: item.id, status });
+    if (result.ok) {
+      toast.success(`${item.id} ${label}`, {
+        description: "Status saved to the shared workspace and the Risk audit trail.",
+      });
+    } else {
+      toast.error(result.error);
+    }
+  };
+
+  const setSweepStatus = async (
+    sweep: CorridorSweep,
+    status: CorridorSweep["status"],
+    label: string,
+  ) => {
+    const result = await apply("sweeps.setStatus", { id: sweep.id, status });
+    if (result.ok) {
+      toast.success(`${sweep.id} ${label}`, {
+        description: "Sweep status saved and recorded in the Risk audit trail.",
+      });
+    } else {
+      toast.error(result.error);
+    }
+  };
 
   return (
     <AppShell
@@ -39,11 +80,11 @@ export default function SettlementsPaymentsPage() {
     >
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="grid gap-4 sm:grid-cols-3">
-          <StatCard label="Payment Instructions" value={PAYMENT_INSTRUCTIONS.length} />
+          <StatCard label="Payment Instructions" value={payments.length} />
           <StatCard label="Pending Release" value={pendingCount} tone="text-amber-700" />
           <StatCard
             label="Ready Corridor Sweeps"
-            value={CORRIDOR_SWEEPS.filter((s) => s.status === "ready").length}
+            value={sweeps.filter((s) => s.status === "ready").length}
             tone="text-emerald-700"
           />
         </section>
@@ -54,7 +95,7 @@ export default function SettlementsPaymentsPage() {
             Corridor Sweeps
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {CORRIDOR_SWEEPS.map((sweep) => (
+            {sweeps.map((sweep) => (
               <div
                 key={sweep.id}
                 className="rounded-lg border border-sky-100 bg-sky-50/70 p-4 text-xs"
@@ -62,11 +103,7 @@ export default function SettlementsPaymentsPage() {
                 <div className="flex items-center justify-between">
                   <p className="font-semibold text-slate-900">{sweep.corridor}</p>
                   <span
-                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${
-                      sweep.status === "ready"
-                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-sky-100 bg-white text-slate-600"
-                    }`}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize ${SWEEP_STYLE[sweep.status]}`}
                   >
                     {sweep.status}
                   </span>
@@ -77,6 +114,38 @@ export default function SettlementsPaymentsPage() {
                 <p className="mt-1 text-slate-500">
                   {sweep.sourceAccount} → {sweep.targetAccount}
                 </p>
+                <div className="mt-3">
+                  {sweep.status === "scheduled" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void setSweepStatus(sweep, "ready", "marked ready");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-medium text-sky-700 hover:bg-sky-100"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      Mark ready
+                    </button>
+                  )}
+                  {sweep.status === "ready" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void setSweepStatus(sweep, "executed", "executed");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-pink-500 px-3 py-1.5 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
+                    >
+                      <Play className="h-3 w-3" />
+                      Execute sweep
+                    </button>
+                  )}
+                  {sweep.status === "executed" && (
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-sky-700">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Executed
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -114,6 +183,7 @@ export default function SettlementsPaymentsPage() {
                   <th className="px-4 py-3 text-right font-medium">Amount</th>
                   <th className="px-4 py-3 font-medium">Value Date</th>
                   <th className="px-4 py-3 text-right font-medium">Status</th>
+                  <th className="px-4 py-3 text-right font-medium">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/70">
@@ -138,8 +208,56 @@ export default function SettlementsPaymentsPage() {
                         {item.status}
                       </span>
                     </td>
+                    <td className="px-4 py-3 text-right">
+                      {item.status === "released" ? (
+                        <span className="text-[11px] text-slate-500">Complete</span>
+                      ) : (
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          {item.status !== "validated" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void setPaymentStatus(item, "validated", "validated");
+                              }}
+                              className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100"
+                            >
+                              Validate
+                            </button>
+                          )}
+                          {item.status !== "held" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void setPaymentStatus(item, "held", "put on hold");
+                              }}
+                              className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+                            >
+                              Hold
+                            </button>
+                          )}
+                          {item.status === "validated" && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void setPaymentStatus(item, "released", "released");
+                              }}
+                              className="rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-2.5 py-1 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
+                            >
+                              Release
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                      No payment instructions match this filter.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -14,10 +14,14 @@ import { buildSettlementsSeed } from "@/lib/workspace-model";
 const INITIAL_STATE = buildSettlementsSeed();
 
 export default function SettlementsDashboardPage() {
-  const { usingSampleData, gatewayOnline, cutoffs, totals } = useTreasuryData();
+  const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
   const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
   const releases = state.releases;
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const cutoffWindows = [...state.queue]
+    .sort((a, b) => a.slaMinutes - b.slaMinutes)
+    .filter((item, index, all) => all.findIndex((entry) => entry.rail === item.rail) === index)
+    .slice(0, 3);
 
   const approveRelease = async (id: string) => {
     const result = await apply("releases.approve", { id });
@@ -54,17 +58,17 @@ export default function SettlementsDashboardPage() {
             </Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            {cutoffs.map((c) => (
+            {cutoffWindows.map((c) => (
               <div
                 key={c.id}
-                className="rounded-lg border border-sky-100 bg-sky-50/70/70 p-4"
+                className="rounded-lg border border-sky-100 bg-sky-50/70 p-4"
               >
                 <p className="text-xs font-semibold text-slate-900">{c.rail}</p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900">
-                  {formatCurrencyCompact(c.pendingAmount, c.currency)}
+                  {formatCurrencyCompact(c.amount, c.currency)}
                 </p>
                 <p className="mt-1 font-mono text-[11px] text-slate-500">
-                  {c.cutoffUtc} ({c.minutesRemaining}m remaining)
+                  {c.cutoffUtc} ({c.slaMinutes}m remaining)
                 </p>
               </div>
             ))}

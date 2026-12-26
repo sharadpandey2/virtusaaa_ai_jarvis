@@ -129,6 +129,31 @@ export const settlementEvidenceResolutions = pgTable("settlement_evidence_resolu
   recordedAt: text("recorded_at").notNull(),
 });
 
+/** Payment instructions and their release state. */
+export const settlementPayments = pgTable("settlement_payments", {
+  id: text("id").primaryKey(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  rail: text("rail").notNull(),
+  beneficiary: text("beneficiary").notNull(),
+  corridor: text("corridor").notNull(),
+  amount: doublePrecision("amount").notNull(),
+  currency: text("currency").notNull(),
+  valueDate: text("value_date").notNull(),
+  status: text("status").notNull(),
+});
+
+/** Corridor sweeps that rebalance liquidity between accounts. */
+export const settlementCorridorSweeps = pgTable("settlement_corridor_sweeps", {
+  id: text("id").primaryKey(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  corridor: text("corridor").notNull(),
+  sourceAccount: text("source_account").notNull(),
+  targetAccount: text("target_account").notNull(),
+  amount: doublePrecision("amount").notNull(),
+  currency: text("currency").notNull(),
+  status: text("status").notNull(),
+});
+
 /** Counterparty pattern feedback tags proposed, applied, or rejected. */
 export const settlementPatternTags = pgTable("settlement_pattern_tags", {
   id: text("id").primaryKey(),

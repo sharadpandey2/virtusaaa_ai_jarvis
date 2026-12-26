@@ -10,7 +10,6 @@ import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
 import { buildRiskSeed } from "@/lib/workspace-model";
 
-const APPROVER_ID = "APR-RISK-004";
 const INITIAL_STATE = buildRiskSeed();
 
 const STATUS_LABEL: Record<EscalationCase["status"], string> = {
@@ -44,8 +43,11 @@ export default function ExceptionEscalationPage() {
         : status === "rejected"
           ? "Rejected"
           : "Waiver granted";
+    const approverId =
+      result.state.escalations.find((entry) => entry.id === id)?.approverId ??
+      "Risk Controller";
     toast.success(`${id} ${message.toLowerCase()}`, {
-      description: `Signed by ${APPROVER_ID}. The decision is in the audit trail and linked policy rules are updated.`,
+      description: `Signed by ${approverId}. The decision is in the audit trail and linked policy rules are updated.`,
     });
   };
 

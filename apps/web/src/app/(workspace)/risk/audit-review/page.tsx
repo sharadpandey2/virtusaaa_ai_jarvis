@@ -5,10 +5,7 @@ import { CheckCircle2, FileSearch, Lock, ShieldAlert, XCircle } from "lucide-rea
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  SOD_CHECKS,
-  type AuditReviewEvent,
-} from "@/features/risk/governance-data";
+import { type AuditReviewEvent } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { buildRiskSeed } from "@/lib/workspace-model";
@@ -28,6 +25,7 @@ export default function AuditTrailSodReviewPage() {
   const [filter, setFilter] = useState<"all" | AuditReviewEvent["actorType"]>("all");
   const verified = new Set(state.verifiedEventIds);
   const allEvents = state.auditEvents;
+  const sodChecks = state.sodChecks;
 
   const events = allEvents.filter(
     (event) => filter === "all" || event.actorType === filter,
@@ -52,9 +50,20 @@ export default function AuditTrailSodReviewPage() {
     }
   };
 
+  const resolveCheck = async (checkId: string) => {
+    const result = await apply("sod.resolve", { id: checkId });
+    if (result.ok) {
+      toast.success(`${checkId} cleared`, {
+        description: "The review decision is saved in the audit trail.",
+      });
+    } else {
+      toast.error(result.error);
+    }
+  };
+
   const llmEvents = allEvents.filter((e) => e.llmInitiated).length;
   const fundsEvents = allEvents.filter((e) => e.fundsMovement).length;
-  const conflicts = SOD_CHECKS.filter((c) => c.status === "conflict").length;
+  const conflicts = sodChecks.filter((c) => c.status === "conflict").length;
 
   return (
     <AppShell
@@ -246,10 +255,11 @@ export default function AuditTrailSodReviewPage() {
                   <th className="px-4 py-3 font-medium">Conflicting Roles</th>
                   <th className="px-4 py-3 font-medium">Detail</th>
                   <th className="px-4 py-3 text-right font-medium">Status</th>
+                  <th className="px-4 py-3 text-right font-medium">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/70">
-                {SOD_CHECKS.map((check) => (
+                {sodChecks.map((check) => (
                   <tr key={check.id} className="hover:bg-sky-50/60">
                     <td className="px-4 py-3 font-mono font-medium text-slate-900">
                       {check.id}
@@ -267,6 +277,21 @@ export default function AuditTrailSodReviewPage() {
                       >
                         {check.status}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {check.status === "conflict" ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void resolveCheck(check.id);
+                          }}
+                          className="rounded-md bg-gradient-to-r from-sky-500 to-pink-500 px-2.5 py-1 text-[11px] font-medium text-white shadow-md shadow-pink-200/60 hover:from-sky-400 hover:to-pink-400"
+                        >
+                          Clear check
+                        </button>
+                      ) : (
+                        <span className="text-[11px] text-slate-500">No action</span>
+                      )}
                     </td>
                   </tr>
                 ))}
