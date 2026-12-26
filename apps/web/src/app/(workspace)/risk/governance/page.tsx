@@ -4,10 +4,7 @@ import { CheckCircle2, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import {
-  COUNTERPARTY_TIERS,
-  type PolicyRule,
-} from "@/features/risk/governance-data";
+import { type PolicyRule } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { buildRiskSeed } from "@/lib/workspace-model";
@@ -30,6 +27,7 @@ export default function LimitPolicyGovernancePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
   const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
   const rules = state.policies;
+  const tiers = state.counterpartyTiers;
 
   const approveRule = async (policyId: string) => {
     const result = await apply("policies.approve", { policyId });
@@ -176,7 +174,7 @@ export default function LimitPolicyGovernancePage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/70">
-                {COUNTERPARTY_TIERS.map((row) => (
+                {tiers.map((row) => (
                   <tr key={row.counterparty} className="hover:bg-sky-50/60">
                     <td className="px-4 py-3 font-medium text-slate-900">
                       {row.counterparty}

@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from "pg";
 
-export type DomainWorkspace = "settlements" | "reconciliation";
+export type DomainWorkspace = "settlements" | "reconciliation" | "risk";
 
 interface QueueItem {
   id: string;
@@ -22,6 +22,27 @@ interface ReleaseItem {
   amount: number;
   currency: string;
   cutoffUtc: string;
+  status: string;
+}
+
+interface PaymentInstruction {
+  id: string;
+  rail: string;
+  beneficiary: string;
+  corridor: string;
+  amount: number;
+  currency: string;
+  valueDate: string;
+  status: string;
+}
+
+interface CorridorSweep {
+  id: string;
+  corridor: string;
+  sourceAccount: string;
+  targetAccount: string;
+  amount: number;
+  currency: string;
   status: string;
 }
 
@@ -118,6 +139,8 @@ interface PatternTag {
 interface SettlementsStateData {
   queue: QueueItem[];
   releases: ReleaseItem[];
+  payments: PaymentInstruction[];
+  sweeps: CorridorSweep[];
   flaggedQueueIds: string[];
   failures: UpstreamFailure[];
   dispositions: DispositionItem[];
@@ -174,6 +197,182 @@ interface RetrainingCandidate {
   samples: number;
   expectedImpact: string;
   status: string;
+}
+
+interface PolicyRule {
+  policyId: string;
+  name: string;
+  category: string;
+  scope: string;
+  threshold: string;
+  current: string;
+  limitBreachPct: number;
+  ruleTarget: string;
+  modelFeature: string;
+  status: string;
+}
+
+interface CounterpartyTier {
+  counterparty: string;
+  tier: string;
+  slaMinutes: number;
+  concentrationPct: number;
+  secondCheck: boolean;
+}
+
+interface ModelEvaluation {
+  modelVersion: string;
+  modelName: string;
+  stage: string;
+  precision: number;
+  recall: number;
+  prAuc: number;
+  falsePositiveRate: number;
+  wapePct: number;
+  mae: number;
+  intervalCoveragePct: number;
+  featureDriftScore: number;
+  overrideRatePct: number;
+  gateStatus: string;
+  notes: string;
+}
+
+interface FeatureDriftRow {
+  feature: string;
+  driftScore: number;
+  threshold: number;
+  status: string;
+  detail: string;
+}
+
+interface ManualOverride {
+  caseId: string;
+  modelVersion: string;
+  overrideReasonCode: string;
+  approverId: string;
+  immutableLogHash: string;
+  date: string;
+}
+
+interface BcbsSnapshot {
+  snapshotId: string;
+  timeUtc: string;
+  account: string;
+  ledgerBalance: string;
+  statementBalance: string;
+  buffer: string;
+  overdraft: string;
+  shortfallMinutes: number;
+  reconciled: boolean;
+}
+
+interface ShortfallRow {
+  date: string;
+  account: string;
+  peakShortfall: string;
+  durationMinutes: number;
+  cause: string;
+  overdraftCost: string;
+}
+
+interface ReportPack {
+  packId: string;
+  name: string;
+  audience: string;
+  period: string;
+  status: string;
+  format: string;
+}
+
+interface AuditReviewEvent {
+  id: string;
+  timeUtc: string;
+  actor: string;
+  actorType: string;
+  action: string;
+  resource: string;
+  policyId: string;
+  approverId: string;
+  immutableLogHash: string;
+  citationIds: string[];
+  fundsMovement: boolean;
+  llmInitiated: boolean;
+  rbacOk: boolean;
+  sodOk: boolean;
+  tokenized: boolean;
+}
+
+interface SodCheck {
+  id: string;
+  actor: string;
+  conflictingRoles: string;
+  detail: string;
+  status: string;
+}
+
+interface ComplianceControl {
+  id: string;
+  framework: string;
+  requirement: string;
+  owner: string;
+  status: string;
+  lastCheckUtc: string;
+}
+
+interface Scenario {
+  id: string;
+  name: string;
+  cluster: string;
+  severity: string;
+  probabilityPct: number;
+  projectedShortfall: string;
+  bufferAfter: string;
+  overdraftCost: string;
+  bufferReductionTestedPct: number;
+  bufferReductionPass: boolean;
+  narrative: string;
+}
+
+interface EscalationCase {
+  id: string;
+  title: string;
+  routedFrom: string;
+  category: string;
+  policyId: string;
+  limitBreachPct: number;
+  amount: number;
+  currency: string;
+  requestedBy: string;
+  detail: string;
+  status: string;
+  approverId: string | null;
+}
+
+interface RootCauseStep {
+  stage: string;
+  title: string;
+  detail: string;
+  tone: string;
+}
+
+interface RiskStateData {
+  policies: PolicyRule[];
+  counterpartyTiers: CounterpartyTier[];
+  models: ModelEvaluation[];
+  featureDrift: FeatureDriftRow[];
+  manualOverrides: ManualOverride[];
+  snapshots: BcbsSnapshot[];
+  shortfallHistory: ShortfallRow[];
+  reportPacks: ReportPack[];
+  exportedPackIds: string[];
+  auditEvents: AuditReviewEvent[];
+  verifiedEventIds: string[];
+  sodChecks: SodCheck[];
+  complianceControls: ComplianceControl[];
+  scenarios: Scenario[];
+  validatedScenarioIds: string[];
+  escalations: EscalationCase[];
+  rootCauseSteps: RootCauseStep[];
 }
 
 interface ReconciliationStateData {
@@ -432,15 +631,195 @@ const DDL: string[] = [
     value jsonb NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `CREATE TABLE IF NOT EXISTS settlement_payments (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    rail text NOT NULL,
+    beneficiary text NOT NULL,
+    corridor text NOT NULL,
+    amount double precision NOT NULL,
+    currency text NOT NULL,
+    value_date text NOT NULL,
+    status text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS settlement_corridor_sweeps (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    corridor text NOT NULL,
+    source_account text NOT NULL,
+    target_account text NOT NULL,
+    amount double precision NOT NULL,
+    currency text NOT NULL,
+    status text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_policies (
+    policy_id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    name text NOT NULL,
+    category text NOT NULL,
+    scope text NOT NULL,
+    threshold text NOT NULL,
+    current_value text NOT NULL,
+    limit_breach_pct double precision NOT NULL,
+    rule_target text NOT NULL,
+    model_feature text NOT NULL,
+    status text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_counterparty_tiers (
+    counterparty text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    tier text NOT NULL,
+    sla_minutes integer NOT NULL,
+    concentration_pct double precision NOT NULL,
+    second_check boolean NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_models (
+    model_version text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    model_name text NOT NULL,
+    stage text NOT NULL,
+    precision double precision NOT NULL,
+    recall double precision NOT NULL,
+    pr_auc double precision NOT NULL,
+    false_positive_rate double precision NOT NULL,
+    wape_pct double precision NOT NULL,
+    mae double precision NOT NULL,
+    interval_coverage_pct integer NOT NULL,
+    feature_drift_score double precision NOT NULL,
+    override_rate_pct double precision NOT NULL,
+    gate_status text NOT NULL,
+    notes text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_feature_drift (
+    feature text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    drift_score double precision NOT NULL,
+    threshold double precision NOT NULL,
+    status text NOT NULL,
+    detail text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_manual_overrides (
+    case_id text NOT NULL,
+    override_date text NOT NULL,
+    sort_order integer NOT NULL DEFAULT 0,
+    model_version text NOT NULL,
+    override_reason_code text NOT NULL,
+    approver_id text NOT NULL,
+    immutable_log_hash text NOT NULL,
+    PRIMARY KEY (case_id, override_date)
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_bcbs_snapshots (
+    snapshot_id text NOT NULL,
+    time_utc text NOT NULL,
+    account text NOT NULL,
+    sort_order integer NOT NULL DEFAULT 0,
+    ledger_balance text NOT NULL,
+    statement_balance text NOT NULL,
+    buffer text NOT NULL,
+    overdraft text NOT NULL,
+    shortfall_minutes integer NOT NULL,
+    reconciled boolean NOT NULL DEFAULT false,
+    PRIMARY KEY (snapshot_id, time_utc, account)
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_shortfall_history (
+    shortfall_date text NOT NULL,
+    account text NOT NULL,
+    sort_order integer NOT NULL DEFAULT 0,
+    peak_shortfall text NOT NULL,
+    duration_minutes integer NOT NULL,
+    cause text NOT NULL,
+    overdraft_cost text NOT NULL,
+    PRIMARY KEY (shortfall_date, account)
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_report_packs (
+    pack_id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    name text NOT NULL,
+    audience text NOT NULL,
+    period text NOT NULL,
+    status text NOT NULL,
+    format text NOT NULL,
+    exported boolean NOT NULL DEFAULT false
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_audit_events (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    time_utc text NOT NULL,
+    actor text NOT NULL,
+    actor_type text NOT NULL,
+    action text NOT NULL,
+    resource text NOT NULL,
+    policy_id text NOT NULL,
+    approver_id text NOT NULL,
+    immutable_log_hash text NOT NULL,
+    citation_ids jsonb NOT NULL,
+    funds_movement boolean NOT NULL,
+    llm_initiated boolean NOT NULL,
+    rbac_ok boolean NOT NULL,
+    sod_ok boolean NOT NULL,
+    tokenized boolean NOT NULL,
+    verified boolean NOT NULL DEFAULT false
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_sod_checks (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    actor text NOT NULL,
+    conflicting_roles text NOT NULL,
+    detail text NOT NULL,
+    status text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_compliance_controls (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    framework text NOT NULL,
+    requirement text NOT NULL,
+    owner text NOT NULL,
+    status text NOT NULL,
+    last_check_utc text NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_scenarios (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    name text NOT NULL,
+    cluster text NOT NULL,
+    severity text NOT NULL,
+    probability_pct double precision NOT NULL,
+    projected_shortfall text NOT NULL,
+    buffer_after text NOT NULL,
+    overdraft_cost text NOT NULL,
+    buffer_reduction_tested_pct double precision NOT NULL,
+    buffer_reduction_pass boolean NOT NULL,
+    narrative text NOT NULL,
+    validated boolean NOT NULL DEFAULT false
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_escalations (
+    id text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    title text NOT NULL,
+    routed_from text NOT NULL,
+    category text NOT NULL,
+    policy_id text NOT NULL,
+    limit_breach_pct double precision NOT NULL,
+    amount double precision NOT NULL,
+    currency text NOT NULL,
+    requested_by text NOT NULL,
+    detail text NOT NULL,
+    status text NOT NULL,
+    approver_id text
+  )`,
+  `CREATE TABLE IF NOT EXISTS risk_root_cause_steps (
+    stage text PRIMARY KEY,
+    sort_order integer NOT NULL DEFAULT 0,
+    title text NOT NULL,
+    detail text NOT NULL,
+    tone text NOT NULL
+  )`,
 ];
 
 async function ensureDomainTables(): Promise<void> {
   if (!storeGlobal.__cashLiquidityDomainTables) {
     storeGlobal.__cashLiquidityDomainTables = (async () => {
-      const pool = getPool();
-      for (const statement of DDL) {
-        await pool.query(statement);
-      }
+      await getPool().query(DDL.join(";\n"));
     })().catch((error: unknown) => {
       storeGlobal.__cashLiquidityDomainTables = undefined;
       throw error;
@@ -451,6 +830,30 @@ async function ensureDomainTables(): Promise<void> {
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
+}
+
+async function bulkInsert(
+  client: PoolClient,
+  table: string,
+  columns: string[],
+  rows: unknown[][],
+): Promise<void> {
+  const chunkSize = 100;
+  for (let start = 0; start < rows.length; start += chunkSize) {
+    const chunk = rows.slice(start, start + chunkSize);
+    const placeholders = chunk
+      .map(
+        (_, rowIndex) =>
+          `(${columns
+            .map((__, columnIndex) => `$${rowIndex * columns.length + columnIndex + 1}`)
+            .join(",")})`,
+      )
+      .join(",");
+    await client.query(
+      `INSERT INTO ${table} (${columns.join(",")}) VALUES ${placeholders}`,
+      chunk.flat(),
+    );
+  }
 }
 
 function priorityToInt(priority: string): number {
@@ -469,7 +872,7 @@ function normalizeState(
   workspace: DomainWorkspace,
   legacy: unknown,
   seed: unknown,
-): SettlementsStateData | ReconciliationStateData {
+): SettlementsStateData | ReconciliationStateData | RiskStateData {
   const incoming =
     legacy && typeof legacy === "object" ? (legacy as Record<string, unknown>) : {};
   if (workspace === "settlements") {
@@ -481,6 +884,12 @@ function normalizeState(
       releases: Array.isArray(incoming.releases)
         ? (incoming.releases as ReleaseItem[])
         : seeded.releases,
+      payments: Array.isArray(incoming.payments)
+        ? (incoming.payments as PaymentInstruction[])
+        : seeded.payments,
+      sweeps: Array.isArray(incoming.sweeps)
+        ? (incoming.sweeps as CorridorSweep[])
+        : seeded.sweeps,
       flaggedQueueIds: Array.isArray(incoming.flaggedQueueIds)
         ? (incoming.flaggedQueueIds as string[])
         : seeded.flaggedQueueIds,
@@ -502,6 +911,64 @@ function normalizeState(
       patternTags: Array.isArray(incoming.patternTags)
         ? (incoming.patternTags as PatternTag[])
         : seeded.patternTags,
+    };
+  }
+  if (workspace === "risk") {
+    const seeded = seed as RiskStateData;
+    return {
+      ...seeded,
+      ...incoming,
+      policies: Array.isArray(incoming.policies)
+        ? (incoming.policies as PolicyRule[])
+        : seeded.policies,
+      counterpartyTiers: Array.isArray(incoming.counterpartyTiers)
+        ? (incoming.counterpartyTiers as CounterpartyTier[])
+        : seeded.counterpartyTiers,
+      models: Array.isArray(incoming.models)
+        ? (incoming.models as ModelEvaluation[])
+        : seeded.models,
+      featureDrift: Array.isArray(incoming.featureDrift)
+        ? (incoming.featureDrift as FeatureDriftRow[])
+        : seeded.featureDrift,
+      manualOverrides: Array.isArray(incoming.manualOverrides)
+        ? (incoming.manualOverrides as ManualOverride[])
+        : seeded.manualOverrides,
+      snapshots: Array.isArray(incoming.snapshots)
+        ? (incoming.snapshots as BcbsSnapshot[])
+        : seeded.snapshots,
+      shortfallHistory: Array.isArray(incoming.shortfallHistory)
+        ? (incoming.shortfallHistory as ShortfallRow[])
+        : seeded.shortfallHistory,
+      reportPacks: Array.isArray(incoming.reportPacks)
+        ? (incoming.reportPacks as ReportPack[])
+        : seeded.reportPacks,
+      exportedPackIds: Array.isArray(incoming.exportedPackIds)
+        ? (incoming.exportedPackIds as string[])
+        : seeded.exportedPackIds,
+      auditEvents: Array.isArray(incoming.auditEvents)
+        ? (incoming.auditEvents as AuditReviewEvent[])
+        : seeded.auditEvents,
+      verifiedEventIds: Array.isArray(incoming.verifiedEventIds)
+        ? (incoming.verifiedEventIds as string[])
+        : seeded.verifiedEventIds,
+      sodChecks: Array.isArray(incoming.sodChecks)
+        ? (incoming.sodChecks as SodCheck[])
+        : seeded.sodChecks,
+      complianceControls: Array.isArray(incoming.complianceControls)
+        ? (incoming.complianceControls as ComplianceControl[])
+        : seeded.complianceControls,
+      scenarios: Array.isArray(incoming.scenarios)
+        ? (incoming.scenarios as Scenario[])
+        : seeded.scenarios,
+      validatedScenarioIds: Array.isArray(incoming.validatedScenarioIds)
+        ? (incoming.validatedScenarioIds as string[])
+        : seeded.validatedScenarioIds,
+      escalations: Array.isArray(incoming.escalations)
+        ? (incoming.escalations as EscalationCase[])
+        : seeded.escalations,
+      rootCauseSteps: Array.isArray(incoming.rootCauseSteps)
+        ? (incoming.rootCauseSteps as RootCauseStep[])
+        : seeded.rootCauseSteps,
     };
   }
   const seeded = seed as ReconciliationStateData;
@@ -543,221 +1010,109 @@ async function writeSettlementsState(
   client: PoolClient,
   state: SettlementsStateData,
 ): Promise<void> {
-  await client.query("DELETE FROM settlement_evidence_claims");
-  await client.query("DELETE FROM settlement_queue_items");
-  await client.query("DELETE FROM settlement_releases");
-  await client.query("DELETE FROM settlement_upstream_failures");
-  await client.query("DELETE FROM settlement_dispositions");
-  await client.query("DELETE FROM settlement_remediations");
-  await client.query("DELETE FROM settlement_evidence_resolutions");
-  await client.query("DELETE FROM settlement_pattern_tags");
+  await client.query(
+    `TRUNCATE TABLE settlement_evidence_references, settlement_evidence_claims,
+     settlement_queue_items, settlement_releases, settlement_payments,
+     settlement_corridor_sweeps, settlement_upstream_failures, settlement_dispositions,
+     settlement_remediations, settlement_evidence_resolutions, settlement_pattern_tags`,
+  );
 
   const flagged = new Set(state.flaggedQueueIds);
-  for (const [index, item] of state.queue.entries()) {
-    await client.query(
-      `INSERT INTO settlement_queue_items
-        (id, sort_order, rail_type, rail, counterparty, amount, currency, instruction_type, cutoff_utc, sla_minutes, status, flagged)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [
-        item.id,
-        index,
-        item.railType,
-        item.rail,
-        item.counterparty,
-        item.amount,
-        item.currency,
-        item.instructionType,
-        item.cutoffUtc,
-        item.slaMinutes,
-        item.status,
-        flagged.has(item.id),
-      ],
-    );
-  }
-
-  for (const [index, item] of state.releases.entries()) {
-    await client.query(
-      `INSERT INTO settlement_releases
-        (id, sort_order, rail, counterparty, amount, currency, cutoff_utc, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [
-        item.id,
-        index,
-        item.rail,
-        item.counterparty,
-        item.amount,
-        item.currency,
-        item.cutoffUtc,
-        item.status,
-      ],
-    );
-  }
-
-  for (const [index, item] of state.failures.entries()) {
-    await client.query(
-      `INSERT INTO settlement_upstream_failures
-        (id, sort_order, category, source, reference, account, account_type, amount, currency,
-         reported_utc, delay_minutes, downstream_break, detail, next_step, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-      [
-        item.id,
-        index,
-        item.category,
-        item.source,
-        item.reference,
-        item.account,
-        item.accountType,
-        item.amount,
-        item.currency,
-        item.reportedUtc,
-        item.delayMinutes,
-        item.downstreamBreak,
-        item.detail,
-        item.nextStep,
-        item.status,
-      ],
-    );
-  }
-
-  for (const [index, item] of state.dispositions.entries()) {
-    await client.query(
-      `INSERT INTO settlement_dispositions
-        (id, sort_order, anomaly_type, reference, counterparty, amount, currency,
-         model_score, model_reason, suggested_disposition, suggested_team, status, assigned_team)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-      [
-        item.id,
-        index,
-        item.anomalyType,
-        item.reference,
-        item.counterparty,
-        item.amount,
-        item.currency,
-        item.modelScore,
-        item.modelReason,
-        item.suggestedDisposition,
-        item.suggestedTeam,
-        item.status,
-        item.assignedTeam,
-      ],
-    );
-  }
-
-  for (const [index, item] of state.remediations.entries()) {
-    await client.query(
-      `INSERT INTO settlement_remediations
-        (id, sort_order, action_type, reference, counterparty, amount, currency, description,
-         required_role, status, first_signer, first_signer_id, second_signer, second_signer_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-      [
-        item.id,
-        index,
-        item.actionType,
-        item.reference,
-        item.counterparty,
-        item.amount,
-        item.currency,
-        item.description,
-        item.requiredRole,
-        item.status,
-        item.firstSigner,
-        item.firstSignerId ?? null,
-        item.secondSigner,
-        item.secondSignerId ?? null,
-      ],
-    );
-  }
-
-  for (const [index, claim] of state.evidenceClaims.entries()) {
-    await client.query(
-      `INSERT INTO settlement_evidence_claims
-        (id, sort_order, briefing_id, briefing_title, case_reference, claim, conclusion, status, reason_code)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [
-        claim.id,
-        index,
-        claim.briefingId,
-        claim.briefingTitle,
-        claim.caseReference,
-        claim.claim,
-        claim.conclusion,
-        claim.status,
-        claim.reasonCode,
-      ],
-    );
-    for (const [refIndex, ref] of claim.references.entries()) {
-      await client.query(
-        `INSERT INTO settlement_evidence_references
-          (claim_id, id, sort_order, standard, source, excerpt, matches_claim)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-        [claim.id, ref.id, refIndex, ref.standard, ref.source, ref.excerpt, ref.matchesClaim],
-      );
-    }
-  }
-
-  for (const [index, item] of state.evidenceLog.entries()) {
-    await client.query(
-      `INSERT INTO settlement_evidence_resolutions
-        (id, sort_order, claim_id, status, reason_code, recorded_at)
-       VALUES ($1,$2,$3,$4,$5,$6)`,
-      [item.id, index, item.claimId, item.status, item.reasonCode, item.recordedAt],
-    );
-  }
-
-  for (const [index, item] of state.patternTags.entries()) {
-    await client.query(
-      `INSERT INTO settlement_pattern_tags
-        (id, sort_order, counterparty, rail, pattern_type, observation, average_lag_minutes,
-         occurrences, proposed_change, current_value, proposed_value, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [
-        item.id,
-        index,
-        item.counterparty,
-        item.rail,
-        item.patternType,
-        item.observation,
-        item.averageLagMinutes,
-        item.occurrences,
-        item.proposedChange,
-        item.currentValue,
-        item.proposedValue,
-        item.status,
-      ],
-    );
-  }
+  await bulkInsert(
+    client,
+    "settlement_queue_items",
+    ["id", "sort_order", "rail_type", "rail", "counterparty", "amount", "currency", "instruction_type", "cutoff_utc", "sla_minutes", "status", "flagged"],
+    state.queue.map((item, index) => [item.id, index, item.railType, item.rail, item.counterparty, item.amount, item.currency, item.instructionType, item.cutoffUtc, item.slaMinutes, item.status, flagged.has(item.id)]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_releases",
+    ["id", "sort_order", "rail", "counterparty", "amount", "currency", "cutoff_utc", "status"],
+    state.releases.map((item, index) => [item.id, index, item.rail, item.counterparty, item.amount, item.currency, item.cutoffUtc, item.status]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_payments",
+    ["id", "sort_order", "rail", "beneficiary", "corridor", "amount", "currency", "value_date", "status"],
+    state.payments.map((item, index) => [item.id, index, item.rail, item.beneficiary, item.corridor, item.amount, item.currency, item.valueDate, item.status]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_corridor_sweeps",
+    ["id", "sort_order", "corridor", "source_account", "target_account", "amount", "currency", "status"],
+    state.sweeps.map((item, index) => [item.id, index, item.corridor, item.sourceAccount, item.targetAccount, item.amount, item.currency, item.status]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_upstream_failures",
+    ["id", "sort_order", "category", "source", "reference", "account", "account_type", "amount", "currency", "reported_utc", "delay_minutes", "downstream_break", "detail", "next_step", "status"],
+    state.failures.map((item, index) => [item.id, index, item.category, item.source, item.reference, item.account, item.accountType, item.amount, item.currency, item.reportedUtc, item.delayMinutes, item.downstreamBreak, item.detail, item.nextStep, item.status]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_dispositions",
+    ["id", "sort_order", "anomaly_type", "reference", "counterparty", "amount", "currency", "model_score", "model_reason", "suggested_disposition", "suggested_team", "status", "assigned_team"],
+    state.dispositions.map((item, index) => [item.id, index, item.anomalyType, item.reference, item.counterparty, item.amount, item.currency, item.modelScore, item.modelReason, item.suggestedDisposition, item.suggestedTeam, item.status, item.assignedTeam]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_remediations",
+    ["id", "sort_order", "action_type", "reference", "counterparty", "amount", "currency", "description", "required_role", "status", "first_signer", "first_signer_id", "second_signer", "second_signer_id"],
+    state.remediations.map((item, index) => [item.id, index, item.actionType, item.reference, item.counterparty, item.amount, item.currency, item.description, item.requiredRole, item.status, item.firstSigner, item.firstSignerId ?? null, item.secondSigner, item.secondSignerId ?? null]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_evidence_claims",
+    ["id", "sort_order", "briefing_id", "briefing_title", "case_reference", "claim", "conclusion", "status", "reason_code"],
+    state.evidenceClaims.map((claim, index) => [claim.id, index, claim.briefingId, claim.briefingTitle, claim.caseReference, claim.claim, claim.conclusion, claim.status, claim.reasonCode]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_evidence_references",
+    ["claim_id", "id", "sort_order", "standard", "source", "excerpt", "matches_claim"],
+    state.evidenceClaims.flatMap((claim) => claim.references.map((ref, refIndex) => [claim.id, ref.id, refIndex, ref.standard, ref.source, ref.excerpt, ref.matchesClaim])),
+  );
+  await bulkInsert(
+    client,
+    "settlement_evidence_resolutions",
+    ["id", "sort_order", "claim_id", "status", "reason_code", "recorded_at"],
+    state.evidenceLog.map((item, index) => [item.id, index, item.claimId, item.status, item.reasonCode, item.recordedAt]),
+  );
+  await bulkInsert(
+    client,
+    "settlement_pattern_tags",
+    ["id", "sort_order", "counterparty", "rail", "pattern_type", "observation", "average_lag_minutes", "occurrences", "proposed_change", "current_value", "proposed_value", "status"],
+    state.patternTags.map((item, index) => [item.id, index, item.counterparty, item.rail, item.patternType, item.observation, item.averageLagMinutes, item.occurrences, item.proposedChange, item.currentValue, item.proposedValue, item.status]),
+  );
 }
 
 async function readSettlementsState(client: PoolClient): Promise<SettlementsStateData> {
-  const queueRows = (
-    await client.query("SELECT * FROM settlement_queue_items ORDER BY sort_order, id")
-  ).rows;
-  const releaseRows = (
-    await client.query("SELECT * FROM settlement_releases ORDER BY sort_order, id")
-  ).rows;
-  const failureRows = (
-    await client.query("SELECT * FROM settlement_upstream_failures ORDER BY sort_order, id")
-  ).rows;
-  const dispositionRows = (
-    await client.query("SELECT * FROM settlement_dispositions ORDER BY sort_order, id")
-  ).rows;
-  const remediationRows = (
-    await client.query("SELECT * FROM settlement_remediations ORDER BY sort_order, id")
-  ).rows;
-  const claimRows = (
-    await client.query("SELECT * FROM settlement_evidence_claims ORDER BY sort_order, id")
-  ).rows;
-  const referenceRows = (
-    await client.query(
-      "SELECT * FROM settlement_evidence_references ORDER BY claim_id, sort_order, id",
-    )
-  ).rows;
-  const evidenceLogRows = (
-    await client.query("SELECT * FROM settlement_evidence_resolutions ORDER BY sort_order, id")
-  ).rows;
-  const patternRows = (
-    await client.query("SELECT * FROM settlement_pattern_tags ORDER BY sort_order, id")
-  ).rows;
+  const dataResult = await client.query(`
+    SELECT
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_queue_items t), '[]'::json) AS queue,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_releases t), '[]'::json) AS releases,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_payments t), '[]'::json) AS payments,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_corridor_sweeps t), '[]'::json) AS sweeps,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_upstream_failures t), '[]'::json) AS failures,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_dispositions t), '[]'::json) AS dispositions,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_remediations t), '[]'::json) AS remediations,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_evidence_claims t), '[]'::json) AS claims,
+      COALESCE((SELECT json_agg(t ORDER BY claim_id, sort_order, id) FROM settlement_evidence_references t), '[]'::json) AS refs,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_evidence_resolutions t), '[]'::json) AS log,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM settlement_pattern_tags t), '[]'::json) AS patterns
+  `);
+  const data = dataResult.rows[0] as Record<string, Array<Record<string, unknown>>>;
+  const queueRows = data.queue ?? [];
+  const releaseRows = data.releases ?? [];
+  const paymentRows = data.payments ?? [];
+  const sweepRows = data.sweeps ?? [];
+  const failureRows = data.failures ?? [];
+  const dispositionRows = data.dispositions ?? [];
+  const remediationRows = data.remediations ?? [];
+  const claimRows = data.claims ?? [];
+  const referenceRows = data.refs ?? [];
+  const evidenceLogRows = data.log ?? [];
+  const patternRows = data.patterns ?? [];
 
   const referencesByClaim = new Map<string, EvidenceReference[]>();
   for (const row of referenceRows) {
@@ -795,6 +1150,25 @@ async function readSettlementsState(client: PoolClient): Promise<SettlementsStat
       amount: Number(row.amount),
       currency: String(row.currency),
       cutoffUtc: String(row.cutoff_utc),
+      status: String(row.status),
+    })),
+    payments: paymentRows.map((row) => ({
+      id: String(row.id),
+      rail: String(row.rail),
+      beneficiary: String(row.beneficiary),
+      corridor: String(row.corridor),
+      amount: Number(row.amount),
+      currency: String(row.currency),
+      valueDate: String(row.value_date),
+      status: String(row.status),
+    })),
+    sweeps: sweepRows.map((row) => ({
+      id: String(row.id),
+      corridor: String(row.corridor),
+      sourceAccount: String(row.source_account),
+      targetAccount: String(row.target_account),
+      amount: Number(row.amount),
+      currency: String(row.currency),
       status: String(row.status),
     })),
     flaggedQueueIds: queueRows
@@ -1118,6 +1492,286 @@ async function readReconciliationState(
   };
 }
 
+async function writeRiskState(client: PoolClient, state: RiskStateData): Promise<void> {
+  await client.query(
+    `TRUNCATE TABLE risk_policies, risk_counterparty_tiers, risk_models, risk_feature_drift,
+     risk_manual_overrides, risk_bcbs_snapshots, risk_shortfall_history, risk_report_packs,
+     risk_audit_events, risk_sod_checks, risk_compliance_controls, risk_scenarios,
+     risk_escalations, risk_root_cause_steps`,
+  );
+
+  await bulkInsert(
+    client,
+    "risk_policies",
+    ["policy_id", "sort_order", "name", "category", "scope", "threshold", "current_value", "limit_breach_pct", "rule_target", "model_feature", "status"],
+    state.policies.map((item, index) => [item.policyId, index, item.name, item.category, item.scope, item.threshold, item.current, item.limitBreachPct, item.ruleTarget, item.modelFeature, item.status]),
+  );
+  await bulkInsert(
+    client,
+    "risk_counterparty_tiers",
+    ["counterparty", "sort_order", "tier", "sla_minutes", "concentration_pct", "second_check"],
+    state.counterpartyTiers.map((item, index) => [item.counterparty, index, item.tier, item.slaMinutes, item.concentrationPct, item.secondCheck]),
+  );
+  await bulkInsert(
+    client,
+    "risk_models",
+    ["model_version", "sort_order", "model_name", "stage", "precision", "recall", "pr_auc", "false_positive_rate", "wape_pct", "mae", "interval_coverage_pct", "feature_drift_score", "override_rate_pct", "gate_status", "notes"],
+    state.models.map((item, index) => [item.modelVersion, index, item.modelName, item.stage, item.precision, item.recall, item.prAuc, item.falsePositiveRate, item.wapePct, item.mae, item.intervalCoveragePct, item.featureDriftScore, item.overrideRatePct, item.gateStatus, item.notes]),
+  );
+  await bulkInsert(
+    client,
+    "risk_feature_drift",
+    ["feature", "sort_order", "drift_score", "threshold", "status", "detail"],
+    state.featureDrift.map((item, index) => [item.feature, index, item.driftScore, item.threshold, item.status, item.detail]),
+  );
+  await bulkInsert(
+    client,
+    "risk_manual_overrides",
+    ["case_id", "override_date", "sort_order", "model_version", "override_reason_code", "approver_id", "immutable_log_hash"],
+    state.manualOverrides.map((item, index) => [item.caseId, item.date, index, item.modelVersion, item.overrideReasonCode, item.approverId, item.immutableLogHash]),
+  );
+  await bulkInsert(
+    client,
+    "risk_bcbs_snapshots",
+    ["snapshot_id", "time_utc", "account", "sort_order", "ledger_balance", "statement_balance", "buffer", "overdraft", "shortfall_minutes", "reconciled"],
+    state.snapshots.map((item, index) => [item.snapshotId, item.timeUtc, item.account, index, item.ledgerBalance, item.statementBalance, item.buffer, item.overdraft, item.shortfallMinutes, item.reconciled]),
+  );
+  await bulkInsert(
+    client,
+    "risk_shortfall_history",
+    ["shortfall_date", "account", "sort_order", "peak_shortfall", "duration_minutes", "cause", "overdraft_cost"],
+    state.shortfallHistory.map((item, index) => [item.date, item.account, index, item.peakShortfall, item.durationMinutes, item.cause, item.overdraftCost]),
+  );
+  const exportedPacks = new Set(state.exportedPackIds);
+  await bulkInsert(
+    client,
+    "risk_report_packs",
+    ["pack_id", "sort_order", "name", "audience", "period", "status", "format", "exported"],
+    state.reportPacks.map((item, index) => [item.packId, index, item.name, item.audience, item.period, item.status, item.format, exportedPacks.has(item.packId)]),
+  );
+  const verifiedEvents = new Set(state.verifiedEventIds);
+  await bulkInsert(
+    client,
+    "risk_audit_events",
+    ["id", "sort_order", "time_utc", "actor", "actor_type", "action", "resource", "policy_id", "approver_id", "immutable_log_hash", "citation_ids", "funds_movement", "llm_initiated", "rbac_ok", "sod_ok", "tokenized", "verified"],
+    state.auditEvents.map((item, index) => [item.id, index, item.timeUtc, item.actor, item.actorType, item.action, item.resource, item.policyId, item.approverId, item.immutableLogHash, JSON.stringify(item.citationIds), item.fundsMovement, item.llmInitiated, item.rbacOk, item.sodOk, item.tokenized, verifiedEvents.has(item.id)]),
+  );
+  await bulkInsert(
+    client,
+    "risk_sod_checks",
+    ["id", "sort_order", "actor", "conflicting_roles", "detail", "status"],
+    state.sodChecks.map((item, index) => [item.id, index, item.actor, item.conflictingRoles, item.detail, item.status]),
+  );
+  await bulkInsert(
+    client,
+    "risk_compliance_controls",
+    ["id", "sort_order", "framework", "requirement", "owner", "status", "last_check_utc"],
+    state.complianceControls.map((item, index) => [item.id, index, item.framework, item.requirement, item.owner, item.status, item.lastCheckUtc]),
+  );
+  const validatedScenarios = new Set(state.validatedScenarioIds);
+  await bulkInsert(
+    client,
+    "risk_scenarios",
+    ["id", "sort_order", "name", "cluster", "severity", "probability_pct", "projected_shortfall", "buffer_after", "overdraft_cost", "buffer_reduction_tested_pct", "buffer_reduction_pass", "narrative", "validated"],
+    state.scenarios.map((item, index) => [item.id, index, item.name, item.cluster, item.severity, item.probabilityPct, item.projectedShortfall, item.bufferAfter, item.overdraftCost, item.bufferReductionTestedPct, item.bufferReductionPass, item.narrative, validatedScenarios.has(item.id)]),
+  );
+  await bulkInsert(
+    client,
+    "risk_escalations",
+    ["id", "sort_order", "title", "routed_from", "category", "policy_id", "limit_breach_pct", "amount", "currency", "requested_by", "detail", "status", "approver_id"],
+    state.escalations.map((item, index) => [item.id, index, item.title, item.routedFrom, item.category, item.policyId, item.limitBreachPct, item.amount, item.currency, item.requestedBy, item.detail, item.status, item.approverId]),
+  );
+  await bulkInsert(
+    client,
+    "risk_root_cause_steps",
+    ["stage", "sort_order", "title", "detail", "tone"],
+    state.rootCauseSteps.map((item, index) => [item.stage, index, item.title, item.detail, item.tone]),
+  );
+}
+
+async function readRiskState(client: PoolClient): Promise<RiskStateData> {
+  const dataResult = await client.query(`
+    SELECT
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, policy_id) FROM risk_policies t), '[]'::json) AS policies,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, counterparty) FROM risk_counterparty_tiers t), '[]'::json) AS tiers,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, model_version) FROM risk_models t), '[]'::json) AS models,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, feature) FROM risk_feature_drift t), '[]'::json) AS drift,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, case_id) FROM risk_manual_overrides t), '[]'::json) AS overrides,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, snapshot_id, account) FROM risk_bcbs_snapshots t), '[]'::json) AS snapshots,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, shortfall_date) FROM risk_shortfall_history t), '[]'::json) AS shortfalls,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, pack_id) FROM risk_report_packs t), '[]'::json) AS packs,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM risk_audit_events t), '[]'::json) AS audit,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM risk_sod_checks t), '[]'::json) AS sod,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM risk_compliance_controls t), '[]'::json) AS controls,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM risk_scenarios t), '[]'::json) AS scenarios,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, id) FROM risk_escalations t), '[]'::json) AS escalations,
+      COALESCE((SELECT json_agg(t ORDER BY sort_order, stage) FROM risk_root_cause_steps t), '[]'::json) AS chain
+  `);
+  const data = dataResult.rows[0] as Record<string, Array<Record<string, unknown>>>;
+  const policyRows = data.policies ?? [];
+  const tierRows = data.tiers ?? [];
+  const modelRows = data.models ?? [];
+  const driftRows = data.drift ?? [];
+  const overrideRows = data.overrides ?? [];
+  const snapshotRows = data.snapshots ?? [];
+  const shortfallRows = data.shortfalls ?? [];
+  const packRows = data.packs ?? [];
+  const auditRows = data.audit ?? [];
+  const sodRows = data.sod ?? [];
+  const controlRows = data.controls ?? [];
+  const scenarioRows = data.scenarios ?? [];
+  const escalationRows = data.escalations ?? [];
+  const chainRows = data.chain ?? [];
+
+  return {
+    policies: policyRows.map((row) => ({
+      policyId: String(row.policy_id),
+      name: String(row.name),
+      category: String(row.category),
+      scope: String(row.scope),
+      threshold: String(row.threshold),
+      current: String(row.current_value),
+      limitBreachPct: Number(row.limit_breach_pct),
+      ruleTarget: String(row.rule_target),
+      modelFeature: String(row.model_feature),
+      status: String(row.status),
+    })),
+    counterpartyTiers: tierRows.map((row) => ({
+      counterparty: String(row.counterparty),
+      tier: String(row.tier),
+      slaMinutes: Number(row.sla_minutes),
+      concentrationPct: Number(row.concentration_pct),
+      secondCheck: Boolean(row.second_check),
+    })),
+    models: modelRows.map((row) => ({
+      modelVersion: String(row.model_version),
+      modelName: String(row.model_name),
+      stage: String(row.stage),
+      precision: Number(row.precision),
+      recall: Number(row.recall),
+      prAuc: Number(row.pr_auc),
+      falsePositiveRate: Number(row.false_positive_rate),
+      wapePct: Number(row.wape_pct),
+      mae: Number(row.mae),
+      intervalCoveragePct: Number(row.interval_coverage_pct),
+      featureDriftScore: Number(row.feature_drift_score),
+      overrideRatePct: Number(row.override_rate_pct),
+      gateStatus: String(row.gate_status),
+      notes: String(row.notes),
+    })),
+    featureDrift: driftRows.map((row) => ({
+      feature: String(row.feature),
+      driftScore: Number(row.drift_score),
+      threshold: Number(row.threshold),
+      status: String(row.status),
+      detail: String(row.detail),
+    })),
+    manualOverrides: overrideRows.map((row) => ({
+      caseId: String(row.case_id),
+      modelVersion: String(row.model_version),
+      overrideReasonCode: String(row.override_reason_code),
+      approverId: String(row.approver_id),
+      immutableLogHash: String(row.immutable_log_hash),
+      date: String(row.override_date),
+    })),
+    snapshots: snapshotRows.map((row) => ({
+      snapshotId: String(row.snapshot_id),
+      timeUtc: String(row.time_utc),
+      account: String(row.account),
+      ledgerBalance: String(row.ledger_balance),
+      statementBalance: String(row.statement_balance),
+      buffer: String(row.buffer),
+      overdraft: String(row.overdraft),
+      shortfallMinutes: Number(row.shortfall_minutes),
+      reconciled: Boolean(row.reconciled),
+    })),
+    shortfallHistory: shortfallRows.map((row) => ({
+      date: String(row.shortfall_date),
+      account: String(row.account),
+      peakShortfall: String(row.peak_shortfall),
+      durationMinutes: Number(row.duration_minutes),
+      cause: String(row.cause),
+      overdraftCost: String(row.overdraft_cost),
+    })),
+    reportPacks: packRows.map((row) => ({
+      packId: String(row.pack_id),
+      name: String(row.name),
+      audience: String(row.audience),
+      period: String(row.period),
+      status: String(row.status),
+      format: String(row.format),
+    })),
+    exportedPackIds: packRows.filter((row) => Boolean(row.exported)).map((row) => String(row.pack_id)),
+    auditEvents: auditRows.map((row) => ({
+      id: String(row.id),
+      timeUtc: String(row.time_utc),
+      actor: String(row.actor),
+      actorType: String(row.actor_type),
+      action: String(row.action),
+      resource: String(row.resource),
+      policyId: String(row.policy_id),
+      approverId: String(row.approver_id),
+      immutableLogHash: String(row.immutable_log_hash),
+      citationIds: Array.isArray(row.citation_ids) ? (row.citation_ids as string[]) : [],
+      fundsMovement: Boolean(row.funds_movement),
+      llmInitiated: Boolean(row.llm_initiated),
+      rbacOk: Boolean(row.rbac_ok),
+      sodOk: Boolean(row.sod_ok),
+      tokenized: Boolean(row.tokenized),
+    })),
+    verifiedEventIds: auditRows.filter((row) => Boolean(row.verified)).map((row) => String(row.id)),
+    sodChecks: sodRows.map((row) => ({
+      id: String(row.id),
+      actor: String(row.actor),
+      conflictingRoles: String(row.conflicting_roles),
+      detail: String(row.detail),
+      status: String(row.status),
+    })),
+    complianceControls: controlRows.map((row) => ({
+      id: String(row.id),
+      framework: String(row.framework),
+      requirement: String(row.requirement),
+      owner: String(row.owner),
+      status: String(row.status),
+      lastCheckUtc: String(row.last_check_utc),
+    })),
+    scenarios: scenarioRows.map((row) => ({
+      id: String(row.id),
+      name: String(row.name),
+      cluster: String(row.cluster),
+      severity: String(row.severity),
+      probabilityPct: Number(row.probability_pct),
+      projectedShortfall: String(row.projected_shortfall),
+      bufferAfter: String(row.buffer_after),
+      overdraftCost: String(row.overdraft_cost),
+      bufferReductionTestedPct: Number(row.buffer_reduction_tested_pct),
+      bufferReductionPass: Boolean(row.buffer_reduction_pass),
+      narrative: String(row.narrative),
+    })),
+    validatedScenarioIds: scenarioRows.filter((row) => Boolean(row.validated)).map((row) => String(row.id)),
+    escalations: escalationRows.map((row) => ({
+      id: String(row.id),
+      title: String(row.title),
+      routedFrom: String(row.routed_from),
+      category: String(row.category),
+      policyId: String(row.policy_id),
+      limitBreachPct: Number(row.limit_breach_pct),
+      amount: Number(row.amount),
+      currency: String(row.currency),
+      requestedBy: String(row.requested_by),
+      detail: String(row.detail),
+      status: String(row.status),
+      approverId: row.approver_id == null ? null : String(row.approver_id),
+    })),
+    rootCauseSteps: chainRows.map((row) => ({
+      stage: String(row.stage),
+      title: String(row.title),
+      detail: String(row.detail),
+      tone: String(row.tone),
+    })),
+  };
+}
+
 async function writeDomainState(
   client: PoolClient,
   workspace: DomainWorkspace,
@@ -1125,6 +1779,8 @@ async function writeDomainState(
 ): Promise<void> {
   if (workspace === "settlements") {
     await writeSettlementsState(client, state as SettlementsStateData);
+  } else if (workspace === "risk") {
+    await writeRiskState(client, state as RiskStateData);
   } else {
     await writeReconciliationState(client, state as ReconciliationStateData);
   }
@@ -1137,6 +1793,9 @@ async function readDomainState(
 ): Promise<unknown> {
   if (workspace === "settlements") {
     return readSettlementsState(client);
+  }
+  if (workspace === "risk") {
+    return readRiskState(client);
   }
   return readReconciliationState(client, seed as ReconciliationStateData);
 }
@@ -1160,8 +1819,33 @@ async function ensureMigrated(
   );
   const modeRow = modeResult.rows[0];
   if (modeRow) {
+    const mode: "domain" | "legacy" = modeRow.mode === "legacy" ? "legacy" : "domain";
+    if (mode === "domain" && workspace === "settlements") {
+      const seeded = seed as SettlementsStateData;
+      const countResult = await client.query(
+        `SELECT (SELECT count(*)::int FROM settlement_payments) AS payments,
+                (SELECT count(*)::int FROM settlement_corridor_sweeps) AS sweeps`,
+      );
+      const counts = countResult.rows[0] ?? {};
+      if (Number(counts.payments ?? 0) === 0) {
+        await bulkInsert(
+          client,
+          "settlement_payments",
+          ["id", "sort_order", "rail", "beneficiary", "corridor", "amount", "currency", "value_date", "status"],
+          seeded.payments.map((item, index) => [item.id, index, item.rail, item.beneficiary, item.corridor, item.amount, item.currency, item.valueDate, item.status]),
+        );
+      }
+      if (Number(counts.sweeps ?? 0) === 0) {
+        await bulkInsert(
+          client,
+          "settlement_corridor_sweeps",
+          ["id", "sort_order", "corridor", "source_account", "target_account", "amount", "currency", "status"],
+          seeded.sweeps.map((item, index) => [item.id, index, item.corridor, item.sourceAccount, item.targetAccount, item.amount, item.currency, item.status]),
+        );
+      }
+    }
     return {
-      mode: modeRow.mode === "legacy" ? "legacy" : "domain",
+      mode,
       updatedAt: modeRow.updated_at ? new Date(modeRow.updated_at) : new Date(),
     };
   }

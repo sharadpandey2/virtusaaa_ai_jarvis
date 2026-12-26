@@ -90,7 +90,7 @@ export interface CorridorSweep {
   targetAccount: string;
   amount: number;
   currency: "USD" | "EUR" | "GBP";
-  status: "ready" | "scheduled";
+  status: "ready" | "scheduled" | "executed";
 }
 
 export const CORRIDOR_SWEEPS: CorridorSweep[] = [

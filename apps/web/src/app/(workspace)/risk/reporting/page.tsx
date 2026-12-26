@@ -4,7 +4,6 @@ import { FileSpreadsheet, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
-import { SHORTFALL_HISTORY } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { buildRiskSeed, type BcbsSnapshot } from "@/lib/workspace-model";
@@ -55,7 +54,7 @@ export default function Bcbs248ReportingPage() {
   };
 
   const unreconciled = snapshots.filter((s) => !s.reconciled).length;
-  const totalCost = SHORTFALL_HISTORY.length;
+  const totalCost = state.shortfallHistory.length;
 
   return (
     <AppShell
@@ -177,7 +176,7 @@ export default function Bcbs248ReportingPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-sky-100/70">
-                {SHORTFALL_HISTORY.map((row) => (
+                {state.shortfallHistory.map((row) => (
                   <tr key={`${row.date}-${row.account}`} className="hover:bg-sky-50/60">
                     <td className="px-4 py-3 font-mono tabular-nums text-slate-700">
                       {row.date}
