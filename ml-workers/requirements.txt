@@ -5,3 +5,4 @@ numpy>=2.1.0
 scikit-learn>=1.5.2
 psycopg[binary]>=3.2.0
 grpcio>=1.68.0
+temporalio==1.37.0; python_version >= "3.11"
