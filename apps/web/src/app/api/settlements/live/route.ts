@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listLiveTransactions } from "@Cash-Liquidity/db";
+import { listLiveTransactions } from "@Cash-Liquidity/db/live-transactions";
 import { publishRawIngestion } from "@/lib/kafka-producer";
 import { resolveWorkspaceActor } from "@/lib/workspace-actor";
 
