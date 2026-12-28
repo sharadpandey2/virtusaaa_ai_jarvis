@@ -4,7 +4,23 @@ import { Redis } from "ioredis";
  * Self-hosted Redis client (ioredis)
  * @see https://github.com/redis/ioredis
  */
-export const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379");
+export const redis = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
+  // Reject commands at once while disconnected instead of queueing them.
+  enableOfflineQueue: false,
+  maxRetriesPerRequest: 1,
+});
+
+let redisErrorLogged = false;
+redis.on("error", (error: Error) => {
+  if (!redisErrorLogged) {
+    redisErrorLogged = true;
+    const detail =
+      error.message || (error as { code?: string }).code || "connection refused";
+    console.warn(
+      `[cache] Redis is not reachable (${detail}). Cache and rate limiting are skipped until Redis connects.`,
+    );
+  }
+});
 
 /**
  * ioredis stores and returns raw strings, so values are serialized as JSON on
@@ -131,13 +147,22 @@ export async function cacheGetOrSet<T>(
   fn: () => Promise<T>,
   ttlSeconds?: number
 ): Promise<T> {
-  const cached = await cacheGet<T>(key);
+  let cached: T | null = null;
+  try {
+    cached = await cacheGet<T>(key);
+  } catch {
+    // Redis is unavailable (for example in local development): skip the cache.
+  }
   if (cached !== null) {
     return cached;
   }
 
   const value = await fn();
-  await cacheSet(key, value, ttlSeconds ? { ex: ttlSeconds } : undefined);
+  try {
+    await cacheSet(key, value, ttlSeconds ? { ex: ttlSeconds } : undefined);
+  } catch {
+    // Redis is unavailable: return the value without caching it.
+  }
   return value;
 }
 

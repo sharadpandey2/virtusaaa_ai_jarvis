@@ -25,15 +25,25 @@ export async function checkRateLimit(identifier: string) {
   }
   const key = `Cash-Liquidity:ratelimit:${identifier}`;
   const limit = 60;
-  const count = await redis.incr(key);
-  if (count === 1) {
-    await redis.expire(key, 60);
+  try {
+    const count = await redis.incr(key);
+    if (count === 1) {
+      await redis.expire(key, 60);
+    }
+    const ttl = await redis.ttl(key);
+    return {
+      success: count <= limit,
+      limit,
+      remaining: Math.max(0, limit - count),
+      reset: Date.now() + Math.max(ttl, 0) * 1000,
+    };
+  } catch {
+    // Redis is unavailable (for example in local development): allow the request.
+    return {
+      success: true,
+      limit,
+      remaining: limit,
+      reset: Date.now() + 60_000,
+    };
   }
-  const ttl = await redis.ttl(key);
-  return {
-    success: count <= limit,
-    limit,
-    remaining: Math.max(0, limit - count),
-    reset: Date.now() + Math.max(ttl, 0) * 1000,
-  };
 }
