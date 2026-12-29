@@ -1,15 +1,26 @@
 import { Logger, type OnModuleDestroy } from '@nestjs/common';
-import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer, type OnGatewayConnection, type OnGatewayInit } from '@nestjs/websockets';
+import {
+  ConnectedSocket,
+  MessageBody,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+  type OnGatewayConnection,
+  type OnGatewayInit,
+} from '@nestjs/websockets';
+import { UseGuards } from '@nestjs/common';
 import type { Server, Socket } from 'socket.io';
-import type { Subscription } from 'rxjs';
 import { AppService, type StreamChannel } from './app.service.js';
+import { WsAuthGuard } from './auth.guard.js';
+import type { AuthContext } from './auth.guard.js';
 
 const CHANNELS: StreamChannel[] = ['alerts', 'balances'];
 
 @WebSocketGateway({ cors: { origin: true, credentials: true } })
+@UseGuards(WsAuthGuard)
 export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
   private readonly logger = new Logger(StreamGateway.name);
-  private readonly subs: Subscription[] = [];
+  private readonly subs: Array<{ unsubscribe: () => void }> = [];
 
   @WebSocketServer()
   server!: Server;
@@ -18,20 +29,30 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
 
   afterInit() {
     for (const channel of CHANNELS) {
-      this.subs.push(
-        this.appService.events(channel).subscribe((event) => {
-          this.server.to(channel).emit(channel, event);
-        }),
-      );
+      const sub = this.appService.attachAuthToPublisher((ctx, payload) => {
+        const authLabel = String((ctx as any).role ?? 'anonymous');
+        this.appService.publish(channel, { payload, _auth: { role: authLabel } });
+      });
+      this.subs.push(sub as any);
     }
   }
 
-  handleConnection(client: Socket) {
-    this.logger.debug(`Client connected: ${client.id}`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  handleConnection(client: any) {
+    // Auth is enforced by WsAuthGuard before this hook runs.
+    const authCtx = client.authContext as AuthContext | undefined;
+    if (!authCtx) {
+      this.logger.warn(`Client ${client.id} connected without auth`);
+      return;
+    }
+    this.logger.debug(`Client ${client.id} connected as ${authCtx.userId}`);
+
+    // Attach auth context to the client for downstream use.
+    client.authContext = authCtx;
   }
 
   @SubscribeMessage('subscribe')
-  subscribe(@ConnectedSocket() client: Socket, @MessageBody() channel: StreamChannel) {
+  subscribe(@ConnectedSocket() client: any, @MessageBody() channel: StreamChannel) {
     if (!CHANNELS.includes(channel)) {
       return { ok: false, error: 'unknown channel' };
     }
@@ -40,7 +61,7 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
   }
 
   @SubscribeMessage('unsubscribe')
-  unsubscribe(@ConnectedSocket() client: Socket, @MessageBody() channel: StreamChannel) {
+  unsubscribe(@ConnectedSocket() client: any, @MessageBody() channel: StreamChannel) {
     if (CHANNELS.includes(channel)) {
       void client.leave(channel);
     }
