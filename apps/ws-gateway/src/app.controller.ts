@@ -24,7 +24,7 @@ export class AppController {
   }
 
   @Post('stream/publish')
-  publish(@Body() body: { channel: 'alerts' | 'balances'; payload: unknown }) {
+  publish(@Body() body: { channel: 'alerts' | 'balances' | 'transactions'; payload: unknown }) {
     return this.appService.publish(body.channel, body.payload);
   }
 
@@ -36,5 +36,10 @@ export class AppController {
   @EventPattern(KAFKA_TOPICS.REALTIME_NOTIFICATIONS)
   onNotification(@Payload() message: unknown) {
     return this.appService.publish('balances', message);
+  }
+
+  @EventPattern(KAFKA_TOPICS.TRANSACTIONS_NORMALIZED)
+  onTransaction(@Payload() message: unknown) {
+    return this.appService.publish('transactions', message);
   }
 }

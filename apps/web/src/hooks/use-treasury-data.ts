@@ -2,14 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { env } from "@Cash-Liquidity/env/web";
-import {
-  SAMPLE_CUTOFFS,
-  SAMPLE_EXCEPTIONS,
-  SAMPLE_FEEDS,
-  SAMPLE_INTRADAY_SERIES,
-  SAMPLE_POSITIONS,
-  computeOverviewTotals,
-} from "@/lib/treasury-data";
+import { computeOverviewTotals } from "@/lib/treasury-data";
 import type {
   CurrencyPosition,
   CutoffWindow,
@@ -40,13 +33,13 @@ function hasLiveData(payload: LiveOverview): boolean {
 export function useTreasuryData() {
   const [gatewayOnline, setGatewayOnline] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
-  const [usingSampleData, setUsingSampleData] = useState<boolean>(true);
-  const [positions, setPositions] = useState<CurrencyPosition[]>(SAMPLE_POSITIONS);
-  const [exceptions, setExceptions] = useState<TreasuryException[]>(SAMPLE_EXCEPTIONS);
+  const [usingSampleData, setUsingSampleData] = useState<boolean>(false);
+  const [positions, setPositions] = useState<CurrencyPosition[]>([]);
+  const [exceptions, setExceptions] = useState<TreasuryException[]>([]);
   const [intradaySeries, setIntradaySeries] =
-    useState<IntradayPoint[]>(SAMPLE_INTRADAY_SERIES);
-  const [cutoffs, setCutoffs] = useState<CutoffWindow[]>(SAMPLE_CUTOFFS);
-  const [feeds, setFeeds] = useState<DataFeedHealth[]>(SAMPLE_FEEDS);
+    useState<IntradayPoint[]>([]);
+  const [cutoffs, setCutoffs] = useState<CutoffWindow[]>([]);
+  const [feeds, setFeeds] = useState<DataFeedHealth[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -58,23 +51,23 @@ export function useTreasuryData() {
         });
         if (!active) return;
         if (!res.ok) {
-          setUsingSampleData(true);
+          setUsingSampleData(false);
           return;
         }
         const payload = (await res.json()) as LiveOverview;
         if (!active) return;
         if (!hasLiveData(payload)) {
-          setUsingSampleData(true);
+          setUsingSampleData(false);
           return;
         }
-        setPositions(payload.positions ?? SAMPLE_POSITIONS);
-        setExceptions(payload.exceptions ?? SAMPLE_EXCEPTIONS);
-        setIntradaySeries(payload.intradaySeries ?? SAMPLE_INTRADAY_SERIES);
-        setCutoffs(payload.cutoffs ?? SAMPLE_CUTOFFS);
-        setFeeds(payload.feeds ?? SAMPLE_FEEDS);
+        setPositions(payload.positions ?? []);
+        setExceptions(payload.exceptions ?? []);
+        setIntradaySeries(payload.intradaySeries ?? []);
+        setCutoffs(payload.cutoffs ?? []);
+        setFeeds(payload.feeds ?? []);
         setUsingSampleData(false);
       } catch {
-        if (active) setUsingSampleData(true);
+        if (active) setUsingSampleData(false);
       }
     };
 

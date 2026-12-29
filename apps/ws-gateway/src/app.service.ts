@@ -2,7 +2,7 @@ import { Injectable, type MessageEvent } from '@nestjs/common';
 import { Subject, type Observable } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 
-export type StreamChannel = 'alerts' | 'balances';
+export type StreamChannel = 'alerts' | 'balances' | 'transactions';
 
 export interface StreamEvent {
   channel: StreamChannel;

@@ -5,9 +5,11 @@ import { z } from "zod";
 export const env = createEnv({
 	client: {
 		NEXT_PUBLIC_SERVER_URL: z.url().default("http://localhost:3000"),
+		NEXT_PUBLIC_WS_URL: z.url().default("http://localhost:3009"),
 	},
 	runtimeEnv: {
 		NEXT_PUBLIC_SERVER_URL: process.env.NEXT_PUBLIC_SERVER_URL,
+		NEXT_PUBLIC_WS_URL: process.env.NEXT_PUBLIC_WS_URL,
 	},
 	emptyStringAsUndefined: true,
 });

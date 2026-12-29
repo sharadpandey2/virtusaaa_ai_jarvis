@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { io } from "socket.io-client";
+import { env } from "@Cash-Liquidity/env/web";
 import { Radio, RefreshCw, Send, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
@@ -69,10 +71,16 @@ export function LiveKafkaFeed() {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 5000);
-    return () => window.clearInterval(timer);
+    const socket = io(env.NEXT_PUBLIC_WS_URL, {
+      transports: ["websocket", "polling"],
+    });
+    socket.emit("subscribe", "transactions");
+    socket.on("transactions", () => void load());
+    socket.on("connect_error", () => {});
+    return () => {
+      socket.emit("unsubscribe", "transactions");
+      socket.disconnect();
+    };
   }, [load]);
 
   const sendSample = useCallback(

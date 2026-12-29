@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { io } from "socket.io-client";
+import { env } from "@Cash-Liquidity/env/web";
 
 interface AlertCaseItem {
   id: number;
@@ -30,8 +32,16 @@ export function LiveAlertCases() {
 
   useEffect(() => {
     void loadCases();
-    const timer = setInterval(() => void loadCases(), 15000);
-    return () => clearInterval(timer);
+    const socket = io(env.NEXT_PUBLIC_WS_URL, {
+      transports: ["websocket", "polling"],
+    });
+    socket.emit("subscribe", "alerts");
+    socket.on("alerts", () => void loadCases());
+    socket.on("connect_error", () => {});
+    return () => {
+      socket.emit("unsubscribe", "alerts");
+      socket.disconnect();
+    };
   }, [loadCases]);
 
   return (

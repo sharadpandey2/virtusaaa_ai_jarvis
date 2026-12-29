@@ -4,7 +4,7 @@ import type { Server, Socket } from 'socket.io';
 import type { Subscription } from 'rxjs';
 import { AppService, type StreamChannel } from './app.service.js';
 
-const CHANNELS: StreamChannel[] = ['alerts', 'balances'];
+const CHANNELS: StreamChannel[] = ['alerts', 'balances', 'transactions'];
 
 @WebSocketGateway({ cors: { origin: true, credentials: true } })
 export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
