@@ -12,6 +12,7 @@ export interface ChainedAuditRecord extends AuditLogEvent {
 @Injectable()
 export class AppService implements OnModuleDestroy {
   private lastHash = 'GENESIS';
+  private hashInitialized = false;
   private pool: Pool | null = null;
 
   private getPool(): Pool | null {
@@ -33,7 +34,26 @@ export class AppService implements OnModuleDestroy {
     return 'audit-compliance-service ready';
   }
 
+  private async ensureLastHashLoaded(): Promise<void> {
+    if (this.hashInitialized) return;
+    this.hashInitialized = true;
+    const pool = this.getPool();
+    if (!pool) return;
+    try {
+      const result = await pool.query(
+        'SELECT payload_hash FROM audit_events ORDER BY id DESC LIMIT 1',
+      );
+      const latestHash = result.rows[0]?.payload_hash;
+      if (typeof latestHash === 'string' && latestHash.length > 0) {
+        this.lastHash = latestHash;
+      }
+    } catch {
+      // Keep GENESIS if DB is unavailable or table is empty.
+    }
+  }
+
   async recordAuditEvent(event: AuditLogEvent): Promise<ChainedAuditRecord> {
+    await this.ensureLastHashLoaded();
     const previousHash = event.previousHash ?? this.lastHash;
     const chainHash = computeAuditChainHash(event, previousHash);
     this.lastHash = chainHash;

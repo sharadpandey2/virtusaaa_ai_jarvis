@@ -1358,7 +1358,7 @@ async function runReconciliationAction(
 
     case "retraining.approve": {
       const { id } = parse(retrainingApprovePayload, payload);
-      return mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
+      const snapshot = await mutateDomainWorkspace("reconciliation", buildReconciliationSeed(), (state) => {
         const candidate = state.retrainingCandidates.find((entry) => entry.id === id);
         if (!candidate) {
           throw new WorkspaceActionError(404, `Retraining job ${id} was not found.`);
@@ -1372,6 +1372,21 @@ async function runReconciliationAction(
         candidate.status = "approved";
         return state;
       });
+      void import("node:child_process").then(async ({ spawn }) => {
+        const { existsSync } = await import("node:fs");
+        const path = await import("node:path");
+        const mlDir = path.resolve(process.cwd(), "../../ml-workers");
+        const winPy = path.join(mlDir, ".venv", "Scripts", "python.exe");
+        const nixPy = path.join(mlDir, ".venv", "bin", "python");
+        const pyBin = existsSync(winPy) ? winPy : existsSync(nixPy) ? nixPy : "python";
+        const child = spawn(pyBin, ["train_anomaly.py"], {
+          cwd: mlDir,
+          detached: true,
+          stdio: "ignore",
+        });
+        child.unref();
+      }).catch(() => {});
+      return snapshot;
     }
 
     case "copilot.saveDraft": {
