@@ -1375,7 +1375,12 @@ async function runReconciliationAction(
       void import("node:child_process").then(async ({ spawn }) => {
         const { existsSync } = await import("node:fs");
         const path = await import("node:path");
-        const mlDir = path.resolve(process.cwd(), "../../ml-workers");
+        const mlDir =
+          [
+            path.resolve(process.cwd(), "../../ml-workers"),
+            path.resolve(process.cwd(), "ml-workers"),
+          ].find((dir) => existsSync(path.join(dir, "train_anomaly.py"))) ??
+          path.resolve(process.cwd(), "../../ml-workers");
         const winPy = path.join(mlDir, ".venv", "Scripts", "python.exe");
         const nixPy = path.join(mlDir, ".venv", "bin", "python");
         const pyBin = existsSync(winPy) ? winPy : existsSync(nixPy) ? nixPy : "python";
