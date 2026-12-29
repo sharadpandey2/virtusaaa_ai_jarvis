@@ -131,34 +131,15 @@ export default function LoginDirectoryPage() {
               </Link>
             );
           })}
+        </div>
+
+        <div className="flex justify-center">
           <Link
             href={"/login/admin" as Route}
-            className="group rounded-2xl border border-white/80 bg-white/75 p-5 text-left shadow-lg shadow-sky-100/50 backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:border-pink-200 hover:bg-white hover:shadow-xl hover:shadow-pink-100/60"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-pink-600"
           >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-pink-100 bg-white text-pink-600 shadow-sm">
-                  <Settings className="h-4 w-4" />
-                </span>
-                <span className="inline-flex items-center rounded-md border border-pink-200 bg-pink-50 px-2 py-0.5 text-xs font-semibold text-pink-700">
-                  Admin
-                </span>
-              </div>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-600 transition group-hover:text-pink-600">
-                Login
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </div>
-            <p className="mt-3 text-base font-semibold text-slate-900">
-              Administrator Control Panel
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide text-sky-600">
-              Platform Administration
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Control all four workspaces and manage which accounts can open each
-              workspace.
-            </p>
+            <Settings className="h-3.5 w-3.5" />
+            Administrator access
           </Link>
         </div>
 
