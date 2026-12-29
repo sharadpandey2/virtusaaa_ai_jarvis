@@ -13,9 +13,6 @@ import {
 } from "@/features/reconciliation/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildReconciliationSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildReconciliationSeed();
 
 const OUTCOME_STYLE: Record<FeedbackOutcome, string> = {
   accepted: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -31,7 +28,7 @@ const RETRAIN_STYLE: Record<RetrainingCandidate["status"], string> = {
 
 export default function ReconciliationFeedbackPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("reconciliation");
   const decisions = state.decisions;
   const candidates = state.retrainingCandidates;
   const captured = state.feedbackCaptured;

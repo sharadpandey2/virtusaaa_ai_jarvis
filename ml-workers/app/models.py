@@ -1,7 +1,9 @@
 import hashlib
+import json
 import math
 import os
 import re
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -385,6 +387,100 @@ def forecast_liquidity(req: LiquidityForecastRequest) -> LiquidityForecastRespon
     )
 
 
+HUGGINGFACE_BASE_URL = "https://router.huggingface.co/v1"
+HUGGINGFACE_DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+HUGGINGFACE_DEFAULT_LLM_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
+EMBEDDING_DIMENSIONS = 384
+
+
+def _first_env(*names: str) -> str:
+    for name in names:
+        value = os.getenv(name)
+        if value and value.strip():
+            return value.strip()
+    return ""
+
+
+def _hf_token() -> str:
+    return _first_env("HF_TOKEN", "HUGGINGFACE_API_KEY", "HUGGINGFACE_HUB_TOKEN")
+
+
+def _hf_base_url() -> str:
+    return (_first_env("HUGGINGFACE_BASE_URL", "HF_BASE_URL") or HUGGINGFACE_BASE_URL).rstrip("/")
+
+
+def _use_hf_llm() -> bool:
+    """Hugging Face chat is used when `HF_TOKEN` is set and no OpenAI/LLM key is set.
+
+    `ML_BRIEFING_LLM=off` keeps the template briefing; `ML_BRIEFING_LLM=huggingface`
+    forces Hugging Face chat even when another LLM key is present.
+    """
+    mode = _first_env("ML_BRIEFING_LLM").lower()
+    if mode in {"off", "0", "false", "template", "disabled"}:
+        return False
+    if not _hf_token():
+        return False
+    if mode in {"on", "1", "true", "huggingface", "hf"}:
+        return True
+    return not _first_env("LLM_API_KEY", "OPENAI_API_KEY")
+
+
+def _hf_post(path: str, payload: dict[str, Any], timeout: float = 20.0) -> Any | None:
+    token = _hf_token()
+    if not token:
+        return None
+    request = urllib.request.Request(
+        f"{_hf_base_url()}{path}",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def _hf_embedding(text: str) -> list[float] | None:
+    model = (
+        _first_env("HUGGINGFACE_EMBEDDING_MODEL", "HF_EMBEDDING_MODEL")
+        or HUGGINGFACE_DEFAULT_EMBEDDING_MODEL
+    )
+    payload = _hf_post("/embeddings", {"model": model, "input": text})
+    data = payload.get("data") if isinstance(payload, dict) else None
+    vector = data[0].get("embedding") if data and isinstance(data[0], dict) else None
+    if not isinstance(vector, list) or len(vector) != EMBEDDING_DIMENSIONS:
+        return None
+    return [float(v) for v in vector]
+
+
+def _hf_chat_completion(system_prompt: str, user_prompt: str) -> str | None:
+    if not _use_hf_llm():
+        return None
+    model = _first_env("HUGGINGFACE_LLM_MODEL", "HF_LLM_MODEL") or HUGGINGFACE_DEFAULT_LLM_MODEL
+    payload = _hf_post(
+        "/chat/completions",
+        {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            "temperature": 0.1,
+            "max_tokens": 400,
+        },
+        timeout=30.0,
+    )
+    choices = payload.get("choices") if isinstance(payload, dict) else None
+    first = choices[0] if choices and isinstance(choices[0], dict) else None
+    message = first.get("message") if first else None
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str) and content.strip():
+        return content.strip()
+    return None
+
+
 def _deterministic_text_embedding(text: str, dims: int = 384) -> list[float]:
     vec = [0.0] * dims
     for token in re.findall(r"[a-z0-9]+", text.lower()):
@@ -403,7 +499,8 @@ def _retrieve_sops_from_pgvector(query: str, top_k: int) -> list[SopCitation] | 
     try:
         import psycopg
 
-        query_vec = "[" + ",".join(str(x) for x in _deterministic_text_embedding(query)) + "]"
+        vector = _hf_embedding(query) or _deterministic_text_embedding(query)
+        query_vec = "[" + ",".join(str(x) for x in vector) + "]"
         with psycopg.connect(db_url, connect_timeout=2) as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -498,11 +595,19 @@ def generate_guardrailed_briefing(req: CopilotBriefingRequest) -> CopilotBriefin
     metrics_summary = ", ".join(metric_parts) if metric_parts else "no numeric metrics provided"
 
     sop_lines = "; ".join(f"[{c.sop_id}] {c.title}: {c.excerpt}" for c in citations)
-    briefing = (
+    template_briefing = (
         f"Treasury Briefing for query '{req.query}'. "
         f"Verified metrics: {metrics_summary}. "
         f"Applicable SOP guidance: {sop_lines}"
     )
+    llm_briefing = _hf_chat_completion(
+        "You are a treasury liquidity co-pilot. Answer only with the given verified metrics "
+        "and SOP guidance. Do not invent numbers. Use only number values that appear in the "
+        "verified metrics or the SOP text.",
+        f"Query: {req.query}\nVerified metrics: {metrics_summary}\nApplicable SOPs: {sop_lines}\n"
+        "Write a short treasury briefing.",
+    )
+    briefing = llm_briefing or template_briefing
 
     verification = _verify_grounded_numbers(briefing, req.context_metrics, citations)
     if not verification.passed:

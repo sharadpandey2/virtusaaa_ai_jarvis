@@ -3,13 +3,10 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildRiskSeed();
 
 export default function ReportsAuditPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state } = useWorkspaceState("risk");
   const logs = state.auditEvents;
 
   return (

@@ -14,9 +14,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { emptyLiquidityState } from "@/lib/workspace-model";
-
-const INITIAL_STATE = emptyLiquidityState();
 
 const SUMMARY_STYLE: Record<StressSummary["status"], string> = {
   ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -32,7 +29,7 @@ const SUMMARY_LABEL: Record<StressSummary["status"], string> = {
 
 export default function LiquidityForecastPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, loading, error } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const { state, loading, error } = useWorkspaceState("liquidity");
   const [scenarioId, setScenarioId] = useState("base");
 
   const results = useMemo(

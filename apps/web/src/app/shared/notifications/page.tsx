@@ -6,9 +6,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { WORKFLOW_NOTIFICATIONS } from "@/features/workflows/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildSharedSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildSharedSeed();
 
 const SEVERITY_STYLE: Record<string, string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
@@ -18,7 +15,7 @@ const SEVERITY_STYLE: Record<string, string> = {
 
 export default function NotificationsPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("shared", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("shared");
   const readIds = state.notificationsReadIds;
 
   const unreadCount = WORKFLOW_NOTIFICATIONS.filter(

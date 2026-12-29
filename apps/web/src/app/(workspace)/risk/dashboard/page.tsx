@@ -9,13 +9,10 @@ import { LiveAlertCases } from "@/components/risk/live-alert-cases";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildRiskSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildRiskSeed();
 
 export default function RiskDashboardPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state } = useWorkspaceState("risk");
   const breachedPolicies = state.policies.filter((policy) => policy.status === "breached");
   const pendingEscalations = state.escalations.filter((item) => item.status === "pending");
   const openControls = state.complianceControls.filter((item) => item.status !== "compliant");

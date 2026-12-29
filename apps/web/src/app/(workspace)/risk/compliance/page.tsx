@@ -7,7 +7,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { type ComplianceControl } from "@/features/risk/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed } from "@/lib/workspace-model";
 
 const STATUS_STYLE: Record<ComplianceControl["status"], string> = {
   compliant: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -15,11 +14,9 @@ const STATUS_STYLE: Record<ComplianceControl["status"], string> = {
   breach: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-const INITIAL_STATE = buildRiskSeed();
-
 export default function RiskCompliancePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("risk");
   const controls = state.complianceControls;
 
   const compliantCount = controls.filter((c) => c.status === "compliant").length;

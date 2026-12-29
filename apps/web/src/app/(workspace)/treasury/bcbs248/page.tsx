@@ -12,11 +12,8 @@ import {
 } from "@/features/treasury/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { emptyLiquidityState } from "@/lib/workspace-model";
 
 type BcbsView = "metrics" | "breaches" | "resubmissions";
-
-const INITIAL_STATE = emptyLiquidityState();
 
 const VIEW_LABEL: Record<BcbsView, string> = {
   metrics: "Metrics",
@@ -70,7 +67,7 @@ function downloadCsv(filename: string, header: string[], rows: Array<Array<strin
 
 export default function TreasuryBcbs248Page() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply, loading, error } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const { state, apply, loading, error } = useWorkspaceState("liquidity");
   const breaches = state.bcbsBreaches;
   const resubmissions = state.bcbsResubmissions;
   const metrics = state.bcbsMetrics;

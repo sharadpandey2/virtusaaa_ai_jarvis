@@ -7,7 +7,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { type PolicyRule } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed } from "@/lib/workspace-model";
 
 const STATUS_LABEL: Record<PolicyRule["status"], string> = {
   active: "Active",
@@ -21,11 +20,9 @@ const STATUS_STYLE: Record<PolicyRule["status"], string> = {
   pending_approval: "border-amber-200 bg-amber-50 text-amber-800",
 };
 
-const INITIAL_STATE = buildRiskSeed();
-
 export default function LimitPolicyGovernancePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("risk");
   const rules = state.policies;
   const tiers = state.counterpartyTiers;
 

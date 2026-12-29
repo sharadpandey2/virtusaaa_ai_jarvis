@@ -3,12 +3,17 @@ import { createHash } from "node:crypto";
 export const EMBEDDING_DIMENSIONS = 384;
 export const LOCAL_EMBEDDING_MODEL = "local-hash-v1";
 
+export const HUGGINGFACE_BASE_URL = "https://router.huggingface.co/v1";
+export const HUGGINGFACE_DEFAULT_EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2";
+export const HUGGINGFACE_DEFAULT_LLM_MODEL = "meta-llama/Llama-3.1-8B-Instruct";
+
 export interface EmbeddingSettings {
   apiKey: string;
   baseUrl: string;
   model: string;
   modelId: string;
   provider: boolean;
+  providerName: "local" | "huggingface" | "openai-compatible";
 }
 
 export interface LlmSettings {
@@ -21,18 +26,64 @@ function trimBaseUrl(value: string): string {
   return value.trim().replace(/\/+$/, "");
 }
 
+function firstEnv(...names: string[]): string {
+  for (const name of names) {
+    const value = process.env[name];
+    if (typeof value === "string" && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+  return "";
+}
+
+/**
+ * True when the Hugging Face provider should be used for embeddings.
+ * `EMBEDDING_PROVIDER=huggingface` forces it; `EMBEDDING_PROVIDER=local` disables it.
+ * Without `EMBEDDING_PROVIDER`, Hugging Face is used when `HF_TOKEN` is set and no
+ * OpenAI/LLM key is set.
+ */
+export function useHuggingFaceEmbeddings(): boolean {
+  const provider = firstEnv("EMBEDDING_PROVIDER", "EMBEDDING_PROVIDER_NAME").toLowerCase();
+  if (provider === "huggingface" || provider === "hf") return true;
+  if (provider === "local" || provider === "openai" || provider === "compatible") return false;
+  const hfToken = firstEnv("HF_TOKEN", "HUGGINGFACE_API_KEY", "HUGGINGFACE_HUB_TOKEN");
+  const otherKey = firstEnv("EMBEDDING_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY");
+  return hfToken.length > 0 && otherKey.length === 0;
+}
+
 export function getEmbeddingSettings(): EmbeddingSettings {
-  const apiKey = (
-    process.env.EMBEDDING_API_KEY ??
-    process.env.LLM_API_KEY ??
-    process.env.OPENAI_API_KEY ??
-    ""
-  ).trim();
+  if (useHuggingFaceEmbeddings()) {
+    const apiKey = firstEnv("HF_TOKEN", "HUGGINGFACE_API_KEY", "HUGGINGFACE_HUB_TOKEN");
+    const baseUrl = trimBaseUrl(
+      firstEnv("HUGGINGFACE_BASE_URL", "HF_BASE_URL") || HUGGINGFACE_BASE_URL,
+    );
+    const model = firstEnv("HUGGINGFACE_EMBEDDING_MODEL", "HF_EMBEDDING_MODEL") || HUGGINGFACE_DEFAULT_EMBEDDING_MODEL;
+    if (!apiKey) {
+      return {
+        apiKey: "",
+        baseUrl,
+        model: LOCAL_EMBEDDING_MODEL,
+        modelId: `${LOCAL_EMBEDDING_MODEL}:${EMBEDDING_DIMENSIONS}`,
+        provider: false,
+        providerName: "local",
+      };
+    }
+    return {
+      apiKey,
+      baseUrl: baseUrl || HUGGINGFACE_BASE_URL,
+      model,
+      modelId: `huggingface:${model}:${EMBEDDING_DIMENSIONS}`,
+      provider: true,
+      providerName: "huggingface",
+    };
+  }
+
+  const apiKey = firstEnv("EMBEDDING_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY");
   const defaultBase = "https://api.openai.com/v1";
   const baseUrl = trimBaseUrl(
-    process.env.EMBEDDING_BASE_URL ?? process.env.LLM_BASE_URL ?? defaultBase,
+    firstEnv("EMBEDDING_BASE_URL", "LLM_BASE_URL") || defaultBase,
   );
-  const model = (process.env.EMBEDDING_MODEL ?? "text-embedding-3-small").trim();
+  const model = firstEnv("EMBEDDING_MODEL") || "text-embedding-3-small";
 
   if (!apiKey) {
     return {
@@ -41,6 +92,7 @@ export function getEmbeddingSettings(): EmbeddingSettings {
       model: LOCAL_EMBEDDING_MODEL,
       modelId: `${LOCAL_EMBEDDING_MODEL}:${EMBEDDING_DIMENSIONS}`,
       provider: false,
+      providerName: "local",
     };
   }
 
@@ -57,16 +109,25 @@ export function getEmbeddingSettings(): EmbeddingSettings {
     model,
     modelId: `${host}:${model}:${EMBEDDING_DIMENSIONS}`,
     provider: true,
+    providerName: "openai-compatible",
   };
 }
 
 export function getLlmSettings(): LlmSettings | null {
-  const apiKey = (process.env.LLM_API_KEY ?? process.env.OPENAI_API_KEY ?? "").trim();
+  const explicitKey = firstEnv("LLM_API_KEY", "OPENAI_API_KEY");
+  const hfKey = firstEnv("HF_TOKEN", "HUGGINGFACE_API_KEY");
+  const apiKey = explicitKey || hfKey;
   if (!apiKey) return null;
+  const isHfKey = explicitKey.length === 0 && hfKey.length > 0;
   const baseUrl = trimBaseUrl(
-    process.env.LLM_BASE_URL ?? process.env.EMBEDDING_BASE_URL ?? "https://api.openai.com/v1",
+    firstEnv("LLM_BASE_URL", "EMBEDDING_BASE_URL") ||
+      (isHfKey ? HUGGINGFACE_BASE_URL : "https://api.openai.com/v1"),
   );
-  const model = (process.env.LLM_MODEL ?? "gpt-4o-mini").trim();
+  const model =
+    firstEnv("LLM_MODEL") ||
+    (isHfKey
+      ? firstEnv("HUGGINGFACE_LLM_MODEL", "HF_LLM_MODEL") || HUGGINGFACE_DEFAULT_LLM_MODEL
+      : "gpt-4o-mini");
   return { apiKey, baseUrl: baseUrl || "https://api.openai.com/v1", model };
 }
 
@@ -103,7 +164,8 @@ export async function embedText(text: string): Promise<{ vector: number[]; model
       body: JSON.stringify({
         model: settings.model,
         input: text,
-        dimensions: EMBEDDING_DIMENSIONS,
+        // Only OpenAI-compatible endpoints accept the `dimensions` field.
+        ...(settings.providerName === "openai-compatible" ? { dimensions: EMBEDDING_DIMENSIONS } : {}),
       }),
       signal: AbortSignal.timeout(20_000),
     });

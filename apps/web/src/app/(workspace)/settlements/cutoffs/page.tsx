@@ -5,7 +5,6 @@ import { buildWorkflowQueue } from "@/features/workflows/data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSharedSeed } from "@/lib/workspace-model";
 
 const STAGE_STYLE: Record<string, string> = {
   triage: "border-sky-100 bg-sky-50 text-slate-700",
@@ -14,11 +13,9 @@ const STAGE_STYLE: Record<string, string> = {
   closed: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
-const INITIAL_SHARED = buildSharedSeed();
-
 export default function WorkflowManagementPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state } = useWorkspaceState("shared", INITIAL_SHARED);
+  const { state } = useWorkspaceState("shared");
   const queue = buildWorkflowQueue(state.exceptions);
 
   return (

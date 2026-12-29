@@ -13,7 +13,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const STATUS_STYLE: Record<DispositionItem["status"], string> = {
   pending: "border-amber-200 bg-amber-50 text-amber-800",
@@ -23,11 +22,9 @@ const STATUS_STYLE: Record<DispositionItem["status"], string> = {
 };
 
 const TEAMS: RoutedTeam[] = ["Treasury", "Cash Reconciliation"];
-const INITIAL_STATE = buildSettlementsSeed();
-
 export default function ExceptionDispositionPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply, setState } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply, setState } = useWorkspaceState("settlements");
   const items = state.dispositions;
   const [teamDraft, setTeamDraft] = useState<Record<string, RoutedTeam>>({});
   const teamFor = (item: DispositionItem) => teamDraft[item.id] ?? item.assignedTeam;

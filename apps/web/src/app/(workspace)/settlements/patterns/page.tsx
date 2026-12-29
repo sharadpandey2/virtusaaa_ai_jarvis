@@ -7,7 +7,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { type PatternTag } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const TYPE_STYLE: Record<PatternTag["patternType"], string> = {
   "Settlement Lag": "border-amber-200 bg-amber-50 text-amber-800",
@@ -21,11 +20,9 @@ const STATUS_STYLE: Record<PatternTag["status"], string> = {
   rejected: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-const INITIAL_STATE = buildSettlementsSeed();
-
 export default function PatternFeedbackPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("settlements");
   const tags = state.patternTags;
 
   const proposedCount = tags.filter((t) => t.status === "proposed").length;

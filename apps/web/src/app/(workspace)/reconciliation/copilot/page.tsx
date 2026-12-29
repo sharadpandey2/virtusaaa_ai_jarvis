@@ -6,13 +6,7 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import {
-  buildReconciliationSeed,
-  type ReconciliationState,
-} from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildReconciliationSeed();
-
+import type { ReconciliationState } from "@/lib/workspace-model";
 interface CopilotCitation {
   sop_id: string;
   title: string;
@@ -71,7 +65,7 @@ function buildDrafts(item: BreakItem): LiveDraft[] {
 
 export default function ReconciliationCopilotPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("reconciliation");
   const breaks = state.breakQueue;
 
   const [activeBreakId, setActiveBreakId] = useState(breaks[0]?.id ?? "");

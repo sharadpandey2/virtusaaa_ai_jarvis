@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import Loader from "@/components/loader";
+import { useInitialDataLoading } from "@/hooks/use-workspace-state";
 import {
   getRoleForWorkspace,
   getWorkspaceFromPathname,
@@ -15,7 +17,6 @@ import { Topbar } from "./topbar";
 
 export function AppShell({
   title,
-  usingSampleData = true,
   gatewayOnline = false,
   openExceptionsCount = 0,
   searchQuery = "",
@@ -31,6 +32,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const dataLoading = useInitialDataLoading();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -100,11 +102,21 @@ export function AppShell({
           title={title}
           searchQuery={searchQuery}
           onSearchChange={onSearchChange ?? (() => {})}
-          usingSampleData={usingSampleData}
           gatewayOnline={gatewayOnline}
           openExceptionsCount={openExceptionsCount}
         />
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-6">
+          {dataLoading ? (
+            <div className="flex h-64 items-center justify-center">
+              <div className="flex items-center gap-2 text-sm text-slate-500">
+                <Loader />
+                <span>Loading data from the database…</span>
+              </div>
+            </div>
+          ) : (
+            children
+          )}
+        </main>
       </div>
     </div>
   );
