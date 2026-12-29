@@ -23,24 +23,6 @@ function brokerReachable(broker: string, timeoutMs = 1500): Promise<boolean> {
   });
 }
 
-function brokerReachable(broker: string, timeoutMs = 1500): Promise<boolean> {
-  const first = broker.split(',')[0]!.trim();
-  const separator = first.lastIndexOf(':');
-  const host = separator === -1 ? first : first.slice(0, separator);
-  const port = separator === -1 ? 9092 : Number(first.slice(separator + 1));
-  return new Promise((resolve) => {
-    const socket = net.createConnection({ host, port });
-    const finish = (reachable: boolean) => {
-      socket.removeAllListeners();
-      socket.destroy();
-      resolve(reachable);
-    };
-    socket.setTimeout(timeoutMs, () => finish(false));
-    socket.once('connect', () => finish(true));
-    socket.once('error', () => finish(false));
-  });
-}
-
 async function bootstrap() {
   const broker = process.env.KAFKA_BROKER || 'localhost:9092';
   if (!(await brokerReachable(broker))) {
