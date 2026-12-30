@@ -7,8 +7,10 @@ import { ArrowRight, CheckCircle2, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { LiveKafkaFeed } from "@/components/settlements/live-kafka-feed";
+import { CrossRoleFeed } from "@/components/shared/cross-role-feed";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
+import { emitRoleEvent } from "@/lib/cross-role-bus";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
 
 export default function SettlementsDashboardPage() {
@@ -41,6 +43,7 @@ export default function SettlementsDashboardPage() {
       openExceptionsCount={totals.openExceptions}
     >
       <div className="mx-auto max-w-7xl space-y-6">
+        <CrossRoleFeed role="settlements-specialist" />
         <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -68,6 +71,44 @@ export default function SettlementsDashboardPage() {
                 <p className="mt-1 font-mono text-[11px] text-slate-500">
                   {c.cutoffUtc} ({c.slaMinutes}m remaining)
                 </p>
+                <div className="mt-3 flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitRoleEvent({
+                        from: "settlements-specialist",
+                        to: "liquidity-manager",
+                        type: "settlement",
+                        title: `Liquidity Requested: ${c.rail}`,
+                        detail: `Before ${c.cutoffUtc} cut-off`,
+                        amount: c.amount,
+                        currency: c.currency,
+                      });
+                      toast.success(`Requested funding from Liquidity Manager for ${c.rail}`);
+                    }}
+                    className="rounded-md border border-sky-200 bg-white px-2 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100"
+                  >
+                    Request Funds
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      emitRoleEvent({
+                        from: "settlements-specialist",
+                        to: "recon-analyst",
+                        type: "break",
+                        title: `Cut-off Check: ${c.rail}`,
+                        detail: `Verify matching before ${c.cutoffUtc}`,
+                        amount: c.amount,
+                        currency: c.currency,
+                      });
+                      toast.success(`Sent ${c.rail} check to Recon Analyst`);
+                    }}
+                    className="rounded-md border border-amber-200 bg-white px-2 py-1 text-[11px] font-medium text-amber-700 hover:bg-amber-50"
+                  >
+                    Notify Recon
+                  </button>
+                </div>
               </div>
             ))}
           </div>

@@ -1,15 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { ArrowRight, GitCompareArrows, SearchCode } from "lucide-react";
+import { ArrowRight, CheckCircle2, GitCompareArrows, RefreshCw, SearchCode } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { LiveAlertCases } from "@/components/risk/live-alert-cases";
+import { CrossRoleFeed } from "@/components/shared/cross-role-feed";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
+import { emitRoleEvent } from "@/lib/cross-role-bus";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
 import Loader from "@/components/loader";
 
 export default function ReconciliationDashboardPage() {
+  const [syncedFeeds, setSyncedFeeds] = useState<Record<string, boolean>>({});
+  const [resolvedBreaks, setResolvedBreaks] = useState<Record<string, boolean>>({});
+  const [escalatedBreaks, setEscalatedBreaks] = useState<Record<string, boolean>>({});
   const { loading, usingSampleData, gatewayOnline, feeds, exceptions, totals } =
     useTreasuryData();
   const reconBreaks = exceptions.filter(
@@ -32,6 +39,7 @@ export default function ReconciliationDashboardPage() {
         </div>
       ) : (
         <div className="mx-auto max-w-7xl space-y-6">
+          <CrossRoleFeed role="recon-analyst" />
           <section className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50">
               <p className="text-xs font-medium text-slate-500">Auto-Match Rate</p>
@@ -78,6 +86,7 @@ export default function ReconciliationDashboardPage() {
                     <th className="py-2 font-medium">Feed</th>
                     <th className="py-2 text-right font-medium">Latency</th>
                     <th className="py-2 text-right font-medium">Auto-Match</th>
+                    <th className="py-2 text-right font-medium">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-sky-100/70">
@@ -92,6 +101,34 @@ export default function ReconciliationDashboardPage() {
                       </td>
                       <td className="py-2.5 text-right font-mono font-semibold tabular-nums text-slate-900">
                         {f.autoMatchRate.toFixed(1)}%
+                      </td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSyncedFeeds((prev) => ({ ...prev, [f.id]: true }));
+                            emitRoleEvent({
+                              from: "recon-analyst",
+                              to: "liquidity-manager",
+                              type: "sync",
+                              title: `Feed Re-synced: ${f.source}`,
+                              detail: `${f.standard} (${f.autoMatchRate.toFixed(1)}% match)`,
+                            });
+                            toast.success(`Re-synced ${f.source}`);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                            syncedFeeds[f.id]
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100"
+                          }`}
+                        >
+                          {syncedFeeds[f.id] ? (
+                            <CheckCircle2 className="h-3 w-3" />
+                          ) : (
+                            <RefreshCw className="h-3 w-3" />
+                          )}
+                          {syncedFeeds[f.id] ? "Synced" : "Re-sync"}
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -125,9 +162,57 @@ export default function ReconciliationDashboardPage() {
                         {b.counterparty} • Owner: {b.owner}
                       </p>
                     </div>
-                    <span className="font-mono font-semibold tabular-nums text-slate-900">
-                      {formatCurrencyCompact(b.amount, b.currency)}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-semibold tabular-nums text-slate-900">
+                        {formatCurrencyCompact(b.amount, b.currency)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResolvedBreaks((prev) => ({ ...prev, [b.id]: true }));
+                          emitRoleEvent({
+                            from: "recon-analyst",
+                            to: "liquidity-manager",
+                            type: "break",
+                            title: `Break Resolved: ${b.title}`,
+                            detail: `${b.counterparty} cleared`,
+                            amount: b.amount,
+                            currency: b.currency,
+                          });
+                          toast.success(`Resolved break: ${b.title}`);
+                        }}
+                        className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                          resolvedBreaks[b.id]
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50"
+                        }`}
+                      >
+                        {resolvedBreaks[b.id] ? "Resolved" : "Resolve"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEscalatedBreaks((prev) => ({ ...prev, [b.id]: true }));
+                          emitRoleEvent({
+                            from: "recon-analyst",
+                            to: "risk-controller",
+                            type: "escalation",
+                            title: `Escalated Break: ${b.title}`,
+                            detail: `From Recon (${b.counterparty})`,
+                            amount: b.amount,
+                            currency: b.currency,
+                          });
+                          toast.success(`Escalated ${b.title} to Risk Controller`);
+                        }}
+                        className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
+                          escalatedBreaks[b.id]
+                            ? "border-rose-200 bg-rose-50 text-rose-700"
+                            : "border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
+                        }`}
+                      >
+                        {escalatedBreaks[b.id] ? "Escalated" : "Escalate"}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
