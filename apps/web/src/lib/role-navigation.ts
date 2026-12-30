@@ -1,15 +1,21 @@
 import type { Route } from "next";
 import {
+  Activity,
   AlertTriangle,
+  Bell,
   BrainCircuit,
   Clock,
   FileCheck2,
+  FileSearch,
   FileSpreadsheet,
   GitBranch,
   GitCompareArrows,
   Landmark,
   LayoutDashboard,
+  Repeat,
   SearchCode,
+  Send,
+  ShieldCheck,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -37,6 +43,15 @@ const OVERVIEW_ITEM: RoleNavItem = {
   icon: LayoutDashboard,
 };
 
+const SHARED_GROUP: RoleNavGroup = {
+  title: "Shared",
+  items: [
+    { href: "/shared/exceptions" as Route, label: "Exceptions", icon: AlertTriangle },
+    { href: "/shared/ai-copilot" as Route, label: "AI Copilot", icon: BrainCircuit },
+    { href: "/shared/notifications" as Route, label: "Notifications", icon: Bell },
+  ],
+};
+
 export const ROLE_SIDEBAR_CONFIG: Record<TreasuryRoleId, RoleSidebarConfig> = {
   "liquidity-manager": {
     workspaceLabel: "Treasury Desk",
@@ -46,55 +61,17 @@ export const ROLE_SIDEBAR_CONFIG: Record<TreasuryRoleId, RoleSidebarConfig> = {
         items: [OVERVIEW_ITEM],
       },
       {
-        title: "Liquidity Desk",
+        title: "Treasury Desk",
         items: [
-          {
-            href: "/treasury/dashboard" as Route,
-            label: "Workspace Home",
-            icon: LayoutDashboard,
-          },
-          {
-            href: "/treasury/cash-position" as Route,
-            label: "Cash & Position Ladder",
-            icon: Wallet,
-          },
-          {
-            href: "/treasury/liquidity" as Route,
-            label: "Forecast & Stress Test",
-            icon: TrendingUp,
-          },
-          {
-            href: "/treasury/bcbs248" as Route,
-            label: "BCBS 248",
-            icon: FileCheck2,
-          },
-          {
-            href: "/treasury/funding" as Route,
-            label: "Funding & Approvals",
-            icon: Landmark,
-          },
-          {
-            href: "/treasury/anomalies" as Route,
-            label: "Anomaly Alerts",
-            icon: AlertTriangle,
-          },
+          { href: "/treasury/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+          { href: "/treasury/cash-position" as Route, label: "Cash & Position Ladder", icon: Wallet },
+          { href: "/treasury/liquidity" as Route, label: "Forecast & Stress Test", icon: TrendingUp },
+          { href: "/treasury/bcbs248" as Route, label: "BCBS 248", icon: FileCheck2 },
+          { href: "/treasury/funding" as Route, label: "Funding & Approvals", icon: Landmark },
+          { href: "/treasury/anomalies" as Route, label: "Anomaly Alerts", icon: AlertTriangle },
         ],
       },
-      {
-        title: "Alerts & Intelligence",
-        items: [
-          {
-            href: "/shared/exceptions" as Route,
-            label: "Liquidity Exceptions",
-            icon: AlertTriangle,
-          },
-          {
-            href: "/shared/ai-copilot" as Route,
-            label: "Liquidity Co-Pilot",
-            icon: BrainCircuit,
-          },
-        ],
-      },
+      SHARED_GROUP,
     ],
   },
   "recon-analyst": {
@@ -107,53 +84,15 @@ export const ROLE_SIDEBAR_CONFIG: Record<TreasuryRoleId, RoleSidebarConfig> = {
       {
         title: "Reconciliation Desk",
         items: [
-          {
-            href: "/reconciliation/dashboard" as Route,
-            label: "Workspace Home",
-            icon: LayoutDashboard,
-          },
-          {
-            href: "/reconciliation/investigations" as Route,
-            label: "Break Queue",
-            icon: SearchCode,
-          },
-          {
-            href: "/reconciliation/matching" as Route,
-            label: "Matching & Resolution",
-            icon: GitCompareArrows,
-          },
-          {
-            href: "/reconciliation/threading" as Route,
-            label: "Event Threading",
-            icon: GitBranch,
-          },
-          {
-            href: "/reconciliation/copilot" as Route,
-            label: "Copilot & Escalation",
-            icon: BrainCircuit,
-          },
-          {
-            href: "/reconciliation/feedback" as Route,
-            label: "Feedback & Outcomes",
-            icon: FileCheck2,
-          },
+          { href: "/reconciliation/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+          { href: "/reconciliation/investigations" as Route, label: "Break Queue", icon: SearchCode },
+          { href: "/reconciliation/matching" as Route, label: "Matching & Resolution", icon: GitCompareArrows },
+          { href: "/reconciliation/threading" as Route, label: "Event Threading", icon: GitBranch },
+          { href: "/reconciliation/copilot" as Route, label: "Copilot & Escalation", icon: BrainCircuit },
+          { href: "/reconciliation/feedback" as Route, label: "Feedback & Outcomes", icon: FileCheck2 },
         ],
       },
-      {
-        title: "Break Resolution",
-        items: [
-          {
-            href: "/shared/exceptions" as Route,
-            label: "Cash Break Queue",
-            icon: AlertTriangle,
-          },
-          {
-            href: "/shared/ai-copilot" as Route,
-            label: "Investigation Co-Pilot",
-            icon: BrainCircuit,
-          },
-        ],
-      },
+      SHARED_GROUP,
     ],
   },
   "settlements-specialist": {
@@ -166,33 +105,23 @@ export const ROLE_SIDEBAR_CONFIG: Record<TreasuryRoleId, RoleSidebarConfig> = {
       {
         title: "Settlements Desk",
         items: [
-          {
-            href: "/settlements/dashboard" as Route,
-            label: "Workspace Home",
-            icon: LayoutDashboard,
-          },
-          {
-            href: "/settlements/cutoffs" as Route,
-            label: "Cut-offs & Workflow",
-            icon: Clock,
-          },
+          { href: "/settlements/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+          { href: "/settlements/cutoff-queue" as Route, label: "Cut-off & Queue", icon: Clock },
+          { href: "/settlements/upstream-failures" as Route, label: "Upstream Failures", icon: AlertTriangle },
+          { href: "/settlements/payments" as Route, label: "Payments", icon: Send },
+          { href: "/settlements/cutoffs" as Route, label: "Workflow Queue", icon: GitCompareArrows },
         ],
       },
       {
-        title: "Settlement Action",
+        title: "Triage & Resolution",
         items: [
-          {
-            href: "/shared/exceptions" as Route,
-            label: "Cut-off Exceptions",
-            icon: AlertTriangle,
-          },
-          {
-            href: "/shared/ai-copilot" as Route,
-            label: "Settlement Co-Pilot",
-            icon: BrainCircuit,
-          },
+          { href: "/settlements/disposition" as Route, label: "Disposition & Routing", icon: GitBranch },
+          { href: "/settlements/remediation" as Route, label: "Remediation & Approvals", icon: ShieldCheck },
+          { href: "/settlements/evidence" as Route, label: "Evidence & Audit", icon: FileSearch },
+          { href: "/settlements/patterns" as Route, label: "Pattern Feedback", icon: Repeat },
         ],
       },
+      SHARED_GROUP,
     ],
   },
   "risk-controller": {
@@ -205,38 +134,29 @@ export const ROLE_SIDEBAR_CONFIG: Record<TreasuryRoleId, RoleSidebarConfig> = {
       {
         title: "Risk & Control",
         items: [
-          {
-            href: "/risk/dashboard" as Route,
-            label: "Workspace Home",
-            icon: LayoutDashboard,
-          },
-          {
-            href: "/risk/exposure" as Route,
-            label: "Root-Cause Graph",
-            icon: GitBranch,
-          },
-          {
-            href: "/risk/audit" as Route,
-            label: "Reports & Audit",
-            icon: FileSpreadsheet,
-          },
+          { href: "/risk/dashboard" as Route, label: "Dashboard", icon: LayoutDashboard },
+          { href: "/risk/exposure" as Route, label: "Exposure & Root Cause", icon: GitBranch },
+          { href: "/risk/compliance" as Route, label: "Compliance", icon: FileCheck2 },
+          { href: "/risk/audit" as Route, label: "Audit Trail", icon: FileSpreadsheet },
         ],
       },
       {
-        title: "Oversight & Models",
+        title: "Governance",
         items: [
-          {
-            href: "/shared/exceptions" as Route,
-            label: "Anomaly Queue",
-            icon: AlertTriangle,
-          },
-          {
-            href: "/shared/ai-copilot" as Route,
-            label: "Model Review Co-Pilot",
-            icon: BrainCircuit,
-          },
+          { href: "/risk/governance" as Route, label: "Policy & Limits", icon: ShieldCheck },
+          { href: "/risk/model-risk" as Route, label: "Model Risk & Drift", icon: TrendingUp },
+          { href: "/risk/reporting" as Route, label: "BCBS 248 Reporting", icon: FileSpreadsheet },
+          { href: "/risk/stress-testing" as Route, label: "Stress Testing", icon: Activity },
         ],
       },
+      {
+        title: "Oversight",
+        items: [
+          { href: "/risk/audit-review" as Route, label: "SoD & Audit Review", icon: FileSearch },
+          { href: "/risk/escalations" as Route, label: "Escalation & Sign-Off", icon: AlertTriangle },
+        ],
+      },
+      SHARED_GROUP,
     ],
   },
 };

@@ -9,7 +9,6 @@ import { type UpstreamFailure } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const CATEGORY_STYLE: Record<UpstreamFailure["category"], string> = {
   "Trade Delivery": "border-sky-100 bg-sky-50 text-slate-700",
@@ -25,11 +24,9 @@ const STATUS_STYLE: Record<UpstreamFailure["status"], string> = {
   resolved: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
-const INITIAL_STATE = buildSettlementsSeed();
-
 export default function UpstreamFailureTriagePage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("settlements");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const failures = state.failures;
   const selected = failures.find((failure) => failure.id === selectedId) ?? null;

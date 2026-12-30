@@ -1,8 +1,6 @@
 import pg from "pg";
 import { DEFAULT_SOPS, type DefaultSop } from "./corpus";
 import {
-  EMBEDDING_DIMENSIONS,
-  LOCAL_EMBEDDING_MODEL,
   embedText,
   getEmbeddingSettings,
   maskSensitiveData,
@@ -31,29 +29,6 @@ export function sopEmbeddingText(sop: DefaultSop): string {
   return maskSensitiveData(`${sop.title}\n${sop.content}`);
 }
 
-async function ensureSchema(client: pg.ClientBase): Promise<void> {
-  await client.query("CREATE EXTENSION IF NOT EXISTS vector");
-  await client.query(
-    `CREATE TABLE IF NOT EXISTS sop_documents (
-      id serial PRIMARY KEY,
-      sop_id text NOT NULL UNIQUE,
-      title text NOT NULL,
-      content text NOT NULL,
-      embedding vector(${EMBEDDING_DIMENSIONS}) NOT NULL,
-      embedding_model text NOT NULL DEFAULT '${LOCAL_EMBEDDING_MODEL}',
-      created_at timestamp NOT NULL DEFAULT now()
-    )`,
-  );
-  await client.query(
-    `ALTER TABLE sop_documents
-     ADD COLUMN IF NOT EXISTS embedding_model text NOT NULL DEFAULT '${LOCAL_EMBEDDING_MODEL}'`,
-  );
-  await client.query(
-    `CREATE INDEX IF NOT EXISTS sop_documents_embedding_hnsw_idx
-     ON sop_documents USING hnsw (embedding vector_cosine_ops)`,
-  );
-}
-
 /**
  * Idempotently seed `sop_documents` from DEFAULT_SOPS.
  * Only rows with a new model id, title or content are re-embedded and written.
@@ -74,8 +49,6 @@ export async function seedSopDocuments(
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [SEED_LOCK_KEY]);
-    await ensureSchema(client);
-
     const existing = await client.query<{
       sop_id: string;
       title: string;

@@ -25,7 +25,8 @@ services:
       context: ..
       dockerfile: apps/api-service/Dockerfile
     env_file:
-      - ../apps/api-service/.env
+      - path: ../apps/api-service/.env
+        required: false
     container_name: Cash-Liquidity-api-service
     ports:
       - "3001:3000"
@@ -43,6 +44,11 @@ services:
         condition: service_started
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     networks:
       - Cash-Liquidity-network
 
@@ -109,6 +115,7 @@ services:
       - "8001:8001"
     restart: unless-stopped
     depends_on:
+      - web
       - server
       - ws-gateway
     networks:
@@ -205,6 +212,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
     networks:
       - Cash-Liquidity-network

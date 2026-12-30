@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { env } from "@Cash-Liquidity/env/web";
 import { computeOverviewTotals } from "@/lib/treasury-data";
+import {
+  startDataLoading,
+  stopDataLoading,
+} from "@/hooks/use-workspace-state";
 import type {
   CurrencyPosition,
   CutoffWindow,
@@ -33,13 +37,23 @@ function hasLiveData(payload: LiveOverview): boolean {
 export function useTreasuryData() {
   const [gatewayOnline, setGatewayOnline] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
-  const [usingSampleData, setUsingSampleData] = useState<boolean>(false);
   const [positions, setPositions] = useState<CurrencyPosition[]>([]);
   const [exceptions, setExceptions] = useState<TreasuryException[]>([]);
-  const [intradaySeries, setIntradaySeries] =
-    useState<IntradayPoint[]>([]);
+  const [intradaySeries, setIntradaySeries] = useState<IntradayPoint[]>([]);
   const [cutoffs, setCutoffs] = useState<CutoffWindow[]>([]);
   const [feeds, setFeeds] = useState<DataFeedHealth[]>([]);
+  const loadToken = useRef<symbol | null>(null);
+  if (loadToken.current === null) loadToken.current = Symbol("treasury-data");
+
+  useEffect(() => {
+    const token = loadToken.current!;
+    startDataLoading(token);
+    return () => stopDataLoading(token);
+  }, []);
+
+  useEffect(() => {
+    if (!loading) stopDataLoading(loadToken.current!);
+  }, [loading]);
 
   useEffect(() => {
     let active = true;
@@ -49,42 +63,32 @@ export function useTreasuryData() {
         const res = await fetch("/api/treasury/overview", {
           cache: "no-store",
         });
-        if (!active) return;
-        if (!res.ok) {
-          setUsingSampleData(false);
-          return;
-        }
+        if (!res.ok) return;
         const payload = (await res.json()) as LiveOverview;
-        if (!active) return;
-        if (!hasLiveData(payload)) {
-          setUsingSampleData(false);
-          return;
-        }
+        if (!active || !hasLiveData(payload)) return;
         setPositions(payload.positions ?? []);
         setExceptions(payload.exceptions ?? []);
         setIntradaySeries(payload.intradaySeries ?? []);
         setCutoffs(payload.cutoffs ?? []);
         setFeeds(payload.feeds ?? []);
-        setUsingSampleData(false);
       } catch {
-        if (active) setUsingSampleData(false);
+        // Keep the empty state. Sample data is never shown.
+      } finally {
+        if (active) setLoading(false);
       }
     };
 
-    const check = async () => {
-      const checkGateway = (async () => {
-        try {
-          const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/health`);
-          if (active) setGatewayOnline(res.ok);
-        } catch {
-          if (active) setGatewayOnline(false);
-        }
-      })();
-      await Promise.all([checkGateway, loadLiveOverview()]);
-      if (active) setLoading(false);
+    const checkGateway = async () => {
+      try {
+        const res = await fetch(`${env.NEXT_PUBLIC_SERVER_URL}/health`);
+        if (active) setGatewayOnline(res.ok);
+      } catch {
+        if (active) setGatewayOnline(false);
+      }
     };
 
-    void check();
+    void checkGateway();
+    void loadLiveOverview();
     return () => {
       active = false;
     };
@@ -95,7 +99,7 @@ export function useTreasuryData() {
   return {
     loading,
     gatewayOnline,
-    usingSampleData,
+    usingSampleData: false,
     positions,
     exceptions,
     intradaySeries,

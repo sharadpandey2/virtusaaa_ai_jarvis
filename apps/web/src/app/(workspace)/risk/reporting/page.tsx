@@ -6,13 +6,11 @@ import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed, type BcbsSnapshot } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildRiskSeed();
+import type { BcbsSnapshot } from "@/lib/workspace-model";
 
 export default function Bcbs248ReportingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply, setState } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply, setState } = useWorkspaceState("risk");
   const snapshots = state.snapshots;
   const packs = state.reportPacks;
   const exportedPacks = new Set(state.exportedPackIds);

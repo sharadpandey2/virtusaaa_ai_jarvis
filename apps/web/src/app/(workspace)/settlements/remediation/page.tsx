@@ -8,7 +8,6 @@ import { type RemediationAction } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const STATUS_LABEL: Record<RemediationAction["status"], string> = {
   draft: "Draft",
@@ -24,11 +23,9 @@ const STATUS_STYLE: Record<RemediationAction["status"], string> = {
   ready_for_handoff: "border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
-const INITIAL_STATE = buildSettlementsSeed();
-
 export default function RemediationApprovalPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("settlements");
   const actions = state.remediations;
 
   const submitForApproval = async (id: string) => {

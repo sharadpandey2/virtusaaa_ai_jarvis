@@ -10,13 +10,10 @@ import { LiveKafkaFeed } from "@/components/settlements/live-kafka-feed";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildSettlementsSeed();
 
 export default function SettlementsDashboardPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("settlements");
   const releases = state.releases;
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const cutoffWindows = [...state.queue]

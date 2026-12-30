@@ -8,7 +8,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { type AuditReviewEvent } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed } from "@/lib/workspace-model";
 
 const ACTOR_FILTERS: Array<"all" | AuditReviewEvent["actorType"]> = [
   "all",
@@ -17,11 +16,9 @@ const ACTOR_FILTERS: Array<"all" | AuditReviewEvent["actorType"]> = [
   "service",
 ];
 
-const INITIAL_STATE = buildRiskSeed();
-
 export default function AuditTrailSodReviewPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("risk");
   const [filter, setFilter] = useState<"all" | AuditReviewEvent["actorType"]>("all");
   const verified = new Set(state.verifiedEventIds);
   const allEvents = state.auditEvents;

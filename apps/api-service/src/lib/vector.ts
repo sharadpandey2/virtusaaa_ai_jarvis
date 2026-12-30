@@ -31,28 +31,18 @@ function serializeVector(values: number[]): string {
 }
 
 /**
- * Enable the pgvector extension and create the embeddings table.
- * Call once during setup/migration.
+ * The embeddings table and pgvector extension are created by SQL migrations
+ * in packages/db/src/migrations. Fail loudly when the migration is missing.
  */
-export async function initVectorStore(dimensions = EMBEDDING_DIMENSIONS): Promise<void> {
-  await sql`CREATE EXTENSION IF NOT EXISTS vector`;
-  await sql.unsafe(
-    `CREATE TABLE IF NOT EXISTS embeddings (
-      id text PRIMARY KEY,
-      content text NOT NULL,
-      embedding vector(${dimensions}),
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      embedding_model text NOT NULL DEFAULT 'local-hash-v1'
-    )`,
-  );
-  await sql.unsafe(
-    `ALTER TABLE embeddings
-     ADD COLUMN IF NOT EXISTS embedding_model text NOT NULL DEFAULT 'local-hash-v1'`,
-  );
-  await sql.unsafe(
-    `CREATE INDEX IF NOT EXISTS embeddings_embedding_hnsw_idx
-     ON embeddings USING hnsw (embedding vector_cosine_ops)`,
-  );
+export async function initVectorStore(): Promise<void> {
+  const rows = await sql<{ reg: string | null }[]>`
+    SELECT to_regclass('public.embeddings') AS reg
+  `;
+  if (!rows[0]?.reg) {
+    throw new Error(
+      "Database schema is not migrated. Missing table: embeddings. Run `pnpm db:migrate`.",
+    );
+  }
 }
 
 /**

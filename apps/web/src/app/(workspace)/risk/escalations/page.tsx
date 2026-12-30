@@ -8,9 +8,6 @@ import { type EscalationCase } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildRiskSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildRiskSeed();
 
 const STATUS_LABEL: Record<EscalationCase["status"], string> = {
   pending: "Awaiting Risk Controller",
@@ -28,7 +25,7 @@ const STATUS_STYLE: Record<EscalationCase["status"], string> = {
 
 export default function ExceptionEscalationPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("risk");
   const cases = state.escalations;
 
   const decide = async (id: string, status: EscalationCase["status"]) => {

@@ -18,13 +18,14 @@ export interface RetrainingSignal {
 
 @Injectable()
 export class AppService implements OnModuleDestroy {
-  private anomalyThreshold = DEFAULT_ANOMALY_THRESHOLD;
-  private readonly history: RetrainingSignal[] = [];
   private pool: Pool | null = null;
-  private warned = false;
 
-  private getPool(): Pool | null {
-    if (!process.env.DATABASE_URL) return null;
+  private getPool(): Pool {
+    if (!process.env.DATABASE_URL) {
+      throw new Error(
+        '[feedback-retraining] DATABASE_URL is not set; cannot save feedback.',
+      );
+    }
     if (!this.pool) {
       this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
     }
@@ -35,29 +36,6 @@ export class AppService implements OnModuleDestroy {
     if (this.pool) {
       await this.pool.end();
       this.pool = null;
-    }
-  }
-
-  private warn(message: string, error: unknown): void {
-    if (!this.warned) {
-      this.warned = true;
-      console.warn(
-        `[feedback-retraining] ${message}: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  }
-
-  private async readStoredThreshold(pool: Pool): Promise<number> {
-    try {
-      const result = await pool.query(
-        'SELECT value FROM model_thresholds WHERE key = $1',
-        [ANOMALY_THRESHOLD_KEY],
-      );
-      const value = Number(result.rows[0]?.value);
-      return Number.isFinite(value) ? value : DEFAULT_ANOMALY_THRESHOLD;
-    } catch (error) {
-      this.warn('could not read model_thresholds', error);
-      return DEFAULT_ANOMALY_THRESHOLD;
     }
   }
 
@@ -77,39 +55,27 @@ export class AppService implements OnModuleDestroy {
     return current;
   }
 
-  getHealth() {
-    return {
-      status: 'ok',
-      service: 'feedback-retraining-service',
-      currentAnomalyThreshold: this.anomalyThreshold,
-      feedbackCount: this.history.length,
-    };
-  }
-
   async recordFeedback(raw: unknown): Promise<RetrainingSignal> {
     const event = OperatorFeedbackEventSchema.parse(raw);
-    const pool = this.getPool();
-
-    const current = pool
-      ? await this.readStoredThreshold(pool)
-      : this.anomalyThreshold;
-    const threshold = this.nextThreshold(current, event);
-    this.anomalyThreshold = threshold;
-
-    const signal: RetrainingSignal = {
-      feedbackId: event.feedbackId,
-      caseId: event.caseId,
-      decision: event.decision,
-      recommendedAnomalyThreshold: threshold,
-      recordedAt: new Date().toISOString(),
-    };
-    this.history.push(signal);
-
-    if (!pool) return signal;
-
-    const client = await pool.connect();
+    const client = await this.getPool().connect();
     try {
       await client.query('BEGIN');
+      const thresholdRow = await client.query(
+        'SELECT value FROM model_thresholds WHERE key = $1 FOR UPDATE',
+        [ANOMALY_THRESHOLD_KEY],
+      );
+      const stored = Number(thresholdRow.rows[0]?.value);
+      const current = Number.isFinite(stored) ? stored : DEFAULT_ANOMALY_THRESHOLD;
+      const threshold = this.nextThreshold(current, event);
+
+      const signal: RetrainingSignal = {
+        feedbackId: event.feedbackId,
+        caseId: event.caseId,
+        decision: event.decision,
+        recommendedAnomalyThreshold: threshold,
+        recordedAt: new Date().toISOString(),
+      };
+
       // The feedback row normally comes from the web workspace store. Insert a
       // stub when it is missing so the retraining signal foreign key holds.
       await client.query(
@@ -147,17 +113,15 @@ export class AppService implements OnModuleDestroy {
         ],
       );
       await client.query('COMMIT');
+      return signal;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
-      this.warn('could not save retraining signal to Postgres', error);
+      console.error(
+        `[feedback-retraining] could not save feedback ${event.feedbackId} to Postgres: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
     } finally {
       client.release();
     }
-
-    return signal;
-  }
-
-  listFeedback(limit = 50): RetrainingSignal[] {
-    return this.history.slice(-limit);
   }
 }

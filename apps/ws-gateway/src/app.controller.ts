@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Post, Sse, type MessageEvent } from '@nestjs/common';
+import { Body, Controller, Get, Post, Sse, UseGuards, type MessageEvent } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
 import { KAFKA_TOPICS } from '@Cash-Liquidity/contracts';
 import type { Observable } from 'rxjs';
 import { AppService } from './app.service.js';
+import { WsAuthGuard } from './auth.guard.js';
 
 @Controller()
 export class AppController {
@@ -13,16 +14,19 @@ export class AppController {
     return this.appService.getHealth();
   }
 
+  @UseGuards(WsAuthGuard)
   @Sse('stream/alerts')
   streamAlerts(): Observable<MessageEvent> {
     return this.appService.subscribe('alerts');
   }
 
+  @UseGuards(WsAuthGuard)
   @Sse('stream/balances')
   streamBalances(): Observable<MessageEvent> {
     return this.appService.subscribe('balances');
   }
 
+  @UseGuards(WsAuthGuard)
   @Post('stream/publish')
   publish(@Body() body: { channel: 'alerts' | 'balances' | 'transactions'; payload: unknown }) {
     return this.appService.publish(body.channel, body.payload);

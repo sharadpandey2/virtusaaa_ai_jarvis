@@ -1,16 +1,16 @@
-{
-  "name": "ws-gateway",
-  "version": "0.0.1",
-  "private": true,
-  "license": "UNLICENSED",
-  "type": "module",
-  "scripts": {
-    "build": "nest build",
-    "check-types": "tsc --noEmit",
-    "dev": "nest start --watch",
-    "start": "nest start",
-    "start:prod": "node dist/main"
-  },
+{
+  "name": "ws-gateway",
+  "version": "0.0.1",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "nest build",
+    "check-types": "tsc --noEmit",
+    "dev": "nest start --watch",
+    "start": "nest start",
+    "start:prod": "node dist/main"
+  },
   "dependencies": {
     "@Cash-Liquidity/contracts": "workspace:*",
     "@nestjs/common": "^12.0.1",
@@ -24,13 +24,14 @@
     "kafkajs": "^2.2.4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "socket.io": "^4.8.1"
-  },
-  "devDependencies": {
-    "@Cash-Liquidity/config": "workspace:*",
-    "@nestjs/cli": "^12.0.0",
-    "@types/express": "^5.0.0",
-    "@types/node": "^24.0.0",
-    "typescript": "^6.0.2"
-  }
-}
+    "socket.io": "^4.8.1",
+    "jose": "^6.2.19"
+  },
+  "devDependencies": {
+    "@Cash-Liquidity/config": "workspace:*",
+    "@nestjs/cli": "^12.0.0",
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.2"
+  }
+}

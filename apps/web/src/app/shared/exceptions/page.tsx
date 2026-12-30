@@ -7,10 +7,8 @@ import { ExceptionDetailPanel } from "@/components/tables/exception-detail-panel
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSharedSeed, type ExceptionAction } from "@/lib/workspace-model";
+import type { ExceptionAction } from "@/lib/workspace-model";
 import type { ExceptionSeverity, TreasuryException } from "@/types/treasury";
-
-const INITIAL_STATE = buildSharedSeed();
 
 const SEVERITY_PILL: Record<ExceptionSeverity, string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
@@ -21,7 +19,7 @@ const SEVERITY_PILL: Record<ExceptionSeverity, string> = {
 
 export default function ExceptionsPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("shared", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("shared");
   const exceptions = state.exceptions;
 
   const [searchQuery, setSearchQuery] = useState("");

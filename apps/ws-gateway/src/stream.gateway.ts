@@ -1,37 +1,62 @@
-import { Logger, type OnModuleDestroy } from '@nestjs/common';
-import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSocketServer, type OnGatewayConnection, type OnGatewayInit } from '@nestjs/websockets';
+import { Logger, UseGuards, type OnModuleDestroy } from '@nestjs/common';
+import {
+  ConnectedSocket,
+  MessageBody,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+  type OnGatewayConnection,
+  type OnGatewayInit,
+} from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import type { Subscription } from 'rxjs';
 import { AppService, type StreamChannel } from './app.service.js';
+import { WsAuthGuard, type AuthContext } from './auth.guard.js';
 
 const CHANNELS: StreamChannel[] = ['alerts', 'balances', 'transactions'];
 
-@WebSocketGateway({ cors: { origin: true, credentials: true } })
+type AuthedSocket = Socket & { authContext?: AuthContext };
+
+@WebSocketGateway({
+  cors: { origin: process.env.CORS_ORIGIN ?? 'http://localhost:3001', credentials: true },
+})
+@UseGuards(WsAuthGuard)
 export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
   private readonly logger = new Logger(StreamGateway.name);
-  private readonly subs: Subscription[] = [];
+  private readonly subs: Array<{ unsubscribe: () => void }> = [];
 
   @WebSocketServer()
   server!: Server;
 
-  constructor(private readonly appService: AppService) {}
+  constructor(
+    private readonly appService: AppService,
+    private readonly authGuard: WsAuthGuard,
+  ) {}
 
   afterInit() {
     for (const channel of CHANNELS) {
-      this.subs.push(
-        this.appService.events(channel).subscribe((event) => {
-          this.server.to(channel).emit(channel, event);
-        }),
-      );
+      const sub = this.appService.events(channel).subscribe((event) => {
+        this.server.to(channel).emit(channel, event);
+      });
+      this.subs.push(sub);
     }
   }
 
-  handleConnection(client: Socket) {
-    this.logger.debug(`Client connected: ${client.id}`);
+  async handleConnection(client: AuthedSocket) {
+    try {
+      const authCtx = await this.authGuard.authenticate(
+        (client.handshake?.headers ?? {}) as Record<string, string | string[] | undefined>,
+        client.handshake?.auth?.token,
+      );
+      client.authContext = authCtx;
+      this.logger.debug(`Client ${client.id} connected as ${authCtx.userId}`);
+    } catch {
+      this.logger.warn(`Client ${client.id} rejected: missing or invalid auth`);
+      client.disconnect(true);
+    }
   }
 
   @SubscribeMessage('subscribe')
-  subscribe(@ConnectedSocket() client: Socket, @MessageBody() channel: StreamChannel) {
+  subscribe(@ConnectedSocket() client: AuthedSocket, @MessageBody() channel: StreamChannel) {
     if (!CHANNELS.includes(channel)) {
       return { ok: false, error: 'unknown channel' };
     }
@@ -40,7 +65,7 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
   }
 
   @SubscribeMessage('unsubscribe')
-  unsubscribe(@ConnectedSocket() client: Socket, @MessageBody() channel: StreamChannel) {
+  unsubscribe(@ConnectedSocket() client: AuthedSocket, @MessageBody() channel: StreamChannel) {
     if (CHANNELS.includes(channel)) {
       void client.leave(channel);
     }

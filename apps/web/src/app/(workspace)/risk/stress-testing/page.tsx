@@ -6,7 +6,6 @@ import { StatCard } from "@/components/cards/stat-card";
 import { AppShell } from "@/components/layout/app-shell";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed } from "@/lib/workspace-model";
 
 const CLUSTER_STYLE: Record<string, string> = {
   "Counterparty Outage": "border-rose-200 bg-rose-50 text-rose-700",
@@ -14,11 +13,9 @@ const CLUSTER_STYLE: Record<string, string> = {
   "Market-Stress Crunch": "border-pink-200 bg-pink-50 text-pink-700",
 };
 
-const INITIAL_STATE = buildRiskSeed();
-
 export default function StressTestingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("risk");
   const scenarios = state.scenarios;
   const validated = new Set(state.validatedScenarioIds);
 

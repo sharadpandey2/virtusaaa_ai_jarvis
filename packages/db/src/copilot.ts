@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { z } from "zod";
 import { verifyGroundedNumbers as verifyGuardrailNumbers } from "./rag/guardrail";
-import { embedText, maskSensitiveData as maskProviderSensitiveData } from "./rag/providers";
+import {
+  embedText,
+  getLlmSettings,
+  maskSensitiveData as maskProviderSensitiveData,
+} from "./rag/providers";
 
 /**
  * Synchronous, read-only RAG co-pilot path. It runs fully inside api-service and
@@ -258,20 +262,18 @@ export function verifyGroundedNumbers(
   return verifyGuardrailNumbers(briefing, contextMetrics, citations);
 }
 
-/** True when LLM_API_KEY is set to a non-empty value. */
+/** True when an LLM key is set (LLM_API_KEY, OPENAI_API_KEY or HF_TOKEN). */
 export function hasLlmSettings(): boolean {
-  const key = process.env.LLM_API_KEY;
-  return typeof key === "string" && key.trim().length > 0;
+  return getLlmSettings() !== null;
 }
 
-/** Calls an OpenAI-compatible chat completions endpoint. */
+/** Calls an OpenAI-compatible chat completions endpoint (OpenAI, Gemini, Hugging Face router, etc.). */
 export async function chatCompletion(messages: ChatMessage[]): Promise<{ content: string; model: string }> {
-  const apiKey = process.env.LLM_API_KEY?.trim();
-  if (!apiKey) {
+  const settings = getLlmSettings();
+  if (!settings) {
     throw new Error("LLM_API_KEY is not set");
   }
-  const baseUrl = (process.env.LLM_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, "");
-  const model = process.env.LLM_MODEL ?? "gpt-4o-mini";
+  const { apiKey, baseUrl, model } = settings;
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
