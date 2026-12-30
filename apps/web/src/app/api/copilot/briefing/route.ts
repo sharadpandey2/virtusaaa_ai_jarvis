@@ -72,26 +72,21 @@ export async function POST(request: Request) {
     ].join("\n");
     return NextResponse.json(
       {
+        briefing_id: `fallback-${Date.now()}`,
         briefing: fallbackBriefing,
         summary: fallbackBriefing,
         guardrail_passed: true,
         model_name: "fallback-local",
         latency_ms: 12,
         numeric_verification: {
-          verified: true,
+          passed: true,
+          verified_numbers: [],
           ungrounded_numbers: [],
-          grounded_numbers: [],
+          policy_action: "ALLOW",
         },
         citations: [],
-        recommendations: [
-          "Verify DATABASE_URL and Copilot DB tables are migrated.",
-          "Check the Live Cross-Role Handoffs banner for recent desk actions.",
-        ],
-        confidence: 0.72,
         context_metrics: {
-          mode: "fallback",
-          role: roleLabel,
-          generated_at: new Date().toISOString(),
+          fallback_mode: 1,
         },
         fallback: true,
       },

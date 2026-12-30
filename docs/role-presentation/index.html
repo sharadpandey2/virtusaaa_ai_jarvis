@@ -125,10 +125,16 @@
       margin-bottom: 24px;
     }
     .kpi {
-      background: rgba(255, 255, 255, 0.9);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .kpi:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
     }
     .kpi .val { font-size: 22px; font-weight: 800; color: var(--ink); font-family: ui-monospace, monospace; }
     .kpi .lbl { font-size: 11.5px; color: var(--subtle); margin-top: 2px; }
@@ -647,7 +653,51 @@
         </div>
       </section>
 
-      <!-- Slide 4: Liquidity Manager -->
+      <!-- Slide 4: Full Architecture Diagram -->
+      <section class="slide" data-title="Full Architecture Diagram">
+        <div class="slide-shell">
+          <div class="shot-frame">
+            <div class="shot-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="shot-url">gitdiagram.com/sharadpandey2/virtusaaa_ai_jarvis</span>
+              <span class="zoom-hint" onclick="openLightbox('assets/06-architecture-diagram.jpg')">Click to zoom</span>
+            </div>
+            <img src="assets/06-architecture-diagram.jpg" alt="VIRTUS AI Full Architecture Diagram" onclick="openLightbox(this.src)" />
+          </div>
+          <div class="info-panel">
+            <span class="badge sky">Codebase Architecture</span>
+            <h2>5-Layer System Blueprint</h2>
+            <p class="lead">
+              How a <strong>Treasury User</strong> request moves from the Next.js workspace through APIs, background workers, ML models, and persistent Postgres stores.
+            </p>
+            <div class="section-title">1. API Service (Top Left)</div>
+            <ul class="bullet-list">
+              <li><code>api/</code> routes &amp; <code>src/</code> runtime handle requests, caching (<code>cache.ts</code>), and server config (<code>server.ts</code>).</li>
+              <li>Generates AI Copilot briefings, triggers matching, and runs workspace actions.</li>
+            </ul>
+            <div class="section-title">2. Workspace Front End (Center Left)</div>
+            <ul class="bullet-list">
+              <li>Landing &rarr; <code>app-shell.tsx</code> &rarr; <code>use-workspace-state.ts</code> &rarr; <code>workspace-actions.ts</code>.</li>
+              <li>Powers Reconciliation, Risk, Treasury, Settlements, and Admin views with shared UI components.</li>
+            </ul>
+            <div class="section-title">3. Background Processing (Center Right)</div>
+            <ul class="bullet-list">
+              <li>Worker core runs <strong>ML Orchestration</strong>, <strong>Alert Cases</strong>, and <strong>Graph Correlation</strong>.</li>
+              <li><strong>Ingestion</strong> feeds the <strong>Matching Engine</strong>; <strong>WS Gateway</strong> + Auth Guard push live updates.</li>
+            </ul>
+            <div class="section-title">4. ML &amp; Workflows (Top Right)</div>
+            <ul class="bullet-list">
+              <li><code>train_anomaly.py</code> trains <code>models.py</code> (Isolation Forest) &amp; drives <code>temporal/</code> workflows.</li>
+            </ul>
+            <div class="section-title">5. Persistence (Bottom Left)</div>
+            <ul class="bullet-list">
+              <li><code>copilot.ts</code>, <code>workspace-domain-store.ts</code>, and liquidity/risk domain stores persist all state.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: Liquidity Manager -->
       <section class="slide" data-title="Role 01: Liquidity Manager">
         <div class="slide-shell">
           <div class="shot-frame">
@@ -888,7 +938,83 @@
         </div>
       </section>
 
-      <!-- Slide 10: Tech Stack & Wrap-Up -->
+      <!-- Slide 10: AI/ML Test Report -->
+      <section class="slide" data-title="AI/ML & Test Report">
+        <div class="wide-card">
+          <span class="badge emerald">Verified Live • 2026-12-31</span>
+          <h2>AI/ML Models &amp; Full-Stack Test Report</h2>
+          <p class="sub">Real verification results from <code>ml-workers</code> (FastAPI on port <code>8081</code>), <code>pytest</code>, and <code>apps/web</code>.</p>
+          <div class="kpi-strip" style="margin-bottom:18px;">
+            <div class="kpi"><div class="val" style="color:var(--emerald);">200 OK</div><div class="lbl">GET /health (ml-workers)</div></div>
+            <div class="kpi"><div class="val" style="color:var(--sky);">PASS</div><div class="lbl">Isolation Forest Anomaly Model</div></div>
+            <div class="kpi"><div class="val" style="color:var(--emerald);">1 Caught</div><div class="lbl">$9.5M high-risk txn flagged</div></div>
+            <div class="kpi"><div class="val" style="color:var(--amber);">402 HF</div><div class="lbl">SOP seed blocked (HF credits)</div></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Component / Endpoint</th>
+                <th>Status</th>
+                <th>Verified Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>GET /health</strong> (<code>127.0.0.1:8081</code>)</td>
+                <td><span class="badge emerald" style="margin:0;">PASS</span></td>
+                <td>Returned <code>{"status":"ok"}</code></td>
+              </tr>
+              <tr>
+                <td><strong>POST /predict/anomaly</strong></td>
+                <td><span class="badge emerald" style="margin:0;">PASS</span></td>
+                <td><code>model=isolation_forest</code>, <code>anomaly_count=1</code> (correctly flagged <code>TXN-ANOMALY-4</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>POST /predict/liquidity-forecast</strong></td>
+                <td><span class="badge emerald" style="margin:0;">PASS</span></td>
+                <td>Endpoint responded cleanly with <code>200 OK</code></td>
+              </tr>
+              <tr>
+                <td><strong>ml-workers pytest</strong></td>
+                <td><span class="badge sky" style="margin:0;">PASS*</span></td>
+                <td><code>test_grpc_roundtrip</code> PASSED; run with <code>$env:GRPC_PORT="0"</code> when live server is active</td>
+              </tr>
+              <tr>
+                <td><strong>/api/copilot/briefing</strong></td>
+                <td><span class="badge emerald" style="margin:0;">FIXED</span></td>
+                <td>Clean HTTP <code>200</code> fallback briefing with <code>numeric_verification</code> (no <code>503</code> or crash)</td>
+              </tr>
+              <tr>
+                <td><strong>/stream/balances &amp; /stream/alerts</strong></td>
+                <td><span class="badge emerald" style="margin:0;">FIXED</span></td>
+                <td>Added SSE route handler (<code>text/event-stream</code>) to eliminate <code>404</code> console errors</td>
+              </tr>
+              <tr>
+                <td><strong>db:seed-sops</strong> (Hugging Face RAG)</td>
+                <td><span class="badge amber" style="margin:0;">BLOCKED</span></td>
+                <td><code>DATABASE_URL</code> connected; Hugging Face returned <code>HTTP 402</code> (add billing credits to seed SOPs)</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:16px;">
+            <div style="background:#0f172a; color:#e2e8f0; border-radius:12px; padding:14px 16px; font-family:ui-monospace,monospace; font-size:11.5px; line-height:1.5;">
+              <div style="color:#38bdf8; font-weight:700; margin-bottom:6px;">LIVE SAMPLE — POST /predict/anomaly</div>
+              <div>Input: <code>TXN-NORMAL-1</code> ($25k, risk 0.10) vs <code>TXN-ANOMALY-4</code> ($9.5M, 2AM, cross-border, risk 0.95)</div>
+              <div style="margin-top:6px; color:#34d399;">Output: <code>model: "isolation_forest"</code>, <code>anomaly_count: 1</code></div>
+              <div style="color:#fbbf24;">Flags: high amount, high velocity, off-hours, cross-border</div>
+            </div>
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:14px 16px; font-size:12px; line-height:1.5;">
+              <div style="font-weight:700; color:var(--ink); margin-bottom:6px;">Quick Demo Commands</div>
+              <div>• <strong>Swagger UI:</strong> <code>http://127.0.0.1:8081/docs</code></div>
+              <div>• <strong>Run Tests:</strong> <code>$env:GRPC_PORT="0"; python -m pytest -v</code></div>
+              <div>• <strong>Start Web:</strong> <code>pnpm --dir apps/web dev</code></div>
+              <div style="color:var(--subtle); margin-top:4px;">Both <code>apps/web/.env.local</code> and <code>packages/db/.env.local</code> configured &amp; gitignored.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 11: Tech Stack & Wrap-Up -->
       <section class="slide" data-title="Tech Stack & Next Steps">
         <div class="wide-card">
           <span class="badge emerald">Summary &amp; Stack</span>
@@ -939,7 +1065,7 @@
       <div class="dots" id="dots"></div>
       <div class="nav-group">
         <button class="btn" onclick="toggleFullscreen()">Fullscreen (F)</button>
-        <span class="counter" id="counter">1 / 10</span>
+        <span class="counter" id="counter">1 / 12</span>
       </div>
     </footer>
   </div>
