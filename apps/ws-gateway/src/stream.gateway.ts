@@ -1,4 +1,4 @@
-import { Logger, type OnModuleDestroy } from '@nestjs/common';
+import { Logger, UseGuards, type OnModuleDestroy } from '@nestjs/common';
 import {
   ConnectedSocket,
   MessageBody,
@@ -8,13 +8,13 @@ import {
   type OnGatewayConnection,
   type OnGatewayInit,
 } from '@nestjs/websockets';
-import { UseGuards } from '@nestjs/common';
 import type { Server, Socket } from 'socket.io';
 import { AppService, type StreamChannel } from './app.service.js';
-import { WsAuthGuard } from './auth.guard.js';
-import type { AuthContext } from './auth.guard.js';
+import { WsAuthGuard, type AuthContext } from './auth.guard.js';
 
 const CHANNELS: StreamChannel[] = ['alerts', 'balances'];
+
+type AuthedSocket = Socket & { authContext?: AuthContext };
 
 @WebSocketGateway({
   cors: { origin: process.env.CORS_ORIGIN ?? 'http://localhost:3001', credentials: true },
@@ -27,7 +27,10 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
   @WebSocketServer()
   server!: Server;
 
-  constructor(private readonly appService: AppService) {}
+  constructor(
+    private readonly appService: AppService,
+    private readonly authGuard: WsAuthGuard,
+  ) {}
 
   afterInit() {
     for (const channel of CHANNELS) {
@@ -38,22 +41,22 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  handleConnection(client: any) {
-    // Auth is enforced by WsAuthGuard before this hook runs.
-    const authCtx = client.authContext as AuthContext | undefined;
-    if (!authCtx) {
-      this.logger.warn(`Client ${client.id} connected without auth`);
-      return;
+  async handleConnection(client: AuthedSocket) {
+    try {
+      const authCtx = await this.authGuard.authenticate(
+        (client.handshake?.headers ?? {}) as Record<string, string | string[] | undefined>,
+        client.handshake?.auth?.token,
+      );
+      client.authContext = authCtx;
+      this.logger.debug(`Client ${client.id} connected as ${authCtx.userId}`);
+    } catch {
+      this.logger.warn(`Client ${client.id} rejected: missing or invalid auth`);
+      client.disconnect(true);
     }
-    this.logger.debug(`Client ${client.id} connected as ${authCtx.userId}`);
-
-    // Attach auth context to the client for downstream use.
-    client.authContext = authCtx;
   }
 
   @SubscribeMessage('subscribe')
-  subscribe(@ConnectedSocket() client: any, @MessageBody() channel: StreamChannel) {
+  subscribe(@ConnectedSocket() client: AuthedSocket, @MessageBody() channel: StreamChannel) {
     if (!CHANNELS.includes(channel)) {
       return { ok: false, error: 'unknown channel' };
     }
@@ -62,7 +65,7 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
   }
 
   @SubscribeMessage('unsubscribe')
-  unsubscribe(@ConnectedSocket() client: any, @MessageBody() channel: StreamChannel) {
+  unsubscribe(@ConnectedSocket() client: AuthedSocket, @MessageBody() channel: StreamChannel) {
     if (CHANNELS.includes(channel)) {
       void client.leave(channel);
     }

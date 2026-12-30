@@ -40,20 +40,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+      kafka:
+        condition: service_started
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
-      kafka:
-        condition: service_started
-      redis:
-        condition: service_healthy
     networks:
       - Cash-Liquidity-network
 
@@ -120,6 +115,7 @@ services:
       - "8001:8001"
     restart: unless-stopped
     depends_on:
+      - web
       - server
       - ws-gateway
     networks:
@@ -218,11 +214,6 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\" || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
