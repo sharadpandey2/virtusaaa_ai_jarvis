@@ -25,8 +25,10 @@ export class AppService implements OnModuleDestroy {
     private readonly kafkaClient?: ClientKafka,
   ) {}
 
-  private getPool(): Pool | null {
-    if (!process.env.DATABASE_URL) return null;
+  private getPool(): Pool {
+    if (!process.env.DATABASE_URL) {
+      throw new Error('[alert-case] DATABASE_URL is not set; cannot persist alert cases.');
+    }
     if (!this.pool) {
       this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
     }
@@ -45,10 +47,8 @@ export class AppService implements OnModuleDestroy {
   }
 
   private async persistCase(record: AlertCaseRecord): Promise<void> {
-    const pool = this.getPool();
-    if (!pool) return;
     try {
-      await pool.query(
+      await this.getPool().query(
         `INSERT INTO alert_cases (case_id, entity_id, severity, category, status, summary, metadata)
          VALUES ($1, $2, $3, $4, 'OPEN', $5, $6)
          ON CONFLICT (case_id) DO NOTHING`,
@@ -61,8 +61,11 @@ export class AppService implements OnModuleDestroy {
           JSON.stringify(record.metadata),
         ],
       );
-    } catch {
-      // Allow Kafka workflow to proceed if Postgres is temporarily unreachable.
+    } catch (error) {
+      console.error(
+        `[alert-case] could not save alert case ${record.caseId} to Postgres: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
     }
   }
 

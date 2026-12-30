@@ -31,7 +31,6 @@ export interface RawIngestionEnvelope {
 @Injectable()
 export class AppService implements OnModuleDestroy {
   private pool: Pool | null = null;
-  private warned = false;
 
   constructor(
     @Optional()
@@ -39,8 +38,10 @@ export class AppService implements OnModuleDestroy {
     private readonly kafkaClient?: ClientKafka,
   ) {}
 
-  private getPool(): Pool | null {
-    if (!process.env.DATABASE_URL) return null;
+  private getPool(): Pool {
+    if (!process.env.DATABASE_URL) {
+      throw new Error('[ingestion] DATABASE_URL is not set; cannot persist transactions.');
+    }
     if (!this.pool) {
       this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
     }
@@ -58,15 +59,20 @@ export class AppService implements OnModuleDestroy {
     return 'ingestion-service ready';
   }
 
+  /**
+   * Save the transaction and its ingestion event in one transaction. Errors
+   * are logged and rethrown so the consumer does not emit a normalized event
+   * for data that was not saved.
+   */
   private async persist(
     tx: CanonicalTransaction,
     eventId: string,
     correlationId: string,
   ): Promise<void> {
-    const pool = this.getPool();
-    if (!pool) return;
+    const client = await this.getPool().connect();
     try {
-      await pool.query(
+      await client.query('BEGIN');
+      await client.query(
         `INSERT INTO cash_transactions
            (transaction_id, entity_id, account_id, amount, currency, direction, value_date, counterparty, source_format)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -83,7 +89,7 @@ export class AppService implements OnModuleDestroy {
           tx.sourceFormat,
         ],
       );
-      await pool.query(
+      await client.query(
         `INSERT INTO ingestion_events
            (event_id, transaction_id, entity_id, correlation_id, topic, normalized_payload, amount, currency, direction, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'EMITTED')
@@ -100,13 +106,15 @@ export class AppService implements OnModuleDestroy {
           tx.direction,
         ],
       );
+      await client.query('COMMIT');
     } catch (error) {
-      if (!this.warned) {
-        this.warned = true;
-        console.warn(
-          `[ingestion] could not save transaction to Postgres: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
+      await client.query('ROLLBACK').catch(() => undefined);
+      console.error(
+        `[ingestion] could not save transaction ${tx.transactionId} to Postgres: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
+    } finally {
+      client.release();
     }
   }
 
@@ -147,9 +155,11 @@ export class AppService implements OnModuleDestroy {
       process.env.VAULT_MASTER_KEY ?? 'cash-liquidity-dev-vault-key-32b';
     const encryptedEnvelope = encryptSecret(JSON.stringify(payload), vaultKey);
 
+    const saved: CanonicalTransaction[] = [];
     for (const tx of transactions) {
       const eventId = `evt-${tx.transactionId}-${Date.now()}`;
       await this.persist(tx, eventId, correlationId);
+      saved.push(tx);
       this.kafkaClient?.emit(KAFKA_TOPICS.TRANSACTIONS_NORMALIZED, {
         eventId,
         correlationId,
@@ -168,6 +178,6 @@ export class AppService implements OnModuleDestroy {
       });
     }
 
-    return { normalizedCount: transactions.length, transactions };
+    return { normalizedCount: saved.length, transactions: saved };
   }
 }

@@ -110,13 +110,32 @@ export class AppService implements OnModuleDestroy {
     return parsed.data;
   }
 
+  private parseTransactionCandidate(value: Record<string, unknown>): MatchTransaction {
+    if (typeof value.transactionId === 'string') {
+      const parsed = CanonicalTransactionSchema.safeParse({
+        ...value,
+        sourceFormat: value.sourceFormat ?? 'JSON',
+      });
+      if (!parsed.success) {
+        throw new Error(
+          `[matching-engine] invalid transaction ${value.transactionId}: ${parsed.error.issues[0]?.message ?? 'bad payload'}`,
+        );
+      }
+      return parsed.data;
+    }
+    return this.transactionFromRow(value);
+  }
+
   /**
    * Match one transaction against open ledger reference entries and save the
    * result. The reference row update and the match insert share one locked
    * transaction, so two workers cannot consume the same reference entry.
    */
-  async reconcile(input: NormalizedTxEnvelope | CanonicalTransaction): Promise<MatchResult> {
-    const tx = 'payload' in input && input.payload ? input.payload : (input as CanonicalTransaction);
+  async reconcile(
+    input: NormalizedTxEnvelope | CanonicalTransaction | MatchTransaction,
+  ): Promise<MatchResult> {
+    const tx: MatchTransaction =
+      'payload' in input && input.payload ? input.payload : (input as MatchTransaction);
     const client = await this.getPool().connect();
     let result: MatchResult;
 
@@ -249,7 +268,7 @@ export class AppService implements OnModuleDestroy {
       (typeof data.transactionId === 'string' ? data : undefined);
 
     if (candidate) {
-      return this.reconcile(this.transactionFromRow(candidate));
+      return this.reconcile(this.parseTransactionCandidate(candidate));
     }
 
     const limit = Math.min(Math.max(Number(data.limit ?? 50) || 50, 1), 200);
