@@ -16,7 +16,7 @@
     "db:watch": "turbo -F @Cash-Liquidity/db db:watch",
     "db:stop": "turbo -F @Cash-Liquidity/db db:stop",
     "db:down": "turbo -F @Cash-Liquidity/db db:down",
-    "test": "pnpm --filter web test && pnpm --filter api-service test && pnpm --filter @Cash-Liquidity/api test"
+    "test": "pnpm --filter web test && pnpm --filter api-service test && pnpm --filter worker-service test && pnpm --filter ws-gateway test && pnpm --filter @Cash-Liquidity/api test && pnpm --filter @Cash-Liquidity/contracts test && pnpm --filter @Cash-Liquidity/db test && pnpm --filter @Cash-Liquidity/financial-parsers test && pnpm --filter @Cash-Liquidity/security-vault test"
   },
   "packageManager": "pnpm@11.9.0",
   "dependencies": {

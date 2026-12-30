@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLiveStream } from "@/hooks/use-live-stream";
 
 interface AlertCaseItem {
   id: number;
@@ -30,9 +31,9 @@ export function LiveAlertCases() {
 
   useEffect(() => {
     void loadCases();
-    const timer = setInterval(() => void loadCases(), 15000);
-    return () => clearInterval(timer);
   }, [loadCases]);
+
+  useLiveStream("alerts", loadCases, { fallbackPollMs: 15000 });
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">

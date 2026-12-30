@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useLiveStream } from "@/hooks/use-live-stream";
 import type { WorkspaceEnvelope, WorkspaceKey } from "@/lib/workspace-model";
 import {
   createEmptyWorkspaceState,
@@ -139,18 +140,22 @@ export function useWorkspaceState<K extends WorkspaceKey>(workspace: K) {
 
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
-    const timer = window.setInterval(() => {
-      if (!pendingRef.current && document.visibilityState === "visible") {
-        void refresh();
-      }
-    }, POLL_INTERVAL_MS);
 
     return () => {
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
-      window.clearInterval(timer);
     };
   }, [refresh]);
+
+  useLiveStream(
+    workspace === "risk" ? "alerts" : "balances",
+    () => {
+      if (!pendingRef.current && document.visibilityState === "visible") {
+        void refresh();
+      }
+    },
+    { fallbackPollMs: POLL_INTERVAL_MS },
+  );
 
   const apply = useCallback(
     async (
