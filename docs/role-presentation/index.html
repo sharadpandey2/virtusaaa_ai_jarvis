@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treasury &amp; Cash Liquidity — 4 Login Roles Presentation</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --sky: #0284c7;
+      --cyan: #0891b2;
+      --amber: #d97706;
+      --rose: #e11d48;
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: #e2e8f0;
+      z-index: 50;
+    }
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #0891b2, #e11d48);
+      width: 14.28%;
+      transition: width 0.35s ease;
+    }
+
+    .slides {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 36px 52px 84px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Title slide */
+    .title-card {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 55%, #fff1f2 100%);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 58px 64px;
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sky);
+      background: #e0f2fe;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .title-card h1 {
+      font-size: clamp(32px, 4.4vw, 56px);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin-bottom: 18px;
+    }
+    .title-card h1 span {
+      background: linear-gradient(90deg, #0284c7, #0891b2, #e11d48);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .title-card p {
+      font-size: 18px;
+      line-height: 1.6;
+      color: var(--muted);
+      max-width: 760px;
+      margin-bottom: 34px;
+    }
+    .role-chips {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .role-chip {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .role-chip .num { font-size: 11px; font-weight: 700; color: var(--subtle); margin-bottom: 4px; }
+    .role-chip .name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+    .role-chip .dept { font-size: 12px; color: var(--muted); }
+
+    /* Two-column role slides */
+    .slide-shell {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.28fr 0.72fr;
+      gap: 28px;
+      align-items: center;
+      height: 100%;
+      max-height: 760px;
+    }
+
+    .shot-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 150px);
+    }
+    .shot-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--subtle);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
+    .dot.r { background: #fb7185; }
+    .dot.y { background: #fbbf24; }
+    .dot.g { background: #34d399; }
+    .shot-url {
+      margin-left: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 10px;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .shot-frame img {
+      width: 100%;
+      height: auto;
+      max-height: calc(100vh - 196px);
+      object-fit: contain;
+      background: #f8fafc;
+      display: block;
+    }
+
+    .info-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      overflow-y: auto;
+      max-height: calc(100vh - 150px);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .badge.sky { background: #e0f2fe; color: #0369a1; }
+    .badge.cyan { background: #cffafe; color: #0e7490; }
+    .badge.amber { background: #fef3c7; color: #b45309; }
+    .badge.rose { background: #ffe4e6; color: #be123c; }
+
+    .info-panel h2 {
+      font-size: 26px;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .info-panel .lead {
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      margin: 14px 0 8px;
+    }
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .bullet-list li {
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #1e293b;
+      padding-left: 16px;
+      position: relative;
+    }
+    .bullet-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sky);
+    }
+    .perm-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .perm {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      color: #334155;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Summary table slide */
+    .summary-card {
+      max-width: 1300px;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 40px;
+      box-shadow: var(--shadow);
+    }
+    .summary-card h2 {
+      font-size: 30px;
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+    .summary-card .sub {
+      color: var(--muted);
+      font-size: 14.5px;
+      margin-bottom: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      background: #f8fafc;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Footer controls */
+    .controls {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 62px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      z-index: 40;
+    }
+    .nav-group { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.primary { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .btn.primary:hover:not(:disabled) { background: #1e293b; }
+
+    .dots { display: flex; gap: 8px; align-items: center; }
+    .dot-btn {
+      width: 9px; height: 9px;
+      border-radius: 999px;
+      border: none;
+      background: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dot-btn.active { width: 26px; background: #0284c7; }
+    .counter { font-size: 13px; color: var(--subtle); font-weight: 600; min-width: 68px; text-align: right; }
+
+    @media (max-width: 980px) {
+      .slide { padding: 20px 18px 80px; }
+      .slide-shell { grid-template-columns: 1fr; overflow-y: auto; }
+      .role-chips { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+    <main class="slides" id="slides">
+      <!-- Slide 1: Title -->
+      <section class="slide active">
+        <div class="title-card">
+          <div class="eyebrow">Cash Liquidity &amp; Treasury Control Plane</div>
+          <h1>4 Login Roles &amp; <span>Operational Workspaces</span></h1>
+          <p>
+            A visual walkthrough of our zero-trust, role-based treasury platform—showing live dashboard screenshots and the core workflows performed by each login role.
+          </p>
+          <div class="role-chips">
+            <div class="role-chip">
+              <div class="num">ROLE 01</div>
+              <div class="name">Liquidity Manager</div>
+              <div class="dept">Treasury Front Office</div>
+            </div>
+            <div class="role-chip">
+              <div class="num">ROLE 02</div>
+              <div class="name">Recon Analyst</div>
+              <div class="dept">Treasury Middle Office</div>
+            </div>
+            <div class="role-chip">
+              <div class="num">ROLE 03</div>
+              <div class="name">Treasury Ops</div>
+              <div class="dept">Middle / Back Office</div>
+            </div>
+            <div class="role-chip">
+              <div class="num">ROLE 04</div>
+              <div class="name">Risk Controller</div>
+              <div class="dept">Risk Office</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 2: Login Hub -->
+      <section class="slide">
+        <div class="slide-shell">
+          <div class="shot-frame">
+            <div class="shot-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="shot-url">http://localhost:3001/login</span>
+            </div>
+            <img src="assets/01-login-hub.png" alt="Role Login Directory Screenshot" />
+          </div>
+          <div class="info-panel">
+            <span class="badge sky">Entry Point</span>
+            <h2>Role Login Directory</h2>
+            <p class="lead">
+              Users authenticate into a dedicated, role-locked workspace with least-privilege access enforced across navigation, APIs, and Kafka streams.
+            </p>
+            <div class="section-title">How Access Works</div>
+            <ul class="bullet-list">
+              <li>Separate login portals for all 4 treasury roles plus administrator access.</li>
+              <li>Sandbox Mode lets reviewers preview each workspace dashboard instantly.</li>
+              <li>Role isolation ensures each desk only sees its authorized tools and data.</li>
+              <li>Shared Control Tower provides Overview, Exceptions, AI Copilot, and Notifications.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 3: Liquidity Manager -->
+      <section class="slide">
+        <div class="slide-shell">
+          <div class="shot-frame">
+            <div class="shot-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="shot-url">http://localhost:3001/treasury/dashboard</span>
+            </div>
+            <img src="assets/02-liquidity-manager.png" alt="Liquidity Manager Dashboard Screenshot" />
+          </div>
+          <div class="info-panel">
+            <span class="badge sky">Role 01 • Treasury Front Office</span>
+            <h2>Intraday Liquidity Manager</h2>
+            <p class="lead">
+              Manages real-time cash balances across accounts, optimizes funding, avoids overdrafts, and ensures BCBS 248 compliance.
+            </p>
+            <div class="section-title">Work Performed</div>
+            <ul class="bullet-list">
+              <li>Monitor live <strong>Total Cash Position</strong>, <strong>Available Liquidity</strong>, and <strong>Projected Shortfalls</strong>.</li>
+              <li>Track intraday liquidity curves (Expected vs. Actual vs. Forecast bands).</li>
+              <li>Inspect Nostro &amp; Custody accounts (Deutsche Bank, Barclays, Citibank, JPMorgan).</li>
+              <li>Run forecasts, stress tests, BCBS 248 checks, and approve repo drawdowns.</li>
+            </ul>
+            <div class="section-title">Key Challenges Solved</div>
+            <ul class="bullet-list">
+              <li>No real-time cash visibility across global accounts</li>
+              <li>Unpredictable intraday cash flows &amp; costly overdraft risk</li>
+            </ul>
+            <div class="section-title">Permissions</div>
+            <div class="perm-wrap">
+              <span class="perm">liquidity:positions:read</span>
+              <span class="perm">liquidity:forecast:run</span>
+              <span class="perm">copilot:briefing:read</span>
+              <span class="perm">repo:drawdown:approve</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 4: Recon Analyst -->
+      <section class="slide">
+        <div class="slide-shell">
+          <div class="shot-frame">
+            <div class="shot-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="shot-url">http://localhost:3001/reconciliation/dashboard</span>
+            </div>
+            <img src="assets/03-recon-analyst.png" alt="Recon Analyst Dashboard Screenshot" />
+          </div>
+          <div class="info-panel">
+            <span class="badge cyan">Role 02 • Treasury Middle Office</span>
+            <h2>Nostro Reconciliation Analyst</h2>
+            <p class="lead">
+              Identifies, investigates, and resolves cash breaks between internal ledgers and bank statements (SWIFT MT / ISO 20022).
+            </p>
+            <div class="section-title">Work Performed</div>
+            <ul class="bullet-list">
+              <li>Track <strong>Auto-Match Rate</strong>, <strong>Open Cash Breaks</strong>, and <strong>Active Ingestion Feeds</strong>.</li>
+              <li>Monitor feed health across SWIFT Alliance, ISO 20022 Clearing, and SAP/Kyriba Ledger.</li>
+              <li>Investigate unmatched outgoing wires and Nostro shortfalls in the Break Queue.</li>
+              <li>Thread related events, triage live Kafka alert cases, and record resolution outcomes.</li>
+            </ul>
+            <div class="section-title">Key Challenges Solved</div>
+            <ul class="bullet-list">
+              <li>High alert volume &amp; manual cross-system data matching</li>
+              <li>Slow root-cause analysis on broken transactions</li>
+            </ul>
+            <div class="section-title">Permissions</div>
+            <div class="perm-wrap">
+              <span class="perm">ingestion:streams:read</span>
+              <span class="perm">matching:breaks:resolve</span>
+              <span class="perm">transactions:normalized:read</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 5: Settlements Specialist -->
+      <section class="slide">
+        <div class="slide-shell">
+          <div class="shot-frame">
+            <div class="shot-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="shot-url">http://localhost:3001/settlements/dashboard</span>
+            </div>
+            <img src="assets/04-settlements-specialist.png" alt="Settlements Specialist Dashboard Screenshot" />
+          </div>
+          <div class="info-panel">
+            <span class="badge amber">Role 03 • Middle / Back Office</span>
+            <h2>Treasury Operations Specialist</h2>
+            <p class="lead">
+              Monitors trade and payment settlements, initiates corridor sweeps, and ensures execution before market cut-off times.
+            </p>
+            <div class="section-title">Work Performed</div>
+            <ul class="bullet-list">
+              <li>Track <strong>Market Cut-off Windows</strong> (Fedwire Funds, CHAPS UK, TARGET2).</li>
+              <li>Operate the <strong>Dual-Control Payment Release Queue</strong> with audit status.</li>
+              <li>Inspect the <strong>Live Kafka Feed</strong> and triage upstream settlement failures.</li>
+              <li>Handle disposition routing, remediation approvals, evidence capture, and pattern feedback.</li>
+            </ul>
+            <div class="section-title">Key Challenges Solved</div>
+            <ul class="bullet-list">
+              <li>Settlement failures &amp; downstream cash shortfalls</li>
+              <li>Tight, time-critical market cut-off deadlines</li>
+            </ul>
+            <div class="section-title">Permissions</div>
+            <div class="perm-wrap">
+              <span class="perm">settlements:release:execute</span>
+              <span class="perm">corridor:sweep:initiate</span>
+              <span class="perm">matching:results:read</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 6: Risk Controller -->
+      <section class="slide">
+        <div class="slide-shell">
+          <div class="shot-frame">
+            <div class="shot-bar">
+              <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+              <span class="shot-url">http://localhost:3001/risk/dashboard</span>
+            </div>
+            <img src="assets/05-risk-controller.png" alt="Risk Controller Dashboard Screenshot" />
+          </div>
+          <div class="info-panel">
+            <span class="badge rose">Role 04 • Risk Office</span>
+            <h2>Risk Controller</h2>
+            <p class="lead">
+              Oversees enterprise liquidity risk, policy limits, model drift, regulatory reporting (BCBS 248), and operational audit trails.
+            </p>
+            <div class="section-title">Work Performed</div>
+            <ul class="bullet-list">
+              <li>Monitor <strong>Policies in Breach</strong>, <strong>Escalations Awaiting Sign-Off</strong>, and <strong>Compliance Findings</strong>.</li>
+              <li>Run high-severity risk triage and root-cause exposure analysis.</li>
+              <li>Govern policy limits, ML model risk/drift, stress testing, and BCBS 248 reports.</li>
+              <li>Perform Segregation of Duties (SoD) reviews and immutable audit verification.</li>
+            </ul>
+            <div class="section-title">Key Challenges Solved</div>
+            <ul class="bullet-list">
+              <li>Fragmented audit trails across treasury systems</li>
+              <li>Lack of predictive risk indicators &amp; complex compliance reporting</li>
+            </ul>
+            <div class="section-title">Permissions</div>
+            <div class="perm-wrap">
+              <span class="perm">anomaly:alerts:triage</span>
+              <span class="perm">graph:correlation:read</span>
+              <span class="perm">cases:escalate:write</span>
+              <span class="perm">audit:trail:verify</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 7: Summary Matrix -->
+      <section class="slide">
+        <div class="summary-card">
+          <h2>Role Responsibility Matrix</h2>
+          <p class="sub">Quick comparison of all 4 login roles, their departments, primary routes, and operational focus.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Department</th>
+                <th>Dashboard Route</th>
+                <th>Core Work</th>
+                <th>Key Permissions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Intraday Liquidity Manager</strong></td>
+                <td>Treasury Front Office</td>
+                <td><code>/treasury/dashboard</code></td>
+                <td>Cash positions, shortfall forecasts, stress testing, repo drawdowns, BCBS 248.</td>
+                <td><code>liquidity:*</code>, <code>repo:drawdown:approve</code></td>
+              </tr>
+              <tr>
+                <td><strong>Nostro Reconciliation Analyst</strong></td>
+                <td>Treasury Middle Office</td>
+                <td><code>/reconciliation/dashboard</code></td>
+                <td>SWIFT/ISO 20022 feed health, break queue, matching &amp; event threading.</td>
+                <td><code>ingestion:streams:read</code>, <code>matching:breaks:resolve</code></td>
+              </tr>
+              <tr>
+                <td><strong>Treasury Operations Specialist</strong></td>
+                <td>Middle / Back Office</td>
+                <td><code>/settlements/dashboard</code></td>
+                <td>Cut-off windows, dual-control payment releases, corridor sweeps, upstream failures.</td>
+                <td><code>settlements:release:execute</code>, <code>corridor:sweep:initiate</code></td>
+              </tr>
+              <tr>
+                <td><strong>Risk Controller</strong></td>
+                <td>Risk Office</td>
+                <td><code>/risk/dashboard</code></td>
+                <td>Policy breaches, ML anomaly triage, model drift, SoD &amp; BCBS 248 reporting.</td>
+                <td><code>anomaly:alerts:triage</code>, <code>audit:trail:verify</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="controls">
+      <div class="nav-group">
+        <button class="btn" id="prevBtn" onclick="go(-1)">← Prev</button>
+        <button class="btn primary" id="nextBtn" onclick="go(1)">Next →</button>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="nav-group">
+        <button class="btn" onclick="toggleFullscreen()">Fullscreen (F)</button>
+        <span class="counter" id="counter">1 / 7</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsWrap = document.getElementById('dots');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const counter = document.getElementById('counter');
+    const progressBar = document.getElementById('progressBar');
+    let current = 0;
+
+    slides.forEach((_, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'dot-btn' + (idx === 0 ? ' active' : '');
+      btn.ariaLabel = `Go to slide ${idx + 1}`;
+      btn.onclick = () => show(idx);
+      dotsWrap.appendChild(btn);
+    });
+
+    function show(idx) {
+      current = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === current));
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === slides.length - 1;
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    function go(delta) { show(current + delta); }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.();
+      } else {
+        document.exitFullscreen?.();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key.toLowerCase() === 'f') toggleFullscreen();
+    });
+
+    show(0);
+  </script>
+</body>
+</html>
