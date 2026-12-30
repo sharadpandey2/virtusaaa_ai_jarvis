@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Treasury &amp; Cash Liquidity — 4 Login Roles Presentation</title>
+  <title>VIRTUS AI — Treasury &amp; Cash Liquidity Roles Presentation</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -16,6 +16,7 @@
       --cyan: #0891b2;
       --amber: #d97706;
       --rose: #e11d48;
+      --emerald: #059669;
       --shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
     }
 
@@ -46,9 +47,9 @@
     }
     .progress-bar {
       height: 100%;
-      background: linear-gradient(90deg, #0284c7, #0891b2, #e11d48);
-      width: 14.28%;
-      transition: width 0.35s ease;
+      background: linear-gradient(90deg, #0284c7, #0891b2, #d97706, #e11d48);
+      width: 10%;
+      transition: width 0.3s ease;
     }
 
     .slides {
@@ -60,13 +61,13 @@
     .slide {
       position: absolute;
       inset: 0;
-      padding: 36px 52px 84px;
+      padding: 28px 46px 78px;
       display: none;
       flex-direction: column;
       justify-content: center;
       opacity: 0;
       transform: translateY(10px);
-      transition: opacity 0.28s ease, transform 0.28s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
     .slide.active {
       display: flex;
@@ -76,13 +77,13 @@
 
     /* Title slide */
     .title-card {
-      max-width: 1180px;
+      max-width: 1220px;
       width: 100%;
       margin: 0 auto;
-      background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 55%, #fff1f2 100%);
+      background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 52%, #fff1f2 100%);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 58px 64px;
+      padding: 46px 56px;
       box-shadow: var(--shadow);
     }
     .eyebrow {
@@ -97,13 +98,13 @@
       background: #e0f2fe;
       padding: 6px 14px;
       border-radius: 999px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     .title-card h1 {
-      font-size: clamp(32px, 4.4vw, 56px);
-      line-height: 1.08;
+      font-size: clamp(32px, 4.2vw, 54px);
+      line-height: 1.06;
       letter-spacing: -0.025em;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .title-card h1 span {
       background: linear-gradient(90deg, #0284c7, #0891b2, #e11d48);
@@ -111,35 +112,58 @@
       -webkit-text-fill-color: transparent;
     }
     .title-card p {
-      font-size: 18px;
-      line-height: 1.6;
+      font-size: 17px;
+      line-height: 1.55;
       color: var(--muted);
-      max-width: 760px;
-      margin-bottom: 34px;
+      max-width: 780px;
+      margin-bottom: 24px;
     }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .val { font-size: 22px; font-weight: 800; color: var(--ink); font-family: ui-monospace, monospace; }
+    .kpi .lbl { font-size: 11.5px; color: var(--subtle); margin-top: 2px; }
+
     .role-chips {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
+      gap: 12px;
     }
     .role-chip {
-      background: rgba(255, 255, 255, 0.9);
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .role-chip .num { font-size: 11px; font-weight: 700; color: var(--subtle); margin-bottom: 4px; }
-    .role-chip .name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
-    .role-chip .dept { font-size: 12px; color: var(--muted); }
+    .role-chip:hover {
+      transform: translateY(-2px);
+      border-color: var(--sky);
+      box-shadow: 0 10px 24px rgba(2, 132, 199, 0.12);
+    }
+    .role-chip .num { font-size: 10.5px; font-weight: 700; color: var(--subtle); margin-bottom: 3px; }
+    .role-chip .name { font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 2px; }
+    .role-chip .dept { font-size: 11.5px; color: var(--muted); }
 
     /* Two-column role slides */
     .slide-shell {
-      max-width: 1360px;
+      max-width: 1380px;
       width: 100%;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.28fr 0.72fr;
-      gap: 28px;
+      grid-template-columns: 1.26fr 0.74fr;
+      gap: 24px;
       align-items: center;
       height: 100%;
       max-height: 760px;
@@ -153,16 +177,16 @@
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 150px);
+      max-height: calc(100vh - 135px);
     }
     .shot-bar {
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 10px 14px;
+      padding: 9px 14px;
       background: #f8fafc;
       border-bottom: 1px solid var(--border);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--subtle);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
@@ -181,77 +205,86 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .zoom-hint {
+      font-size: 10.5px;
+      color: var(--sky);
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
     .shot-frame img {
       width: 100%;
       height: auto;
-      max-height: calc(100vh - 196px);
+      max-height: calc(100vh - 182px);
       object-fit: contain;
       background: #f8fafc;
       display: block;
+      cursor: zoom-in;
     }
 
     .info-panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 26px 28px;
+      padding: 22px 24px;
       box-shadow: var(--shadow);
       overflow-y: auto;
-      max-height: calc(100vh - 150px);
+      max-height: calc(100vh - 135px);
     }
     .badge {
       display: inline-block;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       padding: 4px 10px;
       border-radius: 999px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .badge.sky { background: #e0f2fe; color: #0369a1; }
     .badge.cyan { background: #cffafe; color: #0e7490; }
     .badge.amber { background: #fef3c7; color: #b45309; }
     .badge.rose { background: #ffe4e6; color: #be123c; }
+    .badge.emerald { background: #d1fae5; color: #047857; }
 
     .info-panel h2 {
-      font-size: 26px;
+      font-size: 24px;
       line-height: 1.18;
       letter-spacing: -0.02em;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
     .info-panel .lead {
-      font-size: 14px;
-      line-height: 1.55;
+      font-size: 13.5px;
+      line-height: 1.5;
       color: var(--muted);
-      margin-bottom: 18px;
+      margin-bottom: 12px;
     }
     .section-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--subtle);
-      margin: 14px 0 8px;
+      margin: 12px 0 6px;
     }
     .bullet-list {
       list-style: none;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .bullet-list li {
-      font-size: 13.5px;
-      line-height: 1.42;
+      font-size: 12.8px;
+      line-height: 1.4;
       color: #1e293b;
-      padding-left: 16px;
+      padding-left: 14px;
       position: relative;
     }
     .bullet-list li::before {
       content: "";
       position: absolute;
       left: 0;
-      top: 7px;
+      top: 6px;
       width: 6px;
       height: 6px;
       border-radius: 50%;
@@ -260,52 +293,131 @@
     .perm-wrap {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
     .perm {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
+      font-size: 10.5px;
       background: #f1f5f9;
       border: 1px solid var(--border);
       color: #334155;
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 6px;
     }
 
-    /* Summary table slide */
-    .summary-card {
+    /* Full-width content cards */
+    .wide-card {
       max-width: 1300px;
       width: 100%;
       margin: 0 auto;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 36px 40px;
+      padding: 32px 38px;
       box-shadow: var(--shadow);
+      max-height: calc(100vh - 135px);
+      overflow-y: auto;
     }
-    .summary-card h2 {
-      font-size: 30px;
-      margin-bottom: 6px;
+    .wide-card h2 {
+      font-size: 28px;
       letter-spacing: -0.02em;
+      margin-bottom: 6px;
     }
-    .summary-card .sub {
+    .wide-card .sub {
       color: var(--muted);
-      font-size: 14.5px;
-      margin-bottom: 24px;
+      font-size: 14px;
+      margin-bottom: 22px;
+    }
+
+    /* Architecture grid */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .arch-box {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .arch-box h3 { font-size: 14px; margin-bottom: 6px; }
+    .arch-box p { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+
+    /* Simulator */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 20px;
+    }
+    .sim-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .sim-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 13px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sim-btn:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+    .sim-btn .act-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .sim-btn .act-route { font-size: 11px; color: var(--subtle); margin-top: 3px; }
+    .sim-log {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      min-height: 250px;
+      max-height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-entry {
+      background: rgba(255,255,255,0.06);
+      border-left: 3px solid #38bdf8;
+      padding: 8px 10px;
+      border-radius: 6px;
+      line-height: 1.4;
+    }
+    .log-entry .meta { font-size: 10.5px; color: #94a3b8; }
+
+    /* Table */
+    .filter-input {
+      width: 100%;
+      max-width: 340px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      font-size: 13px;
+      margin-bottom: 14px;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13.5px;
+      font-size: 13px;
     }
     th, td {
       text-align: left;
-      padding: 13px 14px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
     th {
-      font-size: 11.5px;
+      font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--subtle);
@@ -313,53 +425,119 @@
     }
     tr:last-child td { border-bottom: none; }
 
+    /* Stack cards */
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .stack-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      background: #f8fafc;
+    }
+    .stack-box h3 { font-size: 14px; margin-bottom: 6px; }
+    .stack-box ul { list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); }
+
     /* Footer controls */
     .controls {
       position: fixed;
       bottom: 0; left: 0; right: 0;
-      height: 62px;
-      background: rgba(255, 255, 255, 0.9);
+      height: 58px;
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 28px;
+      padding: 0 24px;
       z-index: 40;
     }
-    .nav-group { display: flex; align-items: center; gap: 10px; }
+    .nav-group { display: flex; align-items: center; gap: 8px; }
     .btn {
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--ink);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 9px;
+      padding: 6px 12px;
+      border-radius: 8px;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
+      transition: background 0.15s ease;
     }
-    .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn:hover:not(:disabled) { background: #f1f5f9; }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn.primary { background: #0f172a; color: #ffffff; border-color: #0f172a; }
     .btn.primary:hover:not(:disabled) { background: #1e293b; }
 
-    .dots { display: flex; gap: 8px; align-items: center; }
+    .dots { display: flex; gap: 6px; align-items: center; }
     .dot-btn {
-      width: 9px; height: 9px;
+      width: 8px; height: 8px;
       border-radius: 999px;
       border: none;
       background: #cbd5e1;
       cursor: pointer;
       transition: all 0.2s ease;
     }
-    .dot-btn.active { width: 26px; background: #0284c7; }
-    .counter { font-size: 13px; color: var(--subtle); font-weight: 600; min-width: 68px; text-align: right; }
+    .dot-btn.active { width: 22px; background: #0284c7; }
+    .counter { font-size: 12.5px; color: var(--subtle); font-weight: 600; min-width: 58px; text-align: right; }
 
+    /* Lightbox & Overview Modals */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 28px;
+    }
+    .modal.open { display: flex; }
+    .modal img {
+      max-width: 96vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+      background: #ffffff;
+    }
+    .overview-box {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 24px;
+      max-width: 920px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .ov-item {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .ov-item:hover { border-color: var(--sky); background: #e0f2fe; }
+    .ov-item.active { border-color: var(--sky); background: #e0f2fe; }
+
+    @media print {
+      body { overflow: visible; }
+      .progress-track, .controls { display: none !important; }
+      .slide { position: static; display: flex !important; opacity: 1 !important; transform: none !important; page-break-after: always; }
+    }
     @media (max-width: 980px) {
-      .slide { padding: 20px 18px 80px; }
-      .slide-shell { grid-template-columns: 1fr; overflow-y: auto; }
-      .role-chips { grid-template-columns: repeat(2, 1fr); }
+      .slide { padding: 18px 16px 76px; }
+      .slide-shell, .sim-grid, .arch-grid, .stack-grid { grid-template-columns: 1fr; }
+      .kpi-strip, .role-chips { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -369,92 +547,129 @@
 
     <main class="slides" id="slides">
       <!-- Slide 1: Title -->
-      <section class="slide active">
+      <section class="slide active" data-title="Title & Overview">
         <div class="title-card">
-          <div class="eyebrow">Cash Liquidity &amp; Treasury Control Plane</div>
-          <h1>4 Login Roles &amp; <span>Operational Workspaces</span></h1>
+          <div class="eyebrow">VIRTUS AI • Cash &amp; Liquidity Control Plane</div>
+          <h1>4 Login Roles &amp; <span>Live Cross-Role Workflows</span></h1>
           <p>
-            A visual walkthrough of our zero-trust, role-based treasury platform—showing live dashboard screenshots and the core workflows performed by each login role.
+            An interactive, working presentation of our zero-trust treasury platform — featuring real dashboard screenshots, role responsibilities, permission scopes, and a live cross-role workflow simulator.
           </p>
+          <div class="kpi-strip">
+            <div class="kpi"><div class="val">4 Roles</div><div class="lbl">Dedicated RBAC workspaces</div></div>
+            <div class="kpi"><div class="val">38 Actions</div><div class="lbl">Live workspace API mutations</div></div>
+            <div class="kpi"><div class="val">BCBS 248</div><div class="lbl">Intraday compliance &amp; audit</div></div>
+            <div class="kpi"><div class="val">Real-Time</div><div class="lbl">Kafka + Cross-Role Handoff Bus</div></div>
+          </div>
           <div class="role-chips">
-            <div class="role-chip">
-              <div class="num">ROLE 01</div>
+            <button class="role-chip" onclick="show(3)">
+              <div class="num">ROLE 01 →</div>
               <div class="name">Liquidity Manager</div>
               <div class="dept">Treasury Front Office</div>
-            </div>
-            <div class="role-chip">
-              <div class="num">ROLE 02</div>
+            </button>
+            <button class="role-chip" onclick="show(4)">
+              <div class="num">ROLE 02 →</div>
               <div class="name">Recon Analyst</div>
               <div class="dept">Treasury Middle Office</div>
-            </div>
-            <div class="role-chip">
-              <div class="num">ROLE 03</div>
+            </button>
+            <button class="role-chip" onclick="show(5)">
+              <div class="num">ROLE 03 →</div>
               <div class="name">Treasury Ops</div>
               <div class="dept">Middle / Back Office</div>
-            </div>
-            <div class="role-chip">
-              <div class="num">ROLE 04</div>
+            </button>
+            <button class="role-chip" onclick="show(6)">
+              <div class="num">ROLE 04 →</div>
               <div class="name">Risk Controller</div>
               <div class="dept">Risk Office</div>
-            </div>
+            </button>
           </div>
         </div>
       </section>
 
       <!-- Slide 2: Login Hub -->
-      <section class="slide">
+      <section class="slide" data-title="Role Login Directory">
         <div class="slide-shell">
           <div class="shot-frame">
             <div class="shot-bar">
               <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
               <span class="shot-url">http://localhost:3001/login</span>
+              <span class="zoom-hint" onclick="openLightbox('assets/01-login-hub.png')">Click image to zoom</span>
             </div>
-            <img src="assets/01-login-hub.png" alt="Role Login Directory Screenshot" />
+            <img src="assets/01-login-hub.png" alt="Role Login Directory Screenshot" onclick="openLightbox(this.src)" />
           </div>
           <div class="info-panel">
             <span class="badge sky">Entry Point</span>
             <h2>Role Login Directory</h2>
             <p class="lead">
-              Users authenticate into a dedicated, role-locked workspace with least-privilege access enforced across navigation, APIs, and Kafka streams.
+              Users sign into a dedicated, role-locked workspace with least-privilege access enforced across UI navigation, REST APIs, and event streams.
             </p>
-            <div class="section-title">How Access Works</div>
+            <div class="section-title">Key Capabilities</div>
             <ul class="bullet-list">
               <li>Separate login portals for all 4 treasury roles plus administrator access.</li>
-              <li>Sandbox Mode lets reviewers preview each workspace dashboard instantly.</li>
-              <li>Role isolation ensures each desk only sees its authorized tools and data.</li>
-              <li>Shared Control Tower provides Overview, Exceptions, AI Copilot, and Notifications.</li>
+              <li><strong>Sandbox Mode</strong> lets reviewers preview any role dashboard immediately.</li>
+              <li>Zero-trust RBAC routes each role to its authorized desk and sidebar menus.</li>
+              <li>Shared Control Tower connects Overview, Exceptions, AI Copilot, and Notifications.</li>
             </ul>
           </div>
         </div>
       </section>
 
-      <!-- Slide 3: Liquidity Manager -->
-      <section class="slide">
+      <!-- Slide 3: Architecture -->
+      <section class="slide" data-title="System Architecture & Event Flow">
+        <div class="wide-card">
+          <span class="badge emerald">End-to-End Architecture</span>
+          <h2>How Data Flows Between All 4 Roles</h2>
+          <p class="sub">Actions taken in one role's dashboard propagate instantly to downstream desks through our shared backend and cross-role event bus.</p>
+          <div class="arch-grid">
+            <div class="arch-box">
+              <h3>1. Next.js Role UIs</h3>
+              <p>4 isolated workspaces (<code>/treasury</code>, <code>/reconciliation</code>, <code>/settlements</code>, <code>/risk</code>) with interactive action buttons and toast feedback.</p>
+            </div>
+            <div class="arch-box">
+              <h3>2. Cross-Role Handoff Bus</h3>
+              <p><code>cross-role-bus.ts</code> broadcasts live handoffs via <code>BroadcastChannel</code> + <code>localStorage</code> so open tabs update instantly with an <strong>Ack</strong> banner.</p>
+            </div>
+            <div class="arch-box">
+              <h3>3. Workspace API Store</h3>
+              <p><code>GET/POST /api/workspaces/[workspace]</code> handles 38 server-side mutations backed by Postgres (<code>workspace-actions.ts</code>).</p>
+            </div>
+            <div class="arch-box">
+              <h3>4. Streaming &amp; ML Workers</h3>
+              <p>Kafka microservices, WS gateway, Temporal workflows, and ML anomaly/RAG workers feed live alert cases into Recon &amp; Risk.</p>
+            </div>
+          </div>
+          <div class="section-title">Typical Handoff Chain</div>
+          <p style="font-size: 13.5px; color: var(--muted); line-height: 1.6;">
+            <strong>Liquidity Manager</strong> spots a shortfall &rarr; clicks <em>Request Repo Funding</em> &rarr;
+            <strong>Settlements</strong> receives it &rarr; verifies cut-off &amp; clicks <em>Notify Recon</em> &rarr;
+            <strong>Recon Analyst</strong> resolves or clicks <em>Escalate</em> &rarr;
+            <strong>Risk Controller</strong> clicks <em>Approve</em> or <em>Return</em> and broadcasts BCBS 248 audit checks.
+          </p>
+        </div>
+      </section>
+
+      <!-- Slide 4: Liquidity Manager -->
+      <section class="slide" data-title="Role 01: Liquidity Manager">
         <div class="slide-shell">
           <div class="shot-frame">
             <div class="shot-bar">
               <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
               <span class="shot-url">http://localhost:3001/treasury/dashboard</span>
+              <span class="zoom-hint" onclick="openLightbox('assets/02-liquidity-manager.png')">Zoom</span>
             </div>
-            <img src="assets/02-liquidity-manager.png" alt="Liquidity Manager Dashboard Screenshot" />
+            <img src="assets/02-liquidity-manager.png" alt="Liquidity Manager Dashboard" onclick="openLightbox(this.src)" />
           </div>
           <div class="info-panel">
             <span class="badge sky">Role 01 • Treasury Front Office</span>
             <h2>Intraday Liquidity Manager</h2>
             <p class="lead">
-              Manages real-time cash balances across accounts, optimizes funding, avoids overdrafts, and ensures BCBS 248 compliance.
+              Manages real-time cash balances across Nostro &amp; custody accounts, optimizes funding, avoids overdrafts, and ensures BCBS 248 compliance.
             </p>
-            <div class="section-title">Work Performed</div>
+            <div class="section-title">Interactive Buttons Added</div>
             <ul class="bullet-list">
-              <li>Monitor live <strong>Total Cash Position</strong>, <strong>Available Liquidity</strong>, and <strong>Projected Shortfalls</strong>.</li>
-              <li>Track intraday liquidity curves (Expected vs. Actual vs. Forecast bands).</li>
-              <li>Inspect Nostro &amp; Custody accounts (Deutsche Bank, Barclays, Citibank, JPMorgan).</li>
-              <li>Run forecasts, stress tests, BCBS 248 checks, and approve repo drawdowns.</li>
-            </ul>
-            <div class="section-title">Key Challenges Solved</div>
-            <ul class="bullet-list">
-              <li>No real-time cash visibility across global accounts</li>
-              <li>Unpredictable intraday cash flows &amp; costly overdraft risk</li>
+              <li><strong>Run Forecast</strong> — recalculates shortfall curve &amp; notifies Risk Controller.</li>
+              <li><strong>Request Repo Funding</strong> — sends drawdown request to Settlements.</li>
+              <li><strong>Sweep</strong> (per account) — triggers corridor sweep to Settlements.</li>
+              <li><strong>Flag</strong> (per account) — raises buffer watch directly to Risk Controller.</li>
             </ul>
             <div class="section-title">Permissions</div>
             <div class="perm-wrap">
@@ -467,15 +682,16 @@
         </div>
       </section>
 
-      <!-- Slide 4: Recon Analyst -->
-      <section class="slide">
+      <!-- Slide 5: Recon Analyst -->
+      <section class="slide" data-title="Role 02: Recon Analyst">
         <div class="slide-shell">
           <div class="shot-frame">
             <div class="shot-bar">
               <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
               <span class="shot-url">http://localhost:3001/reconciliation/dashboard</span>
+              <span class="zoom-hint" onclick="openLightbox('assets/03-recon-analyst.png')">Zoom</span>
             </div>
-            <img src="assets/03-recon-analyst.png" alt="Recon Analyst Dashboard Screenshot" />
+            <img src="assets/03-recon-analyst.png" alt="Recon Analyst Dashboard" onclick="openLightbox(this.src)" />
           </div>
           <div class="info-panel">
             <span class="badge cyan">Role 02 • Treasury Middle Office</span>
@@ -483,17 +699,12 @@
             <p class="lead">
               Identifies, investigates, and resolves cash breaks between internal ledgers and bank statements (SWIFT MT / ISO 20022).
             </p>
-            <div class="section-title">Work Performed</div>
+            <div class="section-title">Interactive Buttons Added</div>
             <ul class="bullet-list">
-              <li>Track <strong>Auto-Match Rate</strong>, <strong>Open Cash Breaks</strong>, and <strong>Active Ingestion Feeds</strong>.</li>
-              <li>Monitor feed health across SWIFT Alliance, ISO 20022 Clearing, and SAP/Kyriba Ledger.</li>
-              <li>Investigate unmatched outgoing wires and Nostro shortfalls in the Break Queue.</li>
-              <li>Thread related events, triage live Kafka alert cases, and record resolution outcomes.</li>
-            </ul>
-            <div class="section-title">Key Challenges Solved</div>
-            <ul class="bullet-list">
-              <li>High alert volume &amp; manual cross-system data matching</li>
-              <li>Slow root-cause analysis on broken transactions</li>
+              <li><strong>Re-sync</strong> (per feed) — re-syncs SWIFT/ISO 20022/ERP feed &amp; notifies Treasury.</li>
+              <li><strong>Resolve</strong> (per break) — clears cash break &amp; notifies Liquidity Manager.</li>
+              <li><strong>Escalate</strong> (per break) — escalates unresolved break to Risk Controller.</li>
+              <li><strong>Live Alert Cases</strong> — triages Kafka-sourced reconciliation exceptions.</li>
             </ul>
             <div class="section-title">Permissions</div>
             <div class="perm-wrap">
@@ -505,15 +716,16 @@
         </div>
       </section>
 
-      <!-- Slide 5: Settlements Specialist -->
-      <section class="slide">
+      <!-- Slide 6: Settlements Specialist -->
+      <section class="slide" data-title="Role 03: Treasury Ops">
         <div class="slide-shell">
           <div class="shot-frame">
             <div class="shot-bar">
               <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
               <span class="shot-url">http://localhost:3001/settlements/dashboard</span>
+              <span class="zoom-hint" onclick="openLightbox('assets/04-settlements-specialist.png')">Zoom</span>
             </div>
-            <img src="assets/04-settlements-specialist.png" alt="Settlements Specialist Dashboard Screenshot" />
+            <img src="assets/04-settlements-specialist.png" alt="Settlements Specialist Dashboard" onclick="openLightbox(this.src)" />
           </div>
           <div class="info-panel">
             <span class="badge amber">Role 03 • Middle / Back Office</span>
@@ -521,17 +733,12 @@
             <p class="lead">
               Monitors trade and payment settlements, initiates corridor sweeps, and ensures execution before market cut-off times.
             </p>
-            <div class="section-title">Work Performed</div>
+            <div class="section-title">Interactive Buttons Added</div>
             <ul class="bullet-list">
-              <li>Track <strong>Market Cut-off Windows</strong> (Fedwire Funds, CHAPS UK, TARGET2).</li>
-              <li>Operate the <strong>Dual-Control Payment Release Queue</strong> with audit status.</li>
-              <li>Inspect the <strong>Live Kafka Feed</strong> and triage upstream settlement failures.</li>
-              <li>Handle disposition routing, remediation approvals, evidence capture, and pattern feedback.</li>
-            </ul>
-            <div class="section-title">Key Challenges Solved</div>
-            <ul class="bullet-list">
-              <li>Settlement failures &amp; downstream cash shortfalls</li>
-              <li>Tight, time-critical market cut-off deadlines</li>
+              <li><strong>Request Funds</strong> (per cut-off) — asks Liquidity Manager for Fedwire/CHAPS/TARGET2 funding.</li>
+              <li><strong>Notify Recon</strong> (per cut-off) — triggers matching check before deadline.</li>
+              <li><strong>Dual-Control Release</strong> — approves queued payments with audit signature.</li>
+              <li><strong>Live Kafka Feed</strong> — send sample &amp; high-value payments directly.</li>
             </ul>
             <div class="section-title">Permissions</div>
             <div class="perm-wrap">
@@ -543,15 +750,16 @@
         </div>
       </section>
 
-      <!-- Slide 6: Risk Controller -->
-      <section class="slide">
+      <!-- Slide 7: Risk Controller -->
+      <section class="slide" data-title="Role 04: Risk Controller">
         <div class="slide-shell">
           <div class="shot-frame">
             <div class="shot-bar">
               <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
               <span class="shot-url">http://localhost:3001/risk/dashboard</span>
+              <span class="zoom-hint" onclick="openLightbox('assets/05-risk-controller.png')">Zoom</span>
             </div>
-            <img src="assets/05-risk-controller.png" alt="Risk Controller Dashboard Screenshot" />
+            <img src="assets/05-risk-controller.png" alt="Risk Controller Dashboard" onclick="openLightbox(this.src)" />
           </div>
           <div class="info-panel">
             <span class="badge rose">Role 04 • Risk Office</span>
@@ -559,17 +767,12 @@
             <p class="lead">
               Oversees enterprise liquidity risk, policy limits, model drift, regulatory reporting (BCBS 248), and operational audit trails.
             </p>
-            <div class="section-title">Work Performed</div>
+            <div class="section-title">Interactive Buttons Added</div>
             <ul class="bullet-list">
-              <li>Monitor <strong>Policies in Breach</strong>, <strong>Escalations Awaiting Sign-Off</strong>, and <strong>Compliance Findings</strong>.</li>
-              <li>Run high-severity risk triage and root-cause exposure analysis.</li>
-              <li>Govern policy limits, ML model risk/drift, stress testing, and BCBS 248 reports.</li>
-              <li>Perform Segregation of Duties (SoD) reviews and immutable audit verification.</li>
-            </ul>
-            <div class="section-title">Key Challenges Solved</div>
-            <ul class="bullet-list">
-              <li>Fragmented audit trails across treasury systems</li>
-              <li>Lack of predictive risk indicators &amp; complex compliance reporting</li>
+              <li><strong>Broadcast Audit Check</strong> — pushes BCBS 248 checkpoint to all 3 desks.</li>
+              <li><strong>Clear Policy Limits</strong> — notifies Liquidity Manager of buffer clearance.</li>
+              <li><strong>Approve</strong> (per escalation) — clears &amp; forwards to Settlements.</li>
+              <li><strong>Return</strong> (per escalation) — sends back to Recon Analyst for review.</li>
             </ul>
             <div class="section-title">Permissions</div>
             <div class="perm-wrap">
@@ -582,18 +785,72 @@
         </div>
       </section>
 
-      <!-- Slide 7: Summary Matrix -->
-      <section class="slide">
-        <div class="summary-card">
-          <h2>Role Responsibility Matrix</h2>
-          <p class="sub">Quick comparison of all 4 login roles, their departments, primary routes, and operational focus.</p>
-          <table>
+      <!-- Slide 8: Live Simulator -->
+      <section class="slide" data-title="Interactive Cross-Role Simulator">
+        <div class="wide-card">
+          <span class="badge sky">Working Interactive Demo</span>
+          <h2>Cross-Role Handoff Simulator</h2>
+          <p class="sub">Click any button below to simulate how actions in one role immediately flow to another — mirroring the live app's <code>cross-role-bus.ts</code>.</p>
+          <div class="sim-grid">
+            <div class="sim-actions">
+              <button class="sim-btn" onclick="sim('Liquidity Manager', 'Settlements', 'Repo Drawdown Requested ($5.0M USD)', '#0284c7')">
+                <div class="act-title">Request Repo Funding</div>
+                <div class="act-route">Liquidity Manager → Settlements</div>
+              </button>
+              <button class="sim-btn" onclick="sim('Liquidity Manager', 'Risk Controller', 'Buffer Watch Flagged: Deutsche Bank', '#0284c7')">
+                <div class="act-title">Flag Nostro Buffer</div>
+                <div class="act-route">Liquidity Manager → Risk Controller</div>
+              </button>
+              <button class="sim-btn" onclick="sim('Recon Analyst', 'Liquidity Manager', 'Break Resolved: $5.0M Nostro Shortfall', '#0891b2')">
+                <div class="act-title">Resolve Cash Break</div>
+                <div class="act-route">Recon Analyst → Liquidity Manager</div>
+              </button>
+              <button class="sim-btn" onclick="sim('Recon Analyst', 'Risk Controller', 'Escalated Break: GBP 350K Unmatched Wire', '#0891b2')">
+                <div class="act-title">Escalate Break</div>
+                <div class="act-route">Recon Analyst → Risk Controller</div>
+              </button>
+              <button class="sim-btn" onclick="sim('Settlements', 'Recon Analyst', 'Cut-off Check: Fedwire 15:00 UTC', '#d97706')">
+                <div class="act-title">Notify Recon (Cut-off)</div>
+                <div class="act-route">Settlements → Recon Analyst</div>
+              </button>
+              <button class="sim-btn" onclick="sim('Risk Controller', 'All 3 Desks', 'BCBS 248 Audit Checkpoint Broadcast', '#e11d48')">
+                <div class="act-title">Broadcast Audit Check</div>
+                <div class="act-route">Risk Controller → All Desks</div>
+              </button>
+              <button class="sim-btn" onclick="runFullFlow()" style="grid-column: span 2; background: #0f172a; color: #fff; border-color: #0f172a;">
+                <div class="act-title" style="color:#fff;">▶ Run Full 4-Role End-to-End Flow</div>
+                <div class="act-route" style="color:#94a3b8;">Triggers Liquidity → Settlements → Recon → Risk automatically</div>
+              </button>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:12px; font-weight:700; color:var(--subtle); text-transform:uppercase;">Live Event Log</span>
+                <button class="btn" onclick="document.getElementById('simLog').innerHTML = ''">Clear Log</button>
+              </div>
+              <div class="sim-log" id="simLog">
+                <div class="log-entry" style="border-left-color:#10b981;">
+                  <div>Ready. Click any action button on the left to watch a live handoff.</div>
+                  <div class="meta">Simulator initialized</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide 9: Searchable Matrix -->
+      <section class="slide" data-title="Searchable Role Matrix">
+        <div class="wide-card">
+          <h2>Role Responsibility &amp; Permission Matrix</h2>
+          <p class="sub">Filter by role, department, route, or permission keyword.</p>
+          <input type="text" class="filter-input" id="matrixFilter" placeholder="Filter roles (e.g. risk, swift, sweep, bcbs)…" oninput="filterMatrix(this.value)" />
+          <table id="matrixTable">
             <thead>
               <tr>
                 <th>Role</th>
                 <th>Department</th>
                 <th>Dashboard Route</th>
-                <th>Core Work</th>
+                <th>Core Work &amp; Buttons</th>
                 <th>Key Permissions</th>
               </tr>
             </thead>
@@ -602,32 +859,72 @@
                 <td><strong>Intraday Liquidity Manager</strong></td>
                 <td>Treasury Front Office</td>
                 <td><code>/treasury/dashboard</code></td>
-                <td>Cash positions, shortfall forecasts, stress testing, repo drawdowns, BCBS 248.</td>
+                <td>Cash positions, shortfall forecasts, Run Forecast, Request Repo Funding, Sweep, Flag.</td>
                 <td><code>liquidity:*</code>, <code>repo:drawdown:approve</code></td>
               </tr>
               <tr>
                 <td><strong>Nostro Reconciliation Analyst</strong></td>
                 <td>Treasury Middle Office</td>
                 <td><code>/reconciliation/dashboard</code></td>
-                <td>SWIFT/ISO 20022 feed health, break queue, matching &amp; event threading.</td>
+                <td>SWIFT/ISO 20022 feed health, Re-sync, Resolve break, Escalate break, live alert triage.</td>
                 <td><code>ingestion:streams:read</code>, <code>matching:breaks:resolve</code></td>
               </tr>
               <tr>
                 <td><strong>Treasury Operations Specialist</strong></td>
                 <td>Middle / Back Office</td>
                 <td><code>/settlements/dashboard</code></td>
-                <td>Cut-off windows, dual-control payment releases, corridor sweeps, upstream failures.</td>
+                <td>Cut-off windows, Request Funds, Notify Recon, Dual-Control Release, Live Kafka Feed.</td>
                 <td><code>settlements:release:execute</code>, <code>corridor:sweep:initiate</code></td>
               </tr>
               <tr>
                 <td><strong>Risk Controller</strong></td>
                 <td>Risk Office</td>
                 <td><code>/risk/dashboard</code></td>
-                <td>Policy breaches, ML anomaly triage, model drift, SoD &amp; BCBS 248 reporting.</td>
+                <td>Policy breaches, Broadcast Audit Check, Clear Policy Limits, Approve/Return escalations.</td>
                 <td><code>anomaly:alerts:triage</code>, <code>audit:trail:verify</code></td>
               </tr>
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <!-- Slide 10: Tech Stack & Wrap-Up -->
+      <section class="slide" data-title="Tech Stack & Next Steps">
+        <div class="wide-card">
+          <span class="badge emerald">Summary &amp; Stack</span>
+          <h2>Platform Stack &amp; Actions</h2>
+          <p class="sub">Everything running in <code>virtusaaa_ai_jarvis</code> (branch <code>feat/workspace-live-updates</code>).</p>
+          <div class="stack-grid">
+            <div class="stack-box">
+              <h3>Frontend</h3>
+              <ul>
+                <li>Next.js 16 App Router + React 19</li>
+                <li>Tailwind CSS + Lucide Icons + Sonner Toasts</li>
+                <li>Cross-Role Event Bus (<code>BroadcastChannel</code>)</li>
+              </ul>
+            </div>
+            <div class="stack-box">
+              <h3>Backend &amp; Streaming</h3>
+              <ul>
+                <li>7 Kafka Microservices + WS Gateway</li>
+                <li>Shared Postgres Workspace Store (38 actions)</li>
+                <li>Temporal workflows + ML Workers</li>
+              </ul>
+            </div>
+            <div class="stack-box">
+              <h3>Quality &amp; Security</h3>
+              <ul>
+                <li>Zero-Trust RBAC + Dual-Control Release</li>
+                <li>Unit tests across API, Worker, WS &amp; DB</li>
+                <li>k6 load test script in <code>infra/load-tests/</code></li>
+              </ul>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn primary" onclick="show(0)">↺ Restart Presentation</button>
+            <button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+            <button class="btn" onclick="show(7)">⚡ Jump to Live Simulator</button>
+          </div>
         </div>
       </section>
     </main>
@@ -636,36 +933,66 @@
       <div class="nav-group">
         <button class="btn" id="prevBtn" onclick="go(-1)">← Prev</button>
         <button class="btn primary" id="nextBtn" onclick="go(1)">Next →</button>
+        <button class="btn" onclick="openOverview()">Slides (G)</button>
+        <button class="btn" id="autoBtn" onclick="toggleAuto()">▶ Auto (P)</button>
       </div>
       <div class="dots" id="dots"></div>
       <div class="nav-group">
         <button class="btn" onclick="toggleFullscreen()">Fullscreen (F)</button>
-        <span class="counter" id="counter">1 / 7</span>
+        <span class="counter" id="counter">1 / 10</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div class="modal" id="lightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" src="" alt="Expanded Screenshot" />
+  </div>
+
+  <!-- Overview Grid Modal -->
+  <div class="modal" id="overviewModal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="overview-box">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="font-size:18px;">Jump to Slide</h3>
+        <button class="btn" onclick="document.getElementById('overviewModal').classList.remove('open')">Close</button>
+      </div>
+      <div class="overview-grid" id="overviewGrid"></div>
+    </div>
   </div>
 
   <script>
     const slides = Array.from(document.querySelectorAll('.slide'));
     const dotsWrap = document.getElementById('dots');
+    const overviewGrid = document.getElementById('overviewGrid');
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
     const counter = document.getElementById('counter');
     const progressBar = document.getElementById('progressBar');
+    const autoBtn = document.getElementById('autoBtn');
     let current = 0;
+    let autoTimer = null;
 
-    slides.forEach((_, idx) => {
+    slides.forEach((slide, idx) => {
       const btn = document.createElement('button');
       btn.className = 'dot-btn' + (idx === 0 ? ' active' : '');
-      btn.ariaLabel = `Go to slide ${idx + 1}`;
       btn.onclick = () => show(idx);
       dotsWrap.appendChild(btn);
+
+      const ov = document.createElement('button');
+      ov.className = 'ov-item' + (idx === 0 ? ' active' : '');
+      ov.innerHTML = `<div style="font-size:11px;color:#64748b;font-weight:700;">SLIDE ${idx + 1}</div><div style="font-size:13.5px;font-weight:700;margin-top:2px;">${slide.dataset.title || 'Slide'}</div>`;
+      ov.onclick = () => {
+        show(idx);
+        document.getElementById('overviewModal').classList.remove('open');
+      };
+      overviewGrid.appendChild(ov);
     });
 
     function show(idx) {
       current = Math.max(0, Math.min(slides.length - 1, idx));
       slides.forEach((s, i) => s.classList.toggle('active', i === current));
       Array.from(dotsWrap.children).forEach((d, i) => d.classList.toggle('active', i === current));
+      Array.from(overviewGrid.children).forEach((d, i) => d.classList.toggle('active', i === current));
       prevBtn.disabled = current === 0;
       nextBtn.disabled = current === slides.length - 1;
       counter.textContent = `${current + 1} / ${slides.length}`;
@@ -675,17 +1002,72 @@
     function go(delta) { show(current + delta); }
 
     function toggleFullscreen() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.();
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+
+    function openOverview() {
+      document.getElementById('overviewModal').classList.add('open');
+    }
+
+    function toggleAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        autoBtn.textContent = '▶ Auto (P)';
       } else {
-        document.exitFullscreen?.();
+        autoBtn.textContent = '⏸ Stop (P)';
+        autoTimer = setInterval(() => {
+          show(current < slides.length - 1 ? current + 1 : 0);
+        }, 4500);
       }
     }
 
+    function sim(from, to, message, color) {
+      const log = document.getElementById('simLog');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.style.borderLeftColor = color;
+      const time = new Date().toLocaleTimeString();
+      entry.innerHTML = `<div><strong>${from}</strong> → <strong>${to}</strong>: ${message}</div><div class="meta">${time} • BroadcastChannel dispatched</div>`;
+      log.prepend(entry);
+    }
+
+    function runFullFlow() {
+      const steps = [
+        [0, 'Liquidity Manager', 'Settlements', 'Repo Drawdown Requested ($5.0M USD)', '#0284c7'],
+        [450, 'Settlements', 'Recon Analyst', 'Cut-off Check: Fedwire 15:00 UTC', '#d97706'],
+        [900, 'Recon Analyst', 'Risk Controller', 'Escalated Break: $5.0M Nostro Variance', '#0891b2'],
+        [1350, 'Risk Controller', 'All 3 Desks', 'BCBS 248 Audit Check Approved & Broadcast', '#e11d48'],
+      ];
+      steps.forEach(([delay, from, to, msg, color]) => {
+        setTimeout(() => sim(from, to, msg, color), delay);
+      });
+    }
+
+    function filterMatrix(query) {
+      const q = query.toLowerCase();
+      document.querySelectorAll('#matrixTable tbody tr').forEach((row) => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
       if (e.key === 'ArrowRight' || e.key === ' ') go(1);
       if (e.key === 'ArrowLeft') go(-1);
       if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      if (e.key.toLowerCase() === 'g') openOverview();
+      if (e.key.toLowerCase() === 'p') toggleAuto();
+      if (e.key === 'Escape') {
+        document.getElementById('lightbox').classList.remove('open');
+        document.getElementById('overviewModal').classList.remove('open');
+      }
     });
 
     show(0);
