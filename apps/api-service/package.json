@@ -6,13 +6,12 @@
     "build": "tsc",
     "check-types": "tsc -b",
     "compile": "bun build --compile --minify --sourcemap --bytecode ./src/index.ts --outfile server",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run --passWithNoTests --exclude \"dist/**\"",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.mjs"
   },
   "dependencies": {
     "@Cash-Liquidity/api": "workspace:*",
-    "@Cash-Liquidity/auth": "workspace:*",
     "@Cash-Liquidity/contracts": "workspace:*",
     "@Cash-Liquidity/db": "workspace:*",
     "@Cash-Liquidity/env": "workspace:*",

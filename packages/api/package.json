@@ -25,7 +25,6 @@
     "dotenv": "catalog:",
     "zod": "catalog:",
     "@Cash-Liquidity/env": "workspace:*",
-    "@Cash-Liquidity/auth": "workspace:*",
     "@ts-rest/core": "catalog:",
     "better-auth": "catalog:",
     "@Cash-Liquidity/db": "workspace:*"
