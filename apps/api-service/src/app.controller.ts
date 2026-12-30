@@ -22,6 +22,11 @@ export class AppController {
     return { status: "ok", service: "api-gateway" };
   }
 
+  @Get("api/health")
+  apiHealth() {
+    return { status: "ok", service: "api-gateway" };
+  }
+
   @UseGuards(AuthGuard)
   @Get("api/me")
   me(@Req() req: { user: Record<string, unknown> }) {
