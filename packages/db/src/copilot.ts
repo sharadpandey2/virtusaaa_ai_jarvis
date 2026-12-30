@@ -380,7 +380,7 @@ async function saveCopilotBriefing(args: SaveBriefingArgs): Promise<void> {
          briefing_id, requested_by, case_id, entity_id, query, context_metrics,
          response, model_name, guardrail_passed, guardrail_notes, latency_ms
        )
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::jsonb, $11)`,
+       VALUES ($1, (SELECT id FROM "user" WHERE id = $2), $3, $4, $5, $6::jsonb, $7, $8, $9, $10::jsonb, $11)`,
       [
         args.briefingId,
         args.userId,
