@@ -14,9 +14,16 @@ export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
 
   const allValues = data.flatMap((d) =>
     [d.expected, d.actual, d.forecast, d.bandLow, d.bandHigh].filter(
-      (v): v is number => v !== null,
+      (v): v is number => typeof v === "number" && Number.isFinite(v),
     ),
   );
+  if (data.length === 0 || allValues.length === 0) {
+    return (
+      <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-sky-200 bg-sky-50/40 text-xs text-slate-500">
+        Loading intraday liquidity curve…
+      </div>
+    );
+  }
   const minVal = Math.floor(Math.min(...allValues) - 1);
   const maxVal = Math.ceil(Math.max(...allValues) + 1);
 

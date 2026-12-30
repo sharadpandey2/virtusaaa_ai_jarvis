@@ -6,7 +6,8 @@ from app.grpc_server import start_grpc_server
 from app.main import app
 
 
-def test_health_and_ml_endpoints():
+def test_health_and_ml_endpoints(monkeypatch):
+    monkeypatch.setenv("GRPC_PORT", "0")
     with TestClient(app) as client:
         res = client.get("/health")
         assert res.status_code == 200

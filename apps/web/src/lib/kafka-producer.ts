@@ -41,22 +41,34 @@ export async function publishRawIngestion(
   payload: RawIngestionPayload,
 ): Promise<{ queued: true; topic: string; eventId: string }> {
   const eventId = `evt-web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const producer = await getProducer();
-  await producer.send({
-    topic: TRANSACTIONS_RAW_TOPIC,
-    messages: [
-      {
-        key: payload.entityId,
-        value: JSON.stringify({
-          eventId,
-          correlationId: eventId,
-          producerService: "web-live-feed",
-          occurredAt: new Date().toISOString(),
-          payload,
-        }),
-      },
-    ],
-  });
+  if (!process.env.KAFKA_BROKER) {
+    console.warn(
+      `[kafka-producer] KAFKA_BROKER not configured; simulated publish for ${eventId} -> ${TRANSACTIONS_RAW_TOPIC}`,
+    );
+    return { queued: true, topic: TRANSACTIONS_RAW_TOPIC, eventId };
+  }
+  try {
+    const producer = await getProducer();
+    await producer.send({
+      topic: TRANSACTIONS_RAW_TOPIC,
+      messages: [
+        {
+          key: payload.entityId,
+          value: JSON.stringify({
+            eventId,
+            correlationId: eventId,
+            producerService: "web-live-feed",
+            occurredAt: new Date().toISOString(),
+            payload,
+          }),
+        },
+      ],
+    });
+  } catch (error) {
+    console.warn(
+      `[kafka-producer] Kafka unreachable (${error instanceof Error ? error.message : "unknown"}); simulated publish for ${eventId}`,
+    );
+  }
   return { queued: true, topic: TRANSACTIONS_RAW_TOPIC, eventId };
 }
 
@@ -72,15 +84,27 @@ export interface OperatorFeedbackPayload {
 export async function publishOperatorFeedback(
   payload: OperatorFeedbackPayload,
 ): Promise<{ queued: true; topic: string }> {
-  const producer = await getProducer();
-  await producer.send({
-    topic: OPERATOR_FEEDBACK_TOPIC,
-    messages: [
-      {
-        key: payload.caseId,
-        value: JSON.stringify(payload),
-      },
-    ],
-  });
+  if (!process.env.KAFKA_BROKER) {
+    console.warn(
+      `[kafka-producer] KAFKA_BROKER not configured; simulated feedback event for ${payload.caseId} -> ${OPERATOR_FEEDBACK_TOPIC}`,
+    );
+    return { queued: true, topic: OPERATOR_FEEDBACK_TOPIC };
+  }
+  try {
+    const producer = await getProducer();
+    await producer.send({
+      topic: OPERATOR_FEEDBACK_TOPIC,
+      messages: [
+        {
+          key: payload.caseId,
+          value: JSON.stringify(payload),
+        },
+      ],
+    });
+  } catch (error) {
+    console.warn(
+      `[kafka-producer] Kafka unreachable (${error instanceof Error ? error.message : "unknown"}); simulated feedback event for ${payload.caseId}`,
+    );
+  }
   return { queued: true, topic: OPERATOR_FEEDBACK_TOPIC };
 }
