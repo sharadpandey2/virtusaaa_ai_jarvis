@@ -34,3 +34,8 @@ jobs:
 
       - name: Test
         run: pnpm run test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
+          BETTER_AUTH_URL: http://localhost:3001
+          CORS_ORIGIN: http://localhost:3001
+          BETTER_AUTH_SECRET: ci-test-secret-key-at-least-32-chars-long
