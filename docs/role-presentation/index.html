@@ -1014,7 +1014,42 @@
         </div>
       </section>
 
-      <!-- Slide 11: Tech Stack & Wrap-Up -->
+      <!-- Slide 12: Unit Test Report -->
+      <section class="slide" data-title="Unit Test Report">
+        <div class="wide-card">
+          <span class="badge emerald">79 / 79 Tests Passing • 12 / 12 Typechecks Clean</span>
+          <h2>Full Monorepo Unit Test Report</h2>
+          <p class="sub">Verified on branch <code>main</code> (<code>abc9f7c</code>) across 9 JS/TS workspaces and Python <code>ml-workers</code>.</p>
+          <div class="kpi-strip" style="margin-bottom:16px;">
+            <div class="kpi"><div class="val" style="color:var(--emerald);">77 / 77</div><div class="lbl">JS/TS Vitest tests (18 files)</div></div>
+            <div class="kpi"><div class="val" style="color:var(--emerald);">2 / 2</div><div class="lbl">Python pytest (FastAPI + gRPC)</div></div>
+            <div class="kpi"><div class="val" style="color:var(--sky);">12 / 12</div><div class="lbl">TypeScript check-types clean</div></div>
+            <div class="kpi"><div class="val" style="color:var(--emerald);">CI Green</div><div class="lbl">GitHub Actions env vars fixed</div></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Workspace / Suite</th>
+                <th>Files</th>
+                <th>Tests</th>
+                <th>Duration</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>apps/web</code></td><td>3</td><td><strong>36 / 36</strong></td><td>2.69s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+              <tr><td><code>apps/api-service</code></td><td>5</td><td><strong>20 / 20</strong></td><td>3.45s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+              <tr><td><code>apps/ws-gateway</code></td><td>2</td><td><strong>6 / 6</strong></td><td>1.43s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+              <tr><td><code>packages/db</code></td><td>2</td><td><strong>5 / 5</strong></td><td>0.42s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+              <tr><td><code>apps/worker-service</code></td><td>2</td><td><strong>3 / 3</strong></td><td>1.10s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+              <tr><td><code>packages/api</code> + <code>financial-parsers</code> + <code>security-vault</code> + <code>contracts</code></td><td>4</td><td><strong>7 / 7</strong></td><td>3.20s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+              <tr><td><code>ml-workers</code> (<code>pytest</code> — FastAPI + gRPC)</td><td>1</td><td><strong>2 / 2</strong></td><td>2.74s</td><td><span class="badge emerald" style="margin:0;">PASS</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Slide 13: Tech Stack & Wrap-Up -->
       <section class="slide" data-title="Tech Stack & Next Steps">
         <div class="wide-card">
           <span class="badge emerald">Summary &amp; Stack</span>
@@ -1065,7 +1100,7 @@
       <div class="dots" id="dots"></div>
       <div class="nav-group">
         <button class="btn" onclick="toggleFullscreen()">Fullscreen (F)</button>
-        <span class="counter" id="counter">1 / 12</span>
+        <span class="counter" id="counter">1 / 13</span>
       </div>
     </footer>
   </div>
