@@ -53,12 +53,6 @@ export async function GET(request: Request, context: RouteContext) {
   try {
     const snapshot = await readWorkspaceState(workspace);
     const etag = `"${snapshot.updatedAt}"`;
-    if (request.headers.get("if-none-match") === etag) {
-      return new NextResponse(null, {
-        status: 304,
-        headers: { ETag: etag, "Cache-Control": "no-store" },
-      });
-    }
     return NextResponse.json(snapshot, {
       headers: { "Cache-Control": "no-store", ETag: etag },
     });
