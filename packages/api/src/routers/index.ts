@@ -5,7 +5,7 @@ export function createRouter(ctx: Context) {
     healthCheck: async () => {
       return {
         status: 200 as const,
-        body: "OK" as const,
+        body: { status: "ok", service: "api-gateway" },
       };
     },
     privateData: async () => {

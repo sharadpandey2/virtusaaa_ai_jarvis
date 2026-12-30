@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLiveStream } from "@/hooks/use-live-stream";
 import { Radio, RefreshCw, Send, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
@@ -69,11 +70,15 @@ export function LiveKafkaFeed() {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 5000);
-    return () => window.clearInterval(timer);
   }, [load]);
+
+  useLiveStream(
+    "balances",
+    () => {
+      if (document.visibilityState === "visible") void load();
+    },
+    { fallbackPollMs: 5000 },
+  );
 
   const sendSample = useCallback(
     async (preset: Preset) => {

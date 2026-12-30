@@ -7,11 +7,6 @@ import {
   SANDBOX_STORAGE_KEY,
   isValidRole,
 } from "@/lib/role-access";
-import {
-  SAMPLE_FEEDS,
-  SAMPLE_INTRADAY_SERIES,
-  SAMPLE_POSITIONS,
-} from "@/lib/treasury-data";
 import { readWorkspaceState } from "@/lib/workspace-actions";
 import type { SharedState, SettlementsState } from "@/lib/workspace-model";
 import type {
@@ -98,9 +93,9 @@ export async function GET() {
   try {
     const [overview, shared, settlements] = await Promise.all([
       readTreasuryOverview({
-        positions: SAMPLE_POSITIONS,
-        intradaySeries: SAMPLE_INTRADAY_SERIES,
-        feeds: SAMPLE_FEEDS,
+        positions: [],
+        intradaySeries: [],
+        feeds: [],
       }),
       readWorkspaceState("shared"),
       readWorkspaceState("settlements"),

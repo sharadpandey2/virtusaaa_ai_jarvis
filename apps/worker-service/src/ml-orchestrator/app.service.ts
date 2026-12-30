@@ -83,7 +83,10 @@ export class AppService implements OnModuleDestroy {
         ],
       );
     } catch (error) {
-      this.warn('could not save anomaly score to Postgres', error);
+      console.error(
+        `[ml-orchestrator] could not save anomaly score for tx=${scored.transactionId} to Postgres: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
     }
   }
 

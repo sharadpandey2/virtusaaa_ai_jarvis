@@ -76,20 +76,15 @@ export class AppService implements OnModuleDestroy {
         recordedAt: new Date().toISOString(),
       };
 
-      // The feedback row normally comes from the web workspace store. Insert a
-      // stub when it is missing so the retraining signal foreign key holds.
-      await client.query(
-        `INSERT INTO operator_feedback (feedback_id, case_id, actor_id, decision, notes, adjusted_threshold)
-         VALUES ($1, $2, NULL, $3, $4, $5)
-         ON CONFLICT (feedback_id) DO NOTHING`,
-        [
-          event.feedbackId,
-          event.caseId,
-          event.decision,
-          event.notes ?? null,
-          event.adjustedThreshold ?? null,
-        ],
+      const existingFeedback = await client.query(
+        `SELECT 1 FROM operator_feedback WHERE feedback_id = $1`,
+        [event.feedbackId],
       );
+      if (existingFeedback.rowCount === 0) {
+        throw new Error(
+          `[feedback-retraining] operator_feedback row missing for feedbackId=${event.feedbackId}; refusing to insert stub row.`,
+        );
+      }
       await client.query(
         `INSERT INTO retraining_signals
            (feedback_id, case_id, decision, recommended_anomaly_threshold, applied)

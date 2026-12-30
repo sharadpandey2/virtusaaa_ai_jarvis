@@ -147,11 +147,16 @@ export async function cacheGetOrSet<T>(
   fn: () => Promise<T>,
   ttlSeconds?: number
 ): Promise<T> {
+  const strict = process.env.NODE_ENV === "production" && process.env.CACHE_STRICT === "true";
   let cached: T | null = null;
   try {
     cached = await cacheGet<T>(key);
-  } catch {
-    // Redis is unavailable (for example in local development): skip the cache.
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[cache] Redis read failed for key="${key}": ${message}`);
+    if (strict) {
+      throw err;
+    }
   }
   if (cached !== null) {
     return cached;
@@ -160,8 +165,12 @@ export async function cacheGetOrSet<T>(
   const value = await fn();
   try {
     await cacheSet(key, value, ttlSeconds ? { ex: ttlSeconds } : undefined);
-  } catch {
-    // Redis is unavailable: return the value without caching it.
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[cache] Redis write failed for key="${key}": ${message}`);
+    if (strict) {
+      throw err;
+    }
   }
   return value;
 }

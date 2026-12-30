@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLiveStream } from "@/hooks/use-live-stream";
 import { BellRing, RefreshCw } from "lucide-react";
 
 interface AlertCase {
@@ -75,11 +76,15 @@ export function LiveAlertCases({
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 5000);
-    return () => window.clearInterval(timer);
   }, [load]);
+
+  useLiveStream(
+    "alerts",
+    () => {
+      if (document.visibilityState === "visible") void load();
+    },
+    { fallbackPollMs: 5000 },
+  );
 
   return (
     <div className="overflow-hidden rounded-xl border border-white/80 bg-white/75 shadow-lg shadow-sky-100/50 backdrop-blur-sm">
