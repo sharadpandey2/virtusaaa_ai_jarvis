@@ -15,9 +15,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildReconciliationSeed } from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildReconciliationSeed();
 
 const CATEGORY_ORDER: BreakPriority[] = ["P1", "P2", "P3"];
 
@@ -35,7 +32,7 @@ const STATUS_LABEL: Record<BreakQueueItem["status"], string> = {
 
 export default function ReconciliationInvestigationsPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("reconciliation");
   const queue = state.breakQueue;
   const [statusFilter, setStatusFilter] = useState<"all" | "open" | "suppressed">("all");
   const [searchQuery, setSearchQuery] = useState("");

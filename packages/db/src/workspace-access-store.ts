@@ -1,8 +1,9 @@
 import { Pool } from "pg";
+import { withRlsContext } from "./rls";
+import { assertTablesMigrated } from "./schema-guard";
 
 type AccessStoreGlobal = typeof globalThis & {
   __cashLiquidityAccessPool?: Pool;
-  __cashLiquidityAccessTable?: Promise<void>;
 };
 
 const storeGlobal = globalThis as AccessStoreGlobal;
@@ -20,33 +21,6 @@ export interface AccessAccount {
   updatedAt: string;
 }
 
-const DEMO_ACCOUNTS: Array<{
-  email: string;
-  name: string;
-  workspaces: AccessWorkspaceId[];
-}> = [
-  {
-    email: "demo.liquidity@example.com",
-    name: "Demo Liquidity Manager",
-    workspaces: ["liquidity"],
-  },
-  {
-    email: "demo.recon@example.com",
-    name: "Demo Recon Analyst",
-    workspaces: ["reconciliation"],
-  },
-  {
-    email: "demo.settle@example.com",
-    name: "Demo Treasury Ops",
-    workspaces: ["settlements"],
-  },
-  {
-    email: "demo.risk@example.com",
-    name: "Demo Risk Controller",
-    workspaces: ["risk"],
-  },
-];
-
 function getPool(): Pool {
   if (!storeGlobal.__cashLiquidityAccessPool) {
     const connectionString = process.env.DATABASE_URL;
@@ -62,35 +36,8 @@ function getPool(): Pool {
   return storeGlobal.__cashLiquidityAccessPool;
 }
 
-async function ensureTable(): Promise<void> {
-  if (!storeGlobal.__cashLiquidityAccessTable) {
-    storeGlobal.__cashLiquidityAccessTable = (async () => {
-      const pool = getPool();
-      await pool.query(
-        `CREATE TABLE IF NOT EXISTS workspace_access (
-          email text PRIMARY KEY,
-          name text NOT NULL DEFAULT '',
-          workspaces jsonb NOT NULL DEFAULT '[]'::jsonb,
-          updated_at timestamptz NOT NULL DEFAULT now()
-        )`,
-      );
-      const existing = await pool.query("SELECT 1 FROM workspace_access LIMIT 1");
-      if ((existing.rowCount ?? 0) === 0) {
-        for (const account of DEMO_ACCOUNTS) {
-          await pool.query(
-            `INSERT INTO workspace_access (email, name, workspaces)
-             VALUES ($1, $2, $3::jsonb)
-             ON CONFLICT (email) DO NOTHING`,
-            [account.email, account.name, JSON.stringify(account.workspaces)],
-          );
-        }
-      }
-    })().catch((error: unknown) => {
-      storeGlobal.__cashLiquidityAccessTable = undefined;
-      throw error;
-    });
-  }
-  await storeGlobal.__cashLiquidityAccessTable;
+async function ensureSchema(): Promise<void> {
+  await assertTablesMigrated(getPool(), ["workspace_access"]);
 }
 
 function normalizeEmail(email: string): string {
@@ -122,28 +69,41 @@ function mapRow(row: {
 }
 
 export async function listAccessAccounts(): Promise<AccessAccount[]> {
-  await ensureTable();
-  const result = await getPool().query(
-    `SELECT email, name, workspaces, updated_at
-     FROM workspace_access
-     ORDER BY email ASC`,
+  await ensureSchema();
+  return withRlsContext(
+    getPool(),
+    { workspace: "shared", actorAdmin: true },
+    async (client) => {
+      const result = await client.query(
+        `SELECT email, name, workspaces, updated_at
+         FROM workspace_access
+         ORDER BY email ASC`,
+      );
+      return result.rows.map(mapRow);
+    },
   );
-  return result.rows.map(mapRow);
 }
 
 export async function getAccessForEmail(
   email: string,
 ): Promise<AccessAccount | null> {
-  await ensureTable();
-  const result = await getPool().query(
-    `SELECT email, name, workspaces, updated_at
-     FROM workspace_access
-     WHERE email = $1
-     LIMIT 1`,
-    [normalizeEmail(email)],
+  await ensureSchema();
+  const normalized = normalizeEmail(email);
+  return withRlsContext(
+    getPool(),
+    { workspace: "shared", actorEmail: normalized },
+    async (client) => {
+      const result = await client.query(
+        `SELECT email, name, workspaces, updated_at
+         FROM workspace_access
+         WHERE email = $1
+         LIMIT 1`,
+        [normalized],
+      );
+      const row = result.rows[0];
+      return row ? mapRow(row) : null;
+    },
   );
-  const row = result.rows[0];
-  return row ? mapRow(row) : null;
 }
 
 export async function upsertAccessAccount(input: {
@@ -151,27 +111,40 @@ export async function upsertAccessAccount(input: {
   name?: string;
   workspaces: AccessWorkspaceId[];
 }): Promise<AccessAccount> {
-  await ensureTable();
+  await ensureSchema();
   const email = normalizeEmail(input.email);
   const workspaces = [...new Set(input.workspaces)];
-  const result = await getPool().query(
-    `INSERT INTO workspace_access (email, name, workspaces, updated_at)
-     VALUES ($1, $2, $3::jsonb, now())
-     ON CONFLICT (email) DO UPDATE SET
-       name = COALESCE(NULLIF(EXCLUDED.name, ''), workspace_access.name),
-       workspaces = EXCLUDED.workspaces,
-       updated_at = now()
-     RETURNING email, name, workspaces, updated_at`,
-    [email, input.name?.trim() ?? "", JSON.stringify(workspaces)],
+  return withRlsContext(
+    getPool(),
+    { workspace: "shared", actorAdmin: true },
+    async (client) => {
+      const result = await client.query(
+        `INSERT INTO workspace_access (email, name, workspaces, updated_at)
+         VALUES ($1, $2, $3::jsonb, now())
+         ON CONFLICT (email) DO UPDATE SET
+           name = COALESCE(NULLIF(EXCLUDED.name, ''), workspace_access.name),
+           workspaces = EXCLUDED.workspaces,
+           updated_at = now()
+         RETURNING email, name, workspaces, updated_at`,
+        [email, input.name?.trim() ?? "", JSON.stringify(workspaces)],
+      );
+      return mapRow(result.rows[0]);
+    },
   );
-  return mapRow(result.rows[0]);
 }
 
 export async function deleteAccessAccount(email: string): Promise<boolean> {
-  await ensureTable();
-  const result = await getPool().query(
-    "DELETE FROM workspace_access WHERE email = $1",
-    [normalizeEmail(email)],
+  await ensureSchema();
+  const normalized = normalizeEmail(email);
+  return withRlsContext(
+    getPool(),
+    { workspace: "shared", actorAdmin: true },
+    async (client) => {
+      const result = await client.query(
+        "DELETE FROM workspace_access WHERE email = $1",
+        [normalized],
+      );
+      return (result.rowCount ?? 0) > 0;
+    },
   );
-  return (result.rowCount ?? 0) > 0;
 }

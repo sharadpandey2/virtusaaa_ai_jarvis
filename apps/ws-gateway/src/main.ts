@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import fs from 'node:fs';
 import { NestFactory } from '@nestjs/core';
+import { Transport, type MicroserviceOptions } from '@nestjs/microservices';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Redis } from 'ioredis';
@@ -33,7 +34,18 @@ for (const file of ['.env.local', '.env']) {
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  app.enableCors({ origin: true, credentials: true });
+  const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:3001';
+  app.enableCors({ origin: corsOrigin, credentials: true });
+  if (process.env.KAFKA_BROKER) {
+    app.connectMicroservice<MicroserviceOptions>({
+      transport: Transport.KAFKA,
+      options: {
+        client: { clientId: 'ws-gateway', brokers: [process.env.KAFKA_BROKER] },
+        consumer: { groupId: 'ws-gateway-consumer' },
+      },
+    });
+    await app.startAllMicroservices();
+  }
   const redisAdapter = new RedisIoAdapter(app);
   await redisAdapter.connectToRedis();
   app.useWebSocketAdapter(redisAdapter);

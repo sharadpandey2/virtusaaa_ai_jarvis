@@ -35,21 +35,4 @@ export class AppService {
   subscribe(channel: StreamChannel): Observable<MessageEvent> {
     return this.events(channel).pipe(map((event) => ({ data: event }) satisfies MessageEvent));
   }
-
-  /**
-   * Keep a simple publisher wrapper for now. Downstream stream
-   * rendering can read `client.authContext` from the connected socket.
-   */
-  attachAuthToPublisher(_fn: (ctx: Record<string, unknown>, payload: unknown) => void): unknown {
-    return this.stream$.pipe(
-      map((event) => ({
-        ctx: (globalThis as any).__wsLastAuthContext ?? ({} as Record<string, unknown>),
-        event,
-      })),
-      filter((item) => !!item.ctx),
-      map((item) => {
-        _fn(item.ctx, item.event.payload);
-      }),
-    );
-  }
 }

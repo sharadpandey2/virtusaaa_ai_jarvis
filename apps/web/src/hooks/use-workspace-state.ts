@@ -1,7 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { WorkspaceEnvelope, WorkspaceKey } from "@/lib/workspace-model";
+import {
+  createEmptyWorkspaceState,
+  type WorkspaceStateMap,
+} from "@/lib/workspace-empty";
 
 export type WorkspaceActionResult<T> =
   | { ok: true; state: T; updatedAt: string }
@@ -9,17 +19,63 @@ export type WorkspaceActionResult<T> =
 
 const POLL_INTERVAL_MS = 15000;
 
-export function useWorkspaceState<T>(
-  workspace: WorkspaceKey,
-  fallback: T,
-) {
-  const [state, setState] = useState<T>(fallback);
+/* Shared registry so the app shell can show a loading view while the
+   first database request of a page is in flight. */
+const activeLoads = new Set<symbol>();
+const loadListeners = new Set<() => void>();
+
+function emitLoadChange() {
+  for (const listener of loadListeners) listener();
+}
+
+export function startDataLoading(token: symbol) {
+  if (activeLoads.has(token)) return;
+  activeLoads.add(token);
+  emitLoadChange();
+}
+
+export function stopDataLoading(token: symbol) {
+  if (activeLoads.delete(token)) emitLoadChange();
+}
+
+function isDataLoading() {
+  return activeLoads.size > 0;
+}
+
+function subscribeDataLoading(listener: () => void) {
+  loadListeners.add(listener);
+  return () => {
+    loadListeners.delete(listener);
+  };
+}
+
+export function useInitialDataLoading(): boolean {
+  return useSyncExternalStore(subscribeDataLoading, isDataLoading, () => false);
+}
+
+export function useWorkspaceState<K extends WorkspaceKey>(workspace: K) {
+  type T = WorkspaceStateMap[K];
+  const [state, setState] = useState<T>(() =>
+    createEmptyWorkspaceState(workspace),
+  );
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const latestUpdatedAt = useRef<string | null>(null);
   const pendingRef = useRef(false);
+  const loadToken = useRef<symbol | null>(null);
+  if (loadToken.current === null) loadToken.current = Symbol(workspace);
+
+  useEffect(() => {
+    const token = loadToken.current!;
+    startDataLoading(token);
+    return () => stopDataLoading(token);
+  }, []);
+
+  useEffect(() => {
+    if (!loading) stopDataLoading(loadToken.current!);
+  }, [loading]);
 
   const acceptEnvelope = useCallback((envelope: WorkspaceEnvelope<T>) => {
     if (

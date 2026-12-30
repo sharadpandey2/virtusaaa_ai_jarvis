@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.grpc_server import start_grpc_server
 from app.models import (
+    _load_anomaly_model,
     detect_anomalies,
     forecast_liquidity,
     generate_guardrailed_briefing,
@@ -54,3 +55,9 @@ def predict_liquidity_forecast(
 @app.post("/copilot/briefing", response_model=CopilotBriefingResponse)
 def copilot_briefing(request: CopilotBriefingRequest) -> CopilotBriefingResponse:
     return generate_guardrailed_briefing(request)
+
+
+@app.post("/reload-model")
+def reload_model() -> dict[str, str]:
+    _load_anomaly_model()
+    return {"status": "reloaded"}

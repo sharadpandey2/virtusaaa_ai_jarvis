@@ -7,7 +7,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { type BriefingClaim } from "@/features/settlements/operations-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const REASON_CODES = [
   "RC-01 Upstream settlement delay",
@@ -24,16 +23,12 @@ const STATUS_STYLE: Record<BriefingClaim["status"], string> = {
   discrepancy: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-const INITIAL_STATE = buildSettlementsSeed();
-
 export default function EvidenceAuditVerificationPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply, setState } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply, setState } = useWorkspaceState("settlements");
   const claims = state.evidenceClaims;
   const log = state.evidenceLog;
-  const [expandedId, setExpandedId] = useState<string | null>(
-    INITIAL_STATE.evidenceClaims[0]?.id ?? null,
-  );
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const validate = async (claim: BriefingClaim) => {
     const allMatch = claim.references.every((r) => r.matchesClaim);

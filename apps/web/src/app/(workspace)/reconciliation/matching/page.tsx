@@ -8,13 +8,7 @@ import { MATCH_WORKSPACES, type MatchWorkspace } from "@/features/reconciliation
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import {
-  buildReconciliationSeed,
-  type ResolutionAction,
-} from "@/lib/workspace-model";
-
-const INITIAL_STATE = buildReconciliationSeed();
-
+import type { ResolutionAction } from "@/lib/workspace-model";
 const ACTION_LABEL: Record<ResolutionAction, string> = {
   match: "Confirm Match",
   partial: "Partial Match",
@@ -33,7 +27,7 @@ const ACTION_STYLE: Record<ResolutionAction, string> = {
 
 export default function ReconciliationMatchingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("reconciliation", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("reconciliation");
   const [selectedBreakId, setSelectedBreakId] = useState(MATCH_WORKSPACES[0]!.breakId);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const [action, setAction] = useState<ResolutionAction | null>(null);

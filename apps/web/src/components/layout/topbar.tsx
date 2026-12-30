@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import type { Route } from "next";
 import { Bell, Search } from "lucide-react";
 import UserMenu from "@/components/user-menu";
 
@@ -7,14 +9,12 @@ export function Topbar({
   title,
   searchQuery,
   onSearchChange,
-  usingSampleData,
   gatewayOnline,
   openExceptionsCount,
 }: {
   title: string;
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  usingSampleData: boolean;
   gatewayOnline: boolean;
   openExceptionsCount: number;
 }) {
@@ -24,11 +24,6 @@ export function Topbar({
         <h1 className="text-base font-semibold tracking-tight text-slate-900">
           {title}
         </h1>
-        {usingSampleData && (
-          <span className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-            Sample data
-          </span>
-        )}
         <span
           className={`hidden items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${
             gatewayOnline
@@ -62,9 +57,9 @@ export function Topbar({
           17 Dec 2026 • 14:22 UTC
         </span>
 
-        <button
-          type="button"
-          aria-label="Open alerts"
+        <Link
+          href={"/shared/notifications" as Route}
+          aria-label="Open notifications"
           className="relative rounded-lg border border-sky-100 bg-white/80 p-1.5 text-slate-600 transition-colors hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700"
         >
           <Bell className="h-4 w-4" />
@@ -73,7 +68,7 @@ export function Topbar({
               {openExceptionsCount}
             </span>
           )}
-        </button>
+        </Link>
 
         <UserMenu />
       </div>

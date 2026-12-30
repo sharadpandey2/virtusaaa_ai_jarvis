@@ -21,3 +21,9 @@ export const workspaceStatesBackups = pgTable("workspace_states_backups", {
   legacyUpdatedAt: timestamp("legacy_updated_at", { withTimezone: true }),
   backedUpAt: timestamp("backed_up_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/** Per-workspace domain table marker and update time. Replaces the JSON mirror. */
+export const workspaceDomainMeta = pgTable("workspace_domain_meta", {
+  workspace: text("workspace").primaryKey(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

@@ -12,7 +12,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { buildSettlementsSeed } from "@/lib/workspace-model";
 
 const STATUS_STYLE: Record<PaymentInstruction["status"], string> = {
   queued: "border-sky-100 bg-sky-50 text-slate-700",
@@ -27,12 +26,10 @@ const SWEEP_STYLE: Record<CorridorSweep["status"], string> = {
   executed: "border-sky-200 bg-sky-50 text-sky-700",
 };
 
-const INITIAL_STATE = buildSettlementsSeed();
-
 export default function SettlementsPaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("settlements", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("settlements");
   const payments = state.payments;
   const sweeps = state.sweeps;
 

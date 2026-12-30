@@ -7,7 +7,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { type ModelEvaluation } from "@/features/risk/governance-data";
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
-import { buildRiskSeed } from "@/lib/workspace-model";
 
 const GATE_LABEL: Record<ModelEvaluation["gateStatus"], string> = {
   approved: "Approved",
@@ -27,11 +26,9 @@ const DRIFT_STYLE: Record<string, string> = {
   breach: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
-const INITIAL_STATE = buildRiskSeed();
-
 export default function ModelRiskDriftPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply } = useWorkspaceState("risk", INITIAL_STATE);
+  const { state, apply } = useWorkspaceState("risk");
   const models = state.models;
   const driftRows = state.featureDrift;
   const overrideRows = state.manualOverrides;

@@ -13,9 +13,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { emptyLiquidityState } from "@/lib/workspace-model";
-
-const INITIAL_STATE = emptyLiquidityState();
 
 function formatTimer(totalSeconds: number): string {
   const safe = Math.max(0, totalSeconds);
@@ -36,7 +33,7 @@ export default function CashPositionPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState<"all" | LadderRisk>("all");
   const { usingSampleData, gatewayOnline, cutoffs, totals } = useTreasuryData();
-  const { state, loading, error } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const { state, loading, error } = useWorkspaceState("liquidity");
 
   const [timers, setTimers] = useState<Record<string, number>>(() =>
     Object.fromEntries(cutoffs.map((c) => [c.id, c.minutesRemaining * 60])),

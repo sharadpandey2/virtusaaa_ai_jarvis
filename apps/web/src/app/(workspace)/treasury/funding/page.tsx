@@ -12,9 +12,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { emptyLiquidityState } from "@/lib/workspace-model";
-
-const INITIAL_STATE = emptyLiquidityState();
 
 const STATUS_STYLE: Record<FundingStatus, string> = {
   suggested: "border-amber-200 bg-amber-50 text-amber-800",
@@ -30,7 +27,7 @@ const STATUS_LABEL: Record<FundingStatus, string> = {
 
 export default function TreasuryFundingPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply, loading, error } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const { state, apply, loading, error } = useWorkspaceState("liquidity");
   const options = state.funding;
   const auditLog = state.fundingAudit;
   const [reviewId, setReviewId] = useState<string | null>(null);

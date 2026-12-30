@@ -1,4 +1,6 @@
 import { Pool, type PoolClient } from "pg";
+import { withRlsContext } from "./rls";
+import { assertTablesMigrated } from "./schema-guard";
 
 export type OverviewCurrency = "USD" | "EUR" | "GBP" | "JPY";
 export type OverviewAccountType = "Nostro" | "Vostro" | "Custodian";
@@ -79,72 +81,14 @@ const FX_TO_USD: Record<OverviewCurrency, number> = {
   JPY: 0.0067,
 };
 
-const DDL: string[] = [
-  `CREATE TABLE IF NOT EXISTS organization (
-    id text PRIMARY KEY,
-    name text NOT NULL,
-    slug text NOT NULL UNIQUE,
-    logo text,
-    metadata text,
-    created_at timestamp NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS treasury_entities (
-    id text PRIMARY KEY,
-    organization_id text NOT NULL REFERENCES organization(id) ON DELETE CASCADE,
-    name text NOT NULL,
-    lei text,
-    base_currency text NOT NULL,
-    country text,
-    is_active boolean NOT NULL DEFAULT true,
-    created_at timestamp NOT NULL DEFAULT now(),
-    updated_at timestamp NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS treasury_accounts (
-    id text PRIMARY KEY,
-    entity_id text NOT NULL REFERENCES treasury_entities(id) ON DELETE CASCADE,
-    account_number text NOT NULL,
-    iban text,
-    account_type text NOT NULL DEFAULT 'NOSTRO',
-    bank_name text,
-    currency text NOT NULL,
-    country text,
-    opening_balance double precision NOT NULL DEFAULT 0,
-    minimum_buffer double precision NOT NULL DEFAULT 0,
-    is_active boolean NOT NULL DEFAULT true,
-    created_at timestamp NOT NULL DEFAULT now(),
-    updated_at timestamp NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS account_balance_snapshots (
-    id serial PRIMARY KEY,
-    account_id text NOT NULL REFERENCES treasury_accounts(id) ON DELETE CASCADE,
-    currency text NOT NULL,
-    balance double precision NOT NULL,
-    available_balance double precision,
-    snapshot_at timestamp NOT NULL DEFAULT now(),
-    created_at timestamp NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS liquidity_forecasts (
-    id serial PRIMARY KEY,
-    account_id text NOT NULL,
-    currency text NOT NULL,
-    horizon_hours integer NOT NULL,
-    min_projected_balance double precision NOT NULL,
-    breach_probability double precision NOT NULL,
-    forecasts jsonb NOT NULL,
-    created_at timestamp NOT NULL DEFAULT now()
-  )`,
-  `CREATE TABLE IF NOT EXISTS treasury_data_feeds (
-    id text PRIMARY KEY,
-    sort_order integer NOT NULL DEFAULT 0,
-    source text NOT NULL,
-    standard text NOT NULL,
-    latency_seconds double precision NOT NULL,
-    sla_target_seconds double precision NOT NULL,
-    auto_match_rate double precision NOT NULL,
-    status text NOT NULL,
-    last_heartbeat_utc text NOT NULL
-  )`,
-];
+const OVERVIEW_TABLES = [
+  "organization",
+  "treasury_entities",
+  "treasury_accounts",
+  "account_balance_snapshots",
+  "liquidity_forecasts",
+  "treasury_data_feeds",
+] as const;
 
 function getPool(): Pool {
   if (!overviewGlobal.__cashLiquidityOverviewPool) {
@@ -159,21 +103,6 @@ function getPool(): Pool {
     });
   }
   return overviewGlobal.__cashLiquidityOverviewPool;
-}
-
-async function ensureTables(): Promise<void> {
-  if (!overviewGlobal.__cashLiquidityOverviewTables) {
-    overviewGlobal.__cashLiquidityOverviewTables = (async () => {
-      const pool = getPool();
-      for (const statement of DDL) {
-        await pool.query(statement);
-      }
-    })().catch((error: unknown) => {
-      overviewGlobal.__cashLiquidityOverviewTables = undefined;
-      throw error;
-    });
-  }
-  await overviewGlobal.__cashLiquidityOverviewTables;
 }
 
 function toCurrency(value: string): OverviewCurrency {
@@ -415,10 +344,8 @@ async function readFeeds(client: PoolClient): Promise<OverviewFeed[]> {
 export async function readTreasuryOverview(
   seed: TreasuryOverviewSeed,
 ): Promise<TreasuryOverviewData> {
-  await ensureTables();
-  const client = await getPool().connect();
-  try {
-    await client.query("BEGIN");
+  await assertTablesMigrated(getPool(), OVERVIEW_TABLES);
+  return withRlsContext(getPool(), { workspace: "overview" }, async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
       "treasury-overview-seed",
     ]);
@@ -426,12 +353,6 @@ export async function readTreasuryOverview(
     const positions = await readPositions(client);
     const intradaySeries = await readIntraday(client);
     const feeds = await readFeeds(client);
-    await client.query("COMMIT");
     return { positions, intradaySeries, feeds };
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }

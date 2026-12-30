@@ -13,9 +13,6 @@ import {
 import { useTreasuryData } from "@/hooks/use-treasury-data";
 import { useWorkspaceState } from "@/hooks/use-workspace-state";
 import { formatCurrencyCompact } from "@/lib/treasury-data";
-import { emptyLiquidityState } from "@/lib/workspace-model";
-
-const INITIAL_STATE = emptyLiquidityState();
 
 const SEVERITY_STYLE: Record<LiquidityAnomaly["severity"], string> = {
   critical: "border-rose-200 bg-rose-50 text-rose-700",
@@ -38,7 +35,7 @@ const TYPE_FILTERS: Array<"all" | AnomalyType> = [
 
 export default function TreasuryAnomaliesPage() {
   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
-  const { state, apply, loading, error } = useWorkspaceState("liquidity", INITIAL_STATE);
+  const { state, apply, loading, error } = useWorkspaceState("liquidity");
   const anomalies = state.anomalies;
   const [severityFilter, setSeverityFilter] = useState<"all" | LiquidityAnomaly["severity"]>(
     "all",

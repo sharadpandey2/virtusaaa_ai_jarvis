@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import type { AuditLogEvent } from '@Cash-Liquidity/contracts';
 import { computeAuditChainHash } from '@Cash-Liquidity/security-vault';
+import { randomBytes } from 'node:crypto';
 import { Pool } from 'pg';
 
 export interface ChainedAuditRecord extends AuditLogEvent {
@@ -11,12 +12,12 @@ export interface ChainedAuditRecord extends AuditLogEvent {
 
 @Injectable()
 export class AppService implements OnModuleDestroy {
-  private lastHash = 'GENESIS';
-  private hashInitialized = false;
   private pool: Pool | null = null;
 
-  private getPool(): Pool | null {
-    if (!process.env.DATABASE_URL) return null;
+  private getPool(): Pool {
+    if (!process.env.DATABASE_URL) {
+      throw new Error('[audit-compliance] DATABASE_URL is not set; cannot persist audit events.');
+    }
     if (!this.pool) {
       this.pool = new Pool({ connectionString: process.env.DATABASE_URL });
     }
@@ -34,59 +35,56 @@ export class AppService implements OnModuleDestroy {
     return 'audit-compliance-service ready';
   }
 
-  private async ensureLastHashLoaded(): Promise<void> {
-    if (this.hashInitialized) return;
-    this.hashInitialized = true;
-    const pool = this.getPool();
-    if (!pool) return;
+  /**
+   * Append one audit event to the hash chain. A transaction-scoped advisory
+   * lock plus a fresh read of the latest hash keeps the chain linear when
+   * several worker instances write at the same time.
+   */
+  async recordAuditEvent(event: AuditLogEvent): Promise<ChainedAuditRecord> {
+    const client = await this.getPool().connect();
     try {
-      const result = await pool.query(
+      await client.query('BEGIN');
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('audit-events-chain'))");
+      const latest = await client.query(
         'SELECT payload_hash FROM audit_events ORDER BY id DESC LIMIT 1',
       );
-      const latestHash = result.rows[0]?.payload_hash;
-      if (typeof latestHash === 'string' && latestHash.length > 0) {
-        this.lastHash = latestHash;
-      }
-    } catch {
-      // Keep GENESIS if DB is unavailable or table is empty.
+      const latestHash = latest.rows[0]?.payload_hash;
+      const previousHash =
+        event.previousHash ??
+        (typeof latestHash === 'string' && latestHash.length > 0 ? latestHash : 'GENESIS');
+      const chainHash = computeAuditChainHash(event, previousHash);
+
+      const record: ChainedAuditRecord = {
+        ...event,
+        eventId: `audit-${Date.now()}-${randomBytes(3).toString('hex')}`,
+        previousHash,
+        chainHash,
+      };
+
+      await client.query(
+        `INSERT INTO audit_events (event_id, actor_id, action, resource_type, resource_id, payload_hash, previous_hash)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (event_id) DO NOTHING`,
+        [
+          record.eventId,
+          record.actorId,
+          record.action,
+          record.resourceType,
+          record.resourceId,
+          record.chainHash,
+          record.previousHash,
+        ],
+      );
+      await client.query('COMMIT');
+      return record;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      console.error(
+        `[audit-compliance] could not save audit event ${event.action}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throw error;
+    } finally {
+      client.release();
     }
-  }
-
-  async recordAuditEvent(event: AuditLogEvent): Promise<ChainedAuditRecord> {
-    await this.ensureLastHashLoaded();
-    const previousHash = event.previousHash ?? this.lastHash;
-    const chainHash = computeAuditChainHash(event, previousHash);
-    this.lastHash = chainHash;
-
-    const record: ChainedAuditRecord = {
-      ...event,
-      eventId: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      previousHash,
-      chainHash,
-    };
-
-    const pool = this.getPool();
-    if (pool) {
-      try {
-        await pool.query(
-          `INSERT INTO audit_events (event_id, actor_id, action, resource_type, resource_id, payload_hash, previous_hash)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)
-           ON CONFLICT (event_id) DO NOTHING`,
-          [
-            record.eventId,
-            record.actorId,
-            record.action,
-            record.resourceType,
-            record.resourceId,
-            record.chainHash,
-            record.previousHash,
-          ],
-        );
-      } catch {
-        // Ignore transient DB errors while keeping in-memory hash chain intact.
-      }
-    }
-
-    return record;
   }
 }
