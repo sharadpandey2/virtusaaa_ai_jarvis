@@ -1,6 +1,15 @@
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Queue, Worker, type Job } from 'bullmq';
 import { Redis } from 'ioredis';
+import {
+  AppService as MatchingService,
+  type ReconcileBatchResult,
+} from '../matching-engine/app.service.js';
+import { AppService as MlOrchestratorService } from '../ml-orchestrator/app.service.js';
+import {
+  AppService as GenAiCopilotService,
+  type CopilotQueryPayload,
+} from '../genai-copilot/app.service.js';
 
 export const DOMAIN_JOBS_QUEUE = 'domain-jobs';
 export const DOMAIN_JOBS_DLQ = 'domain-jobs-dlq';
@@ -16,6 +25,12 @@ export class JobsProcessor implements OnModuleInit, OnModuleDestroy {
   private connection?: Redis;
   private worker?: Worker;
   private dlq?: Queue;
+
+  constructor(
+    private readonly matching: MatchingService,
+    private readonly mlOrchestrator: MlOrchestratorService,
+    private readonly copilot: GenAiCopilotService,
+  ) {}
 
   onModuleInit() {
     const url = process.env.REDIS_URL ?? 'redis://localhost:6379';
@@ -44,11 +59,26 @@ export class JobsProcessor implements OnModuleInit, OnModuleDestroy {
 
   private async process(job: Job): Promise<unknown> {
     this.logger.log(`Processing job ${job.name} (${job.id})`);
+    const data = (job.data ?? {}) as Record<string, unknown>;
     switch (job.name) {
-      case 'reconcile':
-      case 'liquidity-forecast':
-      case 'copilot-briefing':
-        return { ok: true, jobId: job.id, handledBy: 'worker-service' };
+      case 'reconcile': {
+        const result: ReconcileBatchResult | unknown = await this.matching.reconcileBatch(data);
+        return { jobId: job.id, job: job.name, result };
+      }
+      case 'liquidity-forecast': {
+        if (typeof data.account_id !== 'string' || data.account_id.length === 0) {
+          throw new Error('liquidity-forecast job requires data.account_id');
+        }
+        const result = await this.mlOrchestrator.runLiquidityForecast(data);
+        return { jobId: job.id, job: job.name, result };
+      }
+      case 'copilot-briefing': {
+        if (typeof data.query !== 'string' || data.query.trim().length === 0) {
+          throw new Error('copilot-briefing job requires data.query');
+        }
+        const result = await this.copilot.generateBriefing(data as unknown as CopilotQueryPayload);
+        return { jobId: job.id, job: job.name, result };
+      }
       default:
         throw new Error(`Unknown job type: ${job.name}`);
     }

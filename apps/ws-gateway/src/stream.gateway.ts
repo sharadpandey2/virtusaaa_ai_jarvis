@@ -16,7 +16,9 @@ import type { AuthContext } from './auth.guard.js';
 
 const CHANNELS: StreamChannel[] = ['alerts', 'balances'];
 
-@WebSocketGateway({ cors: { origin: true, credentials: true } })
+@WebSocketGateway({
+  cors: { origin: process.env.CORS_ORIGIN ?? 'http://localhost:3001', credentials: true },
+})
 @UseGuards(WsAuthGuard)
 export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
   private readonly logger = new Logger(StreamGateway.name);
@@ -29,11 +31,10 @@ export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModu
 
   afterInit() {
     for (const channel of CHANNELS) {
-      const sub = this.appService.attachAuthToPublisher((ctx, payload) => {
-        const authLabel = String((ctx as any).role ?? 'anonymous');
-        this.appService.publish(channel, { payload, _auth: { role: authLabel } });
+      const sub = this.appService.events(channel).subscribe((event) => {
+        this.server.to(channel).emit(channel, event);
       });
-      this.subs.push(sub as any);
+      this.subs.push(sub);
     }
   }
 

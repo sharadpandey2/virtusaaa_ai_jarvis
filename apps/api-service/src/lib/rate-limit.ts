@@ -38,7 +38,15 @@ export async function checkRateLimit(identifier: string) {
       reset: Date.now() + Math.max(ttl, 0) * 1000,
     };
   } catch {
-    // Redis is unavailable (for example in local development): allow the request.
+    if (process.env.NODE_ENV === "production") {
+      return {
+        success: false,
+        limit,
+        remaining: 0,
+        reset: Date.now() + 60_000,
+      };
+    }
+    // Redis is unavailable in local development: allow the request.
     return {
       success: true,
       limit,

@@ -499,7 +499,17 @@ def _retrieve_sops_from_pgvector(query: str, top_k: int) -> list[SopCitation] | 
     try:
         import psycopg
 
-        vector = _hf_embedding(query) or _deterministic_text_embedding(query)
+        hf_vec = _hf_embedding(query)
+        if hf_vec is not None:
+            vector = hf_vec
+            hf_model = (
+                _first_env("HUGGINGFACE_EMBEDDING_MODEL", "HF_EMBEDDING_MODEL")
+                or HUGGINGFACE_DEFAULT_EMBEDDING_MODEL
+            )
+            embedding_model = f"huggingface:{hf_model}:{EMBEDDING_DIMENSIONS}"
+        else:
+            vector = _deterministic_text_embedding(query)
+            embedding_model = f"local-hash-v1:{EMBEDDING_DIMENSIONS}"
         query_vec = "[" + ",".join(str(x) for x in vector) + "]"
         with psycopg.connect(db_url, connect_timeout=2) as conn:
             with conn.cursor() as cur:
@@ -507,10 +517,11 @@ def _retrieve_sops_from_pgvector(query: str, top_k: int) -> list[SopCitation] | 
                     """
                     SELECT sop_id, title, content, 1 - (embedding <=> %s::vector) AS similarity
                     FROM sop_documents
+                    WHERE embedding_model = %s
                     ORDER BY embedding <=> %s::vector
                     LIMIT %s
                     """,
-                    (query_vec, query_vec, top_k),
+                    (query_vec, embedding_model, query_vec, top_k),
                 )
                 rows = cur.fetchall()
                 if not rows:

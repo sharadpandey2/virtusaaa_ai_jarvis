@@ -10,6 +10,14 @@ _transform: true
 # Auth: api-service guards check the Neon Auth token on each request.
 
 services:
+  - name: web-frontend
+    url: http://web:3001
+    routes:
+      - name: web-route
+        paths:
+          - /
+        strip_path: false
+
   - name: api-service
     url: http://server:3000
     routes:
@@ -18,10 +26,6 @@ services:
           - /api/v1
         strip_path: true
         preserve_host: false
-      - name: app-route
-        paths:
-          - /
-        strip_path: false
 
   - name: ws-gateway
     url: http://ws-gateway:3009

@@ -40,7 +40,7 @@ export class AuthGuard implements CanActivate {
           id: String(payload.sub ?? ""),
           email: payload.email,
           name: payload.name,
-          role: payload.role ?? "recon-analyst",
+          role: typeof payload.role === "string" ? payload.role : undefined,
         };
         sessionData = { token, issuer: payload.iss };
       } catch {
@@ -80,9 +80,11 @@ export class AuthGuard implements CanActivate {
     ]);
 
     if (requiredRoles && requiredRoles.length > 0) {
-      const userRole = String(user.role ?? "recon-analyst");
-      if (!requiredRoles.includes(userRole)) {
-        throw new ForbiddenException(`Role '${userRole}' is not authorized for this resource`);
+      const userRole = typeof user.role === "string" ? user.role : "";
+      if (!userRole || !requiredRoles.includes(userRole)) {
+        throw new ForbiddenException(
+          `Role '${userRole || "none"}' is not authorized for this resource`,
+        );
       }
     }
 
