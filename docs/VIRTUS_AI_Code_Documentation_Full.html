@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VIRTUS AI — Complete Code Documentation</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 12mm 12mm 14mm;
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-left {
+        content: "VIRTUS AI — Cash & Liquidity Control Plane";
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      font-size: 9pt;
+      line-height: 1.42;
+    }
+    .page-break { page-break-before: always; }
+    .cover {
+      height: 258mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 48px 52px;
+      border-radius: 16px;
+      background: linear-gradient(140deg, #0f172a 0%, #0369a1 58%, #0891b2 100%);
+      color: #ffffff;
+    }
+    .cover .eyebrow {
+      display: inline-block;
+      font-size: 9.5pt;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.18);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+      width: fit-content;
+    }
+    .cover h1 { font-size: 34pt; line-height: 1.1; margin-bottom: 16px; letter-spacing: -0.02em; }
+    .cover .subtitle { font-size: 13pt; line-height: 1.5; opacity: 0.92; max-width: 560px; margin-bottom: 34px; }
+    .cover-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      max-width: 540px;
+      margin-top: 12px;
+    }
+    .cover-stat {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .cover-stat .val { font-size: 18pt; font-weight: 800; }
+    .cover-stat .lbl { font-size: 8.5pt; opacity: 0.85; }
+
+    .toc-page { padding: 6px 4px; }
+    .toc-page h2 { font-size: 18pt; color: #0369a1; border-bottom: 2px solid #e0f2fe; padding-bottom: 6px; margin-bottom: 12px; }
+    .toc-chap { font-size: 10pt; font-weight: 700; color: #0f172a; margin: 10px 0 4px; background: #f1f5f9; padding: 4px 8px; border-radius: 5px; }
+    .toc-item { display: flex; justify-content: space-between; font-size: 8.4pt; padding: 2.5px 8px; border-bottom: 1px dashed #e2e8f0; color: #334155; }
+    .toc-file { font-family: Consolas, monospace; font-size: 7.5pt; color: #64748b; }
+
+    .chapter-banner {
+      background: linear-gradient(90deg, #0f172a, #0369a1);
+      color: #ffffff;
+      padding: 14px 20px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .chapter-banner h2 { font-size: 15pt; }
+
+    .file-section { margin-bottom: 10px; }
+    .file-header {
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0284c7;
+      background: #f8fafc;
+      border-radius: 0 8px 8px 0;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+    .file-num { font-size: 7.5pt; font-weight: 700; color: #0284c7; letter-spacing: 0.08em; }
+    .file-header h3 { font-size: 12.5pt; color: #0f172a; margin: 2px 0 4px; }
+    .file-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .file-meta code {
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 8pt;
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+    .badge {
+      font-size: 7.2pt;
+      font-weight: 700;
+      color: #0369a1;
+      background: #e0f2fe;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .file-desc { font-size: 8.8pt; color: #475569; }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-family: Consolas, "Cascadia Code", ui-monospace, monospace;
+      font-size: 6.1pt;
+      line-height: 1.26;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .summary-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 8.8pt; }
+    .summary-table th, .summary-table td { border: 1px solid #cbd5e1; padding: 6px 9px; text-align: left; }
+    .summary-table th { background: #0f172a; color: #ffffff; }
+    .summary-table tbody tr:nth-child(even) { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="eyebrow">VIRTUS AI  •  Technical Code Documentation</div>
+    <h1>Cash &amp; Liquidity Control Plane<br/>Full Source Reference</h1>
+    <p class="subtitle">Comprehensive, documented source code guide covering shared contracts, AI/ML workers, NestJS API &amp; WebSocket gateways, RBAC, live cross-role sync, all 4 treasury dashboards, CI/CD, and Docker infrastructure.</p>
+    <div class="cover-grid">
+      <div class="cover-stat"><div class="val">31 Files</div><div class="lbl">Documented real source modules</div></div>
+      <div class="cover-stat"><div class="val">79 / 79</div><div class="lbl">Unit &amp; pytest checks passing</div></div>
+      <div class="cover-stat"><div class="val">12 / 12</div><div class="lbl">TypeScript packages clean</div></div>
+      <div class="cover-stat"><div class="val">4 Roles</div><div class="lbl">Isolated RBAC workspaces</div></div>
+    </div>
+    <p style="margin-top:34px; font-size:9pt; opacity:0.8;">Repository: sharadpandey2/virtusaaa_ai_jarvis &nbsp;•&nbsp; Branch: main &nbsp;•&nbsp; Generated: 2026-12-31</p>
+  </section>
+
+  <section class="toc-page page-break">
+    <h2>Table of Contents</h2>
+    <div class="toc-chap">Chapter 2: Shared Contracts, API &amp; Security Packages</div><div class="toc-item"><span>1. Kafka Topic Registry &amp; Zod Event Contracts</span><span class="toc-file">packages/contracts/src/index.ts</span></div><div class="toc-item"><span>2. Shared API Router Entry Point</span><span class="toc-file">packages/api/src/index.ts</span></div><div class="toc-item"><span>3. Security Vault &amp; Cryptographic Utilities</span><span class="toc-file">packages/security-vault/src/index.ts</span></div><div class="toc-item"><span>4. SWIFT MT / ISO 20022 Financial Parsers</span><span class="toc-file">packages/financial-parsers/src/index.ts</span></div><div class="toc-chap">Chapter 3: AI / ML Workers (Python FastAPI + gRPC)</div><div class="toc-item"><span>5. FastAPI Application &amp; ML Endpoints</span><span class="toc-file">ml-workers/app/main.py</span></div><div class="toc-item"><span>6. Pydantic Request &amp; Response Schemas</span><span class="toc-file">ml-workers/app/schemas.py</span></div><div class="toc-item"><span>7. Isolation Forest, GBDT Quantile Forecaster &amp; SOP Guardrails</span><span class="toc-file">ml-workers/app/models.py</span></div><div class="toc-item"><span>8. gRPC Microservice Server</span><span class="toc-file">ml-workers/app/grpc_server.py</span></div><div class="toc-item"><span>9. ML Worker Automated Test Suite (pytest)</span><span class="toc-file">ml-workers/tests/test_app.py</span></div><div class="toc-chap">Chapter 4: API Service &amp; WebSocket Gateway (NestJS)</div><div class="toc-item"><span>10. API Gateway REST Controller</span><span class="toc-file">apps/api-service/src/app.controller.ts</span></div><div class="toc-item"><span>11. JWT / Role Authorization Guard</span><span class="toc-file">apps/api-service/src/auth.guard.ts</span></div><div class="toc-item"><span>12. Redis Cache Utility (ioredis)</span><span class="toc-file">apps/api-service/src/lib/cache.ts</span></div><div class="toc-item"><span>13. WebSocket Gateway Root Module</span><span class="toc-file">apps/ws-gateway/src/app.module.ts</span></div><div class="toc-item"><span>14. Kafka-to-Stream Bridge Controller</span><span class="toc-file">apps/ws-gateway/src/app.controller.ts</span></div><div class="toc-item"><span>15. Socket.IO Live Stream Gateway</span><span class="toc-file">apps/ws-gateway/src/stream.gateway.ts</span></div><div class="toc-chap">Chapter 5: Frontend Core, RBAC &amp; Cross-Role Bus</div><div class="toc-item"><span>16. Zero-Trust RBAC &amp; Role Definitions</span><span class="toc-file">apps/web/src/lib/role-access.ts</span></div><div class="toc-item"><span>17. Role-Specific Sidebar Navigation Config</span><span class="toc-file">apps/web/src/lib/role-navigation.ts</span></div><div class="toc-item"><span>18. Live Cross-Role Handoff Bus</span><span class="toc-file">apps/web/src/lib/cross-role-bus.ts</span></div><div class="toc-item"><span>19. Live Cross-Role Handoffs UI Banner</span><span class="toc-file">apps/web/src/components/shared/cross-role-feed.tsx</span></div><div class="toc-item"><span>20. Resilient Kafka Event Producer</span><span class="toc-file">apps/web/src/lib/kafka-producer.ts</span></div><div class="toc-item"><span>21. Shared Workspace State Hook</span><span class="toc-file">apps/web/src/hooks/use-workspace-state.ts</span></div><div class="toc-chap">Chapter 6: API Routes, Charts &amp; 4 Role Dashboards</div><div class="toc-item"><span>22. AI Copilot Briefing Route</span><span class="toc-file">apps/web/src/app/api/copilot/briefing/route.ts</span></div><div class="toc-item"><span>23. Unified Workspace State API</span><span class="toc-file">apps/web/src/app/api/workspaces/[workspace]/route.ts</span></div><div class="toc-item"><span>24. Next.js SSE Live Stream Route</span><span class="toc-file">apps/web/src/app/stream/[channel]/route.ts</span></div><div class="toc-item"><span>25. Intraday Liquidity Curve SVG Chart</span><span class="toc-file">apps/web/src/components/charts/intraday-position-chart.tsx</span></div><div class="toc-item"><span>26. Liquidity Manager Dashboard</span><span class="toc-file">apps/web/src/app/(workspace)/treasury/dashboard/page.tsx</span></div><div class="toc-item"><span>27. Reconciliation Analyst Dashboard</span><span class="toc-file">apps/web/src/app/(workspace)/reconciliation/dashboard/page.tsx</span></div><div class="toc-item"><span>28. Settlements Specialist Dashboard</span><span class="toc-file">apps/web/src/app/(workspace)/settlements/dashboard/page.tsx</span></div><div class="toc-item"><span>29. Risk Controller Dashboard</span><span class="toc-file">apps/web/src/app/(workspace)/risk/dashboard/page.tsx</span></div><div class="toc-chap">Chapter 7: CI/CD &amp; Container Infrastructure</div><div class="toc-item"><span>30. GitHub Actions CI Pipeline</span><span class="toc-file">.github/workflows/ci.yml</span></div><div class="toc-item"><span>31. Full-Stack Docker Compose Definition</span><span class="toc-file">infra/docker-compose.yml</span></div>
+    <h2 style="margin-top:16px;">Verification Snapshot (main)</h2>
+    <table class="summary-table">
+      <thead><tr><th>Area</th><th>Result</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr><td><strong>TypeScript Check</strong></td><td>PASS (12/12)</td><td>Zero errors across all workspace packages and apps.</td></tr>
+        <tr><td><strong>JS/TS Unit Tests</strong></td><td>PASS (77/77)</td><td>Vitest across 18 files (web, api-service, ws-gateway, db, worker, packages).</td></tr>
+        <tr><td><strong>Python ML Tests</strong></td><td>PASS (2/2)</td><td>pytest covering FastAPI ML endpoints &amp; gRPC roundtrip (ephemeral port).</td></tr>
+        <tr><td><strong>ML Models Live</strong></td><td>200 OK</td><td>Isolation Forest (anomaly_model.joblib) &amp; GBDT Quantile Forecaster (port 8081).</td></tr>
+        <tr><td><strong>SOP RAG Embeddings</strong></td><td>8 / 8 Seeded</td><td>Google Gemini gemini-embedding-001:384 stored in Neon Postgres.</td></tr>
+        <tr><td><strong>Docker Infra</strong></td><td>LIVE</td><td>Redis (6379: PONG), Kafka (9092: 11 topics ready), ws-gateway (3009).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="chapter-banner page-break"><h2>Chapter 2: Shared Contracts, API &amp; Security Packages</h2></div>
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 01</div>
+            <h3>Kafka Topic Registry &amp; Zod Event Contracts</h3>
+            <div class="file-meta"><code>packages/contracts/src/index.ts</code> <span class="badge">69 lines</span></div>
+            <p class="file-desc">Defines all 10 event-driven Kafka topic names and strict runtime Zod schemas shared between microservices.</p>
+          </div>
+          <pre><code>   1 | import { z } from &quot;zod&quot;;
+   2 | 
+   3 | export const KAFKA_TOPICS = {
+   4 |   TRANSACTIONS_RAW: &quot;cash-liquidity.transactions.raw&quot;,
+   5 |   TRANSACTIONS_NORMALIZED: &quot;cash-liquidity.transactions.normalized&quot;,
+   6 |   MATCHING_RESULTS: &quot;cash-liquidity.matching.results&quot;,
+   7 |   ML_ANOMALY_SCORED: &quot;cash-liquidity.ml.anomaly-scored&quot;,
+   8 |   ML_LIQUIDITY_FORECAST: &quot;cash-liquidity.ml.liquidity-forecast&quot;,
+   9 |   GRAPH_CORRELATION_ALERTS: &quot;cash-liquidity.graph.correlation-alerts&quot;,
+  10 |   ALERT_CASES_CREATED: &quot;cash-liquidity.alerts.cases-created&quot;,
+  11 |   AUDIT_EVENTS: &quot;cash-liquidity.audit.events&quot;,
+  12 |   OPERATOR_FEEDBACK: &quot;cash-liquidity.feedback.events&quot;,
+  13 |   REALTIME_NOTIFICATIONS: &quot;cash-liquidity.notifications.events&quot;,
+  14 | } as const;
+  15 | 
+  16 | export const CanonicalTransactionSchema = z.object({
+  17 |   transactionId: z.string().min(1),
+  18 |   entityId: z.string().min(1),
+  19 |   accountId: z.string().min(1),
+  20 |   amount: z.number().nonnegative(),
+  21 |   currency: z.string().length(3),
+  22 |   direction: z.enum([&quot;CREDIT&quot;, &quot;DEBIT&quot;]),
+  23 |   valueDate: z.string().min(1),
+  24 |   counterparty: z.string().optional(),
+  25 |   sourceFormat: z.enum([&quot;ISO20022_CAMT053&quot;, &quot;ISO20022_PACS008&quot;, &quot;SWIFT_MT940&quot;, &quot;FIX&quot;, &quot;FPML&quot;, &quot;ERP_TMS&quot;, &quot;JSON&quot;]),
+  26 | });
+  27 | 
+  28 | export type CanonicalTransaction = z.infer&lt;typeof CanonicalTransactionSchema&gt;;
+  29 | 
+  30 | export const KafkaEventEnvelopeSchema = &lt;T extends z.ZodTypeAny&gt;(payloadSchema: T) =&gt;
+  31 |   z.object({
+  32 |     eventId: z.string().min(1),
+  33 |     correlationId: z.string().min(1),
+  34 |     producerService: z.string().min(1),
+  35 |     occurredAt: z.string().min(1),
+  36 |     payload: payloadSchema,
+  37 |   });
+  38 | 
+  39 | export const AnomalyScoredEventSchema = z.object({
+  40 |   entityId: z.string().min(1),
+  41 |   transactionId: z.string().min(1),
+  42 |   isAnomaly: z.boolean(),
+  43 |   normalizedRisk: z.number().min(0).max(1),
+  44 |   reasonCodes: z.array(z.string()),
+  45 | });
+  46 | 
+  47 | export type AnomalyScoredEvent = z.infer&lt;typeof AnomalyScoredEventSchema&gt;;
+  48 | 
+  49 | export const AuditLogEventSchema = z.object({
+  50 |   actorId: z.string().min(1),
+  51 |   action: z.string().min(1),
+  52 |   resourceType: z.string().min(1),
+  53 |   resourceId: z.string().min(1),
+  54 |   payloadHash: z.string().min(1),
+  55 |   previousHash: z.string().optional(),
+  56 | });
+  57 | 
+  58 | export type AuditLogEvent = z.infer&lt;typeof AuditLogEventSchema&gt;;
+  59 | 
+  60 | export const OperatorFeedbackEventSchema = z.object({
+  61 |   feedbackId: z.string().min(1),
+  62 |   caseId: z.string().min(1),
+  63 |   actorId: z.string().min(1),
+  64 |   decision: z.enum([&quot;MANUAL_MATCH_APPROVED&quot;, &quot;BREAK_OVERRIDE&quot;, &quot;FALSE_POSITIVE&quot;, &quot;CONFIRMED_ANOMALY&quot;]),
+  65 |   notes: z.string().optional(),
+  66 |   adjustedThreshold: z.number().min(0).max(1).optional(),
+  67 | });
+  68 | 
+  69 | export type OperatorFeedbackEvent = z.infer&lt;typeof OperatorFeedbackEventSchema&gt;;</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 02</div>
+            <h3>Shared API Router Entry Point</h3>
+            <div class="file-meta"><code>packages/api/src/index.ts</code> <span class="badge">Showing first 90 of 119 lines</span></div>
+            <p class="file-desc">Exposes typed API router contracts connecting the web frontend with backend domain operations.</p>
+          </div>
+          <pre><code>   1 | import { initContract } from &quot;@ts-rest/core&quot;;
+   2 | import { z } from &quot;zod&quot;;
+   3 | 
+   4 | const c = initContract();
+   5 | 
+   6 | export const contract = c.router({
+   7 |   healthCheck: {
+   8 |     method: &quot;GET&quot;,
+   9 |     path: &quot;/health&quot;,
+  10 |     responses: {
+  11 |       200: z.object({
+  12 |         status: z.string(),
+  13 |         service: z.string(),
+  14 |       }),
+  15 |     },
+  16 |   },
+  17 |   privateData: {
+  18 |     method: &quot;GET&quot;,
+  19 |     path: &quot;/private&quot;,
+  20 |     responses: {
+  21 |       200: z.object({
+  22 |         message: z.string(),
+  23 |         user: z.object({
+  24 |           id: z.string(),
+  25 |           email: z.string(),
+  26 |           name: z.string().nullable(),
+  27 |         }),
+  28 |       }),
+  29 |       401: z.object({
+  30 |         message: z.string(),
+  31 |       }),
+  32 |     },
+  33 |   },
+  34 |   me: {
+  35 |     method: &quot;GET&quot;,
+  36 |     path: &quot;/api/me&quot;,
+  37 |     responses: {
+  38 |       200: z.object({
+  39 |         user: z.record(z.string(), z.unknown()),
+  40 |       }),
+  41 |       401: z.object({
+  42 |         message: z.string(),
+  43 |       }),
+  44 |     },
+  45 |   },
+  46 |   ingestTransaction: {
+  47 |     method: &quot;POST&quot;,
+  48 |     path: &quot;/api/transactions/ingest&quot;,
+  49 |     body: z.record(z.string(), z.unknown()),
+  50 |     responses: {
+  51 |       200: z.unknown(),
+  52 |       201: z.unknown(),
+  53 |       401: z.object({ message: z.string() }),
+  54 |       403: z.object({ message: z.string() }),
+  55 |     },
+  56 |   },
+  57 |   forecastLiquidity: {
+  58 |     method: &quot;POST&quot;,
+  59 |     path: &quot;/api/forecasts/liquidity&quot;,
+  60 |     body: z.record(z.string(), z.unknown()),
+  61 |     responses: {
+  62 |       200: z.unknown(),
+  63 |       401: z.object({ message: z.string() }),
+  64 |       403: z.object({ message: z.string() }),
+  65 |     },
+  66 |   },
+  67 |   copilotBriefing: {
+  68 |     method: &quot;POST&quot;,
+  69 |     path: &quot;/api/copilot/briefing&quot;,
+  70 |     body: z.record(z.string(), z.unknown()),
+  71 |     responses: {
+  72 |       200: z.unknown(),
+  73 |       201: z.unknown(),
+  74 |       400: z.object({ message: z.string() }),
+  75 |       401: z.object({ message: z.string() }),
+  76 |     },
+  77 |   },
+  78 |   listCopilotBriefings: {
+  79 |     method: &quot;GET&quot;,
+  80 |     path: &quot;/api/copilot/briefings&quot;,
+  81 |     query: z.object({
+  82 |       limit: z.string().optional(),
+  83 |     }),
+  84 |     responses: {
+  85 |       200: z.object({
+  86 |         briefings: z.array(z.unknown()),
+  87 |       }),
+  88 |       401: z.object({ message: z.string() }),
+  89 |     },
+  90 |   },</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 03</div>
+            <h3>Security Vault &amp; Cryptographic Utilities</h3>
+            <div class="file-meta"><code>packages/security-vault/src/index.ts</code> <span class="badge">90 lines</span></div>
+            <p class="file-desc">Handles secure encryption/hashing primitives used across treasury control-plane operations.</p>
+          </div>
+          <pre><code>   1 | import {
+   2 |   createCipheriv,
+   3 |   createDecipheriv,
+   4 |   createHash,
+   5 |   randomBytes,
+   6 | } from &quot;node:crypto&quot;;
+   7 | 
+   8 | export interface EncryptedEnvelope {
+   9 |   iv: string;
+  10 |   authTag: string;
+  11 |   ciphertext: string;
+  12 | }
+  13 | 
+  14 | function deriveKey(masterKey: string): Buffer {
+  15 |   if (masterKey.length === 0) {
+  16 |     throw new Error(&quot;Master key must not be empty&quot;);
+  17 |   }
+  18 |   return createHash(&quot;sha256&quot;).update(masterKey, &quot;utf8&quot;).digest();
+  19 | }
+  20 | 
+  21 | export function encryptSecret(
+  22 |   plaintext: string,
+  23 |   masterKey: string,
+  24 | ): EncryptedEnvelope {
+  25 |   const key = deriveKey(masterKey);
+  26 |   const iv = randomBytes(12);
+  27 |   const cipher = createCipheriv(&quot;aes-256-gcm&quot;, key, iv);
+  28 |   const encrypted = Buffer.concat([
+  29 |     cipher.update(plaintext, &quot;utf8&quot;),
+  30 |     cipher.final(),
+  31 |   ]);
+  32 |   const authTag = cipher.getAuthTag();
+  33 | 
+  34 |   return {
+  35 |     iv: iv.toString(&quot;base64&quot;),
+  36 |     authTag: authTag.toString(&quot;base64&quot;),
+  37 |     ciphertext: encrypted.toString(&quot;base64&quot;),
+  38 |   };
+  39 | }
+  40 | 
+  41 | export function decryptSecret(
+  42 |   envelope: EncryptedEnvelope,
+  43 |   masterKey: string,
+  44 | ): string {
+  45 |   const key = deriveKey(masterKey);
+  46 |   const decipher = createDecipheriv(
+  47 |     &quot;aes-256-gcm&quot;,
+  48 |     key,
+  49 |     Buffer.from(envelope.iv, &quot;base64&quot;),
+  50 |   );
+  51 |   decipher.setAuthTag(Buffer.from(envelope.authTag, &quot;base64&quot;));
+  52 |   const decrypted = Buffer.concat([
+  53 |     decipher.update(Buffer.from(envelope.ciphertext, &quot;base64&quot;)),
+  54 |     decipher.final(),
+  55 |   ]);
+  56 |   return decrypted.toString(&quot;utf8&quot;);
+  57 | }
+  58 | 
+  59 | export function computeAuditChainHash(
+  60 |   payload: unknown,
+  61 |   previousHash = &quot;GENESIS&quot;,
+  62 | ): string {
+  63 |   const serialized =
+  64 |     typeof payload === &quot;string&quot; ? payload : JSON.stringify(payload);
+  65 |   return createHash(&quot;sha256&quot;)
+  66 |     .update(`${previousHash}:${serialized}`, &quot;utf8&quot;)
+  67 |     .digest(&quot;hex&quot;);
+  68 | }
+  69 | 
+  70 | /**
+  71 |  * Deterministic one-way tokenization for account numbers before LLM or vector ingestion.
+  72 |  */
+  73 | export function tokenizeAccountNumber(accountNumber: string): string {
+  74 |   const digest = createHash(&quot;sha256&quot;)
+  75 |     .update(accountNumber, &quot;utf8&quot;)
+  76 |     .digest(&quot;hex&quot;)
+  77 |     .slice(0, 12);
+  78 |   return `ACCT_TOK_${digest}`;
+  79 | }
+  80 | 
+  81 | /**
+  82 |  * Masks IBANs, account numbers, emails, and phone numbers prior to LLM/RAG processing.
+  83 |  */
+  84 | export function maskPiiAndAccounts(input: string): string {
+  85 |   return input
+  86 |     .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g, (iban) =&gt; tokenizeAccountNumber(iban))
+  87 |     .replace(/\b\d{8,18}\b/g, (acct) =&gt; tokenizeAccountNumber(acct))
+  88 |     .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, &quot;[REDACTED_EMAIL]&quot;)
+  89 |     .replace(/\+?\d[\d\s()-]{7,}\d/g, &quot;[REDACTED_PHONE]&quot;);
+  90 | }</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 04</div>
+            <h3>SWIFT MT / ISO 20022 Financial Parsers</h3>
+            <div class="file-meta"><code>packages/financial-parsers/src/index.ts</code> <span class="badge">Showing first 90 of 176 lines</span></div>
+            <p class="file-desc">Normalizes incoming bank statements and payment messages into canonical transaction objects.</p>
+          </div>
+          <pre><code>   1 | import { XMLParser } from &quot;fast-xml-parser&quot;;
+   2 | import type { CanonicalTransaction } from &quot;@Cash-Liquidity/contracts&quot;;
+   3 | 
+   4 | const xmlParser = new XMLParser({
+   5 |   ignoreAttributes: false,
+   6 |   attributeNamePrefix: &quot;@_&quot;,
+   7 |   removeNSPrefix: true,
+   8 | });
+   9 | 
+  10 | function asArray&lt;T&gt;(value: T | T[] | undefined): T[] {
+  11 |   if (!value) return [];
+  12 |   return Array.isArray(value) ? value : [value];
+  13 | }
+  14 | 
+  15 | export function parseCamt053(
+  16 |   xmlContent: string,
+  17 |   entityId: string,
+  18 | ): CanonicalTransaction[] {
+  19 |   const parsed = xmlParser.parse(xmlContent) as Record&lt;string, any&gt;;
+  20 |   const doc = parsed[&quot;Document&quot;]?.[&quot;BkToCstmrStmt&quot;];
+  21 |   const statements = asArray(doc?.[&quot;Stmt&quot;]);
+  22 |   const results: CanonicalTransaction[] = [];
+  23 | 
+  24 |   for (const stmt of statements) {
+  25 |     const accountId =
+  26 |       String(stmt?.[&quot;Acct&quot;]?.[&quot;Id&quot;]?.[&quot;IBAN&quot;] ?? stmt?.[&quot;Acct&quot;]?.[&quot;Id&quot;]?.[&quot;Othr&quot;]?.[&quot;Id&quot;] ?? &quot;UNKNOWN&quot;);
+  27 |     const entries = asArray(stmt?.[&quot;Ntry&quot;]);
+  28 | 
+  29 |     for (const [idx, ntry] of entries.entries()) {
+  30 |       const amtObj = ntry?.[&quot;Amt&quot;];
+  31 |       const rawAmount =
+  32 |         typeof amtObj === &quot;object&quot; &amp;&amp; amtObj !== null ? amtObj[&quot;#text&quot;] : amtObj;
+  33 |       const currency =
+  34 |         typeof amtObj === &quot;object&quot; &amp;&amp; amtObj !== null
+  35 |           ? String(amtObj[&quot;@_Ccy&quot;] ?? &quot;USD&quot;)
+  36 |           : &quot;USD&quot;;
+  37 |       const cdtDbtInd = String(ntry?.[&quot;CdtDbtInd&quot;] ?? &quot;CRDT&quot;).toUpperCase();
+  38 |       const direction: &quot;CREDIT&quot; | &quot;DEBIT&quot; =
+  39 |         cdtDbtInd === &quot;DBIT&quot; ? &quot;DEBIT&quot; : &quot;CREDIT&quot;;
+  40 |       const valueDate = String(
+  41 |         ntry?.[&quot;ValDt&quot;]?.[&quot;Dt&quot;] ?? ntry?.[&quot;BookgDt&quot;]?.[&quot;Dt&quot;] ?? new Date().toISOString().slice(0, 10),
+  42 |       );
+  43 |       const txId = String(ntry?.[&quot;NtryRef&quot;] ?? `${accountId}-${valueDate}-${idx}`);
+  44 | 
+  45 |       results.push({
+  46 |         transactionId: txId,
+  47 |         entityId,
+  48 |         accountId,
+  49 |         amount: Number(rawAmount ?? 0),
+  50 |         currency,
+  51 |         direction,
+  52 |         valueDate,
+  53 |         sourceFormat: &quot;ISO20022_CAMT053&quot;,
+  54 |       });
+  55 |     }
+  56 |   }
+  57 | 
+  58 |   return results;
+  59 | }
+  60 | 
+  61 | export function parseMt940(
+  62 |   statement: string,
+  63 |   entityId: string,
+  64 | ): CanonicalTransaction[] {
+  65 |   const lines = statement.split(/\r?\n/);
+  66 |   let accountId = &quot;UNKNOWN&quot;;
+  67 |   let currency = &quot;USD&quot;;
+  68 |   const results: CanonicalTransaction[] = [];
+  69 |   let seq = 0;
+  70 | 
+  71 |   for (const line of lines) {
+  72 |     if (line.startsWith(&quot;:25:&quot;)) {
+  73 |       accountId = line.slice(4).trim() || &quot;UNKNOWN&quot;;
+  74 |     } else if (line.startsWith(&quot;:60F:&quot;) || line.startsWith(&quot;:60M:&quot;)) {
+  75 |       const body = line.slice(5).trim();
+  76 |       if (body.length &gt;= 10) {
+  77 |         currency = body.slice(7, 10);
+  78 |       }
+  79 |     } else if (line.startsWith(&quot;:61:&quot;)) {
+  80 |       const match = /^:61:(\d{6})(?:\d{4})?(C|D|RC|RD)([\d,]+)/.exec(line.trim());
+  81 |       if (!match) continue;
+  82 |       const [, yymmdd, indicator, rawAmt] = match;
+  83 |       const direction: &quot;CREDIT&quot; | &quot;DEBIT&quot; =
+  84 |         indicator?.startsWith(&quot;D&quot;) || indicator === &quot;RD&quot; ? &quot;DEBIT&quot; : &quot;CREDIT&quot;;
+  85 |       const amount = Number((rawAmt ?? &quot;0&quot;).replace(&quot;,&quot;, &quot;.&quot;));
+  86 |       const valueDate = yymmdd
+  87 |         ? `20${yymmdd.slice(0, 2)}-${yymmdd.slice(2, 4)}-${yymmdd.slice(4, 6)}`
+  88 |         : new Date().toISOString().slice(0, 10);
+  89 |       seq += 1;
+  90 | </code></pre>
+        </section>
+        <div class="chapter-banner page-break"><h2>Chapter 3: AI / ML Workers (Python FastAPI + gRPC)</h2></div>
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 05</div>
+            <h3>FastAPI Application &amp; ML Endpoints</h3>
+            <div class="file-meta"><code>ml-workers/app/main.py</code> <span class="badge">63 lines</span></div>
+            <p class="file-desc">Exposes /health, /predict/anomaly, /predict/liquidity-forecast, and /copilot/briefing alongside the embedded gRPC server.</p>
+          </div>
+          <pre><code>   1 | from contextlib import asynccontextmanager
+   2 | 
+   3 | from fastapi import FastAPI
+   4 | 
+   5 | from app.grpc_server import start_grpc_server
+   6 | from app.models import (
+   7 |     _load_anomaly_model,
+   8 |     detect_anomalies,
+   9 |     forecast_liquidity,
+  10 |     generate_guardrailed_briefing,
+  11 | )
+  12 | from app.schemas import (
+  13 |     AnomalyPredictRequest,
+  14 |     AnomalyPredictResponse,
+  15 |     CopilotBriefingRequest,
+  16 |     CopilotBriefingResponse,
+  17 |     LiquidityForecastRequest,
+  18 |     LiquidityForecastResponse,
+  19 | )
+  20 | 
+  21 | 
+  22 | @asynccontextmanager
+  23 | async def lifespan(_app: FastAPI):
+  24 |     grpc_server = start_grpc_server()
+  25 |     try:
+  26 |         yield
+  27 |     finally:
+  28 |         grpc_server.stop(grace=2)
+  29 | 
+  30 | 
+  31 | app = FastAPI(
+  32 |     title=&quot;Cash Liquidity ML Workers&quot;,
+  33 |     version=&quot;0.1.0&quot;,
+  34 |     lifespan=lifespan,
+  35 | )
+  36 | 
+  37 | 
+  38 | @app.get(&quot;/health&quot;)
+  39 | def health() -&gt; dict[str, str]:
+  40 |     return {&quot;status&quot;: &quot;ok&quot;}
+  41 | 
+  42 | 
+  43 | @app.post(&quot;/predict/anomaly&quot;, response_model=AnomalyPredictResponse)
+  44 | def predict_anomaly(request: AnomalyPredictRequest) -&gt; AnomalyPredictResponse:
+  45 |     return detect_anomalies(request)
+  46 | 
+  47 | 
+  48 | @app.post(&quot;/predict/liquidity-forecast&quot;, response_model=LiquidityForecastResponse)
+  49 | def predict_liquidity_forecast(
+  50 |     request: LiquidityForecastRequest,
+  51 | ) -&gt; LiquidityForecastResponse:
+  52 |     return forecast_liquidity(request)
+  53 | 
+  54 | 
+  55 | @app.post(&quot;/copilot/briefing&quot;, response_model=CopilotBriefingResponse)
+  56 | def copilot_briefing(request: CopilotBriefingRequest) -&gt; CopilotBriefingResponse:
+  57 |     return generate_guardrailed_briefing(request)
+  58 | 
+  59 | 
+  60 | @app.post(&quot;/reload-model&quot;)
+  61 | def reload_model() -&gt; dict[str, str]:
+  62 |     _load_anomaly_model()
+  63 |     return {&quot;status&quot;: &quot;reloaded&quot;}</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 06</div>
+            <h3>Pydantic Request &amp; Response Schemas</h3>
+            <div class="file-meta"><code>ml-workers/app/schemas.py</code> <span class="badge">Showing first 90 of 95 lines</span></div>
+            <p class="file-desc">Strict input/output validation contracts for anomaly detection, cash forecasting, and grounded Copilot briefings.</p>
+          </div>
+          <pre><code>   1 | from typing import Any
+   2 | from pydantic import BaseModel, Field
+   3 | 
+   4 | 
+   5 | class TransactionSample(BaseModel):
+   6 |     transaction_id: str | None = None
+   7 |     amount: float = Field(..., ge=0)
+   8 |     velocity_1h: float = Field(default=1.0, ge=0)
+   9 |     counterparty_risk: float = Field(default=0.1, ge=0.0, le=1.0)
+  10 |     hour_of_day: int = Field(default=12, ge=0, le=23)
+  11 |     cross_border: bool = False
+  12 | 
+  13 | 
+  14 | class AnomalyPredictRequest(BaseModel):
+  15 |     entity_id: str
+  16 |     transactions: list[TransactionSample] = Field(..., min_length=1)
+  17 |     contamination: float = Field(default=0.08, gt=0.0, lt=0.5)
+  18 | 
+  19 | 
+  20 | class AnomalyResultItem(BaseModel):
+  21 |     index: int
+  22 |     transaction_id: str | None = None
+  23 |     is_anomaly: bool
+  24 |     anomaly_score: float
+  25 |     normalized_risk: float
+  26 |     reason_codes: list[str]
+  27 | 
+  28 | 
+  29 | class AnomalyPredictResponse(BaseModel):
+  30 |     entity_id: str
+  31 |     model: str
+  32 |     anomaly_count: int
+  33 |     results: list[AnomalyResultItem]
+  34 | 
+  35 | 
+  36 | class FlowPoint(BaseModel):
+  37 |     inflow: float = Field(default=0.0, ge=0)
+  38 |     outflow: float = Field(default=0.0, ge=0)
+  39 |     net_flow: float | None = None
+  40 |     hour_of_day: int = Field(default=12, ge=0, le=23)
+  41 | 
+  42 | 
+  43 | class LiquidityForecastRequest(BaseModel):
+  44 |     account_id: str
+  45 |     currency: str = &quot;USD&quot;
+  46 |     current_balance: float
+  47 |     minimum_buffer: float = 0.0
+  48 |     horizon_hours: int = Field(default=24, ge=1, le=168)
+  49 |     historical_flows: list[FlowPoint] = Field(default_factory=list)
+  50 | 
+  51 | 
+  52 | class ForecastStep(BaseModel):
+  53 |     step_hour: int
+  54 |     predicted_net_flow: float
+  55 |     projected_balance: float
+  56 |     p10_balance: float
+  57 |     p50_balance: float
+  58 |     p90_balance: float
+  59 | 
+  60 | 
+  61 | class LiquidityForecastResponse(BaseModel):
+  62 |     account_id: str
+  63 |     currency: str
+  64 |     model: str
+  65 |     horizon_hours: int
+  66 |     min_projected_balance: float
+  67 |     breach_probability: float
+  68 |     forecasts: list[ForecastStep]
+  69 | 
+  70 | 
+  71 | class SopCitation(BaseModel):
+  72 |     sop_id: str
+  73 |     title: str
+  74 |     excerpt: str
+  75 |     similarity: float
+  76 |     source: str
+  77 | 
+  78 | 
+  79 | class NumericVerificationResult(BaseModel):
+  80 |     passed: bool
+  81 |     verified_numbers: list[float]
+  82 |     ungrounded_numbers: list[float]
+  83 |     policy_action: str
+  84 | 
+  85 | 
+  86 | class CopilotBriefingRequest(BaseModel):
+  87 |     query: str = Field(..., min_length=1)
+  88 |     context_metrics: dict[str, Any] = Field(default_factory=dict)
+  89 |     top_k: int = Field(default=3, ge=1, le=10)
+  90 | </code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 07</div>
+            <h3>Isolation Forest, GBDT Quantile Forecaster &amp; SOP Guardrails</h3>
+            <div class="file-meta"><code>ml-workers/app/models.py</code> <span class="badge">Showing first 90 of 634 lines</span></div>
+            <p class="file-desc">Core ML engine implementing 7-feature cyclical anomaly detection, p10/p50/p90 cash balance bands, and numeric verification.</p>
+          </div>
+          <pre><code>   1 | import hashlib
+   2 | import json
+   3 | import math
+   4 | import os
+   5 | import re
+   6 | import urllib.request
+   7 | from pathlib import Path
+   8 | from typing import Any
+   9 | 
+  10 | import joblib
+  11 | import numpy as np
+  12 | from sklearn.ensemble import GradientBoostingRegressor, IsolationForest
+  13 | from sklearn.feature_extraction.text import TfidfVectorizer
+  14 | from sklearn.metrics.pairwise import cosine_similarity
+  15 | 
+  16 | from app.schemas import (
+  17 |     AnomalyPredictRequest,
+  18 |     AnomalyPredictResponse,
+  19 |     AnomalyResultItem,
+  20 |     CopilotBriefingRequest,
+  21 |     CopilotBriefingResponse,
+  22 |     ForecastStep,
+  23 |     LiquidityForecastRequest,
+  24 |     LiquidityForecastResponse,
+  25 |     NumericVerificationResult,
+  26 |     SopCitation,
+  27 | )
+  28 | 
+  29 | # Fallback treasury SOP corpus used when pgvector is unavailable or unseeded.
+  30 | DEFAULT_SOPS: list[dict[str, str]] = [
+  31 |     {
+  32 |         &quot;sop_id&quot;: &quot;SOP-LIQ-001&quot;,
+  33 |         &quot;title&quot;: &quot;Intraday Liquidity Buffer Breach Protocol&quot;,
+  34 |         &quot;content&quot;: (
+  35 |             &quot;When projected p10 balance falls below the 10% intraday buffer or minimum buffer &quot;
+  36 |             &quot;threshold, treasury ops must initiate intra-day repo drawdown within 15 minutes &quot;
+  37 |             &quot;and notify the liquidity desk.&quot;
+  38 |         ),
+  39 |     },
+  40 |     {
+  41 |         &quot;sop_id&quot;: &quot;SOP-FRD-002&quot;,
+  42 |         &quot;title&quot;: &quot;Transaction Anomaly &amp; Velocity Escalation&quot;,
+  43 |         &quot;content&quot;: (
+  44 |             &quot;Transactions flagged by Isolation Forest with normalized risk &gt;= 0.75 or &quot;
+  45 |             &quot;off-hours velocity spikes must be routed to alert-case-service for dual-control &quot;
+  46 |             &quot;verification before settlement release.&quot;
+  47 |         ),
+  48 |     },
+  49 |     {
+  50 |         &quot;sop_id&quot;: &quot;SOP-FX-003&quot;,
+  51 |         &quot;title&quot;: &quot;Cross-Border Corridor Liquidity Rebalancing&quot;,
+  52 |         &quot;content&quot;: (
+  53 |             &quot;If forecasted net outflows exceed 25% of corridor liquidity within a 24 hour &quot;
+  54 |             &quot;horizon, trigger automated sweep from primary nostros and log an immutable audit event.&quot;
+  55 |         ),
+  56 |     },
+  57 | ]
+  58 | 
+  59 | _NUMBER_PATTERN = re.compile(r&quot;(?&lt;![A-Za-z0-9_-])-?\d+(?:\.\d+)?(?![A-Za-z0-9_-])&quot;)
+  60 | 
+  61 | 
+  62 | FEATURE_NAMES = [
+  63 |     &quot;log_amount&quot;,
+  64 |     &quot;velocity_1h&quot;,
+  65 |     &quot;counterparty_risk&quot;,
+  66 |     &quot;hour_sin&quot;,
+  67 |     &quot;hour_cos&quot;,
+  68 |     &quot;is_off_hours&quot;,
+  69 |     &quot;cross_border&quot;,
+  70 | ]
+  71 | TAIL_FEATURE_INDICES = (0, 1, 2, 5)
+  72 | TAIL_Z_MIDPOINT = 5.2
+  73 | TAIL_Z_SLOPE = 1.5
+  74 | 
+  75 | 
+  76 | def feature_vector(
+  77 |     amount: float,
+  78 |     velocity_1h: float,
+  79 |     counterparty_risk: float,
+  80 |     hour_of_day: int,
+  81 |     cross_border: bool,
+  82 | ) -&gt; list[float]:
+  83 |     angle = 2.0 * math.pi * hour_of_day / 24.0
+  84 |     return [
+  85 |         math.log1p(max(amount, 0.0)),
+  86 |         float(velocity_1h),
+  87 |         float(counterparty_risk),
+  88 |         math.sin(angle),
+  89 |         math.cos(angle),
+  90 |         1.0 if (hour_of_day &lt; 6 or hour_of_day &gt;= 21) else 0.0,</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 08</div>
+            <h3>gRPC Microservice Server</h3>
+            <div class="file-meta"><code>ml-workers/app/grpc_server.py</code> <span class="badge">61 lines</span></div>
+            <p class="file-desc">High-throughput internal RPC server exposing PredictAnomaly to backend worker services.</p>
+          </div>
+          <pre><code>   1 | from concurrent import futures
+   2 | import json
+   3 | import os
+   4 | from typing import Callable
+   5 | 
+   6 | import grpc
+   7 | 
+   8 | from app.models import (
+   9 |     detect_anomalies,
+  10 |     forecast_liquidity,
+  11 |     generate_guardrailed_briefing,
+  12 | )
+  13 | from app.schemas import (
+  14 |     AnomalyPredictRequest,
+  15 |     CopilotBriefingRequest,
+  16 |     LiquidityForecastRequest,
+  17 | )
+  18 | 
+  19 | 
+  20 | def _json_unary_handler(
+  21 |     fn: Callable[[dict], dict],
+  22 | ) -&gt; grpc.RpcMethodHandler:
+  23 |     def _handle(request_bytes: bytes, _context: grpc.ServicerContext) -&gt; bytes:
+  24 |         payload = json.loads(request_bytes.decode(&quot;utf-8&quot;))
+  25 |         response = fn(payload)
+  26 |         return json.dumps(response).encode(&quot;utf-8&quot;)
+  27 | 
+  28 |     return grpc.unary_unary_rpc_method_handler(_handle)
+  29 | 
+  30 | 
+  31 | def _predict_anomaly_rpc(payload: dict) -&gt; dict:
+  32 |     req = AnomalyPredictRequest(**payload)
+  33 |     return detect_anomalies(req).model_dump()
+  34 | 
+  35 | 
+  36 | def _predict_forecast_rpc(payload: dict) -&gt; dict:
+  37 |     req = LiquidityForecastRequest(**payload)
+  38 |     return forecast_liquidity(req).model_dump()
+  39 | 
+  40 | 
+  41 | def _copilot_briefing_rpc(payload: dict) -&gt; dict:
+  42 |     req = CopilotBriefingRequest(**payload)
+  43 |     return generate_guardrailed_briefing(req).model_dump()
+  44 | 
+  45 | 
+  46 | def start_grpc_server(port: int | None = None) -&gt; grpc.Server:
+  47 |     &quot;&quot;&quot;Start gRPC server exposing MLWorkersService methods on HTTP/2.&quot;&quot;&quot;
+  48 |     bind_port = port if port is not None else int(os.getenv(&quot;GRPC_PORT&quot;, &quot;50051&quot;))
+  49 |     server = grpc.server(futures.ThreadPoolExecutor(max_workers=4))
+  50 |     handlers = {
+  51 |         &quot;PredictAnomaly&quot;: _json_unary_handler(_predict_anomaly_rpc),
+  52 |         &quot;PredictLiquidityForecast&quot;: _json_unary_handler(_predict_forecast_rpc),
+  53 |         &quot;CopilotBriefing&quot;: _json_unary_handler(_copilot_briefing_rpc),
+  54 |     }
+  55 |     generic_handler = grpc.method_handlers_generic_handler(
+  56 |         &quot;ml.MLWorkersService&quot;, handlers
+  57 |     )
+  58 |     server.add_generic_rpc_handlers((generic_handler,))
+  59 |     server.add_insecure_port(f&quot;[::]:{bind_port}&quot;)
+  60 |     server.start()
+  61 |     return server</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 09</div>
+            <h3>ML Worker Automated Test Suite (pytest)</h3>
+            <div class="file-meta"><code>ml-workers/tests/test_app.py</code> <span class="badge">Showing first 90 of 95 lines</span></div>
+            <p class="file-desc">Verifies health, Isolation Forest scoring, GBDT quantile forecasting, SOP citations, and gRPC roundtrip.</p>
+          </div>
+          <pre><code>   1 | import json
+   2 | import grpc
+   3 | from fastapi.testclient import TestClient
+   4 | 
+   5 | from app.grpc_server import start_grpc_server
+   6 | from app.main import app
+   7 | 
+   8 | 
+   9 | def test_health_and_ml_endpoints(monkeypatch):
+  10 |     monkeypatch.setenv(&quot;GRPC_PORT&quot;, &quot;0&quot;)
+  11 |     with TestClient(app) as client:
+  12 |         res = client.get(&quot;/health&quot;)
+  13 |         assert res.status_code == 200
+  14 |         assert res.json() == {&quot;status&quot;: &quot;ok&quot;}
+  15 | 
+  16 |         anomaly_res = client.post(
+  17 |             &quot;/predict/anomaly&quot;,
+  18 |             json={
+  19 |                 &quot;entity_id&quot;: &quot;ent-1&quot;,
+  20 |                 &quot;transactions&quot;: [
+  21 |                     {
+  22 |                         &quot;transaction_id&quot;: &quot;tx-normal&quot;,
+  23 |                         &quot;amount&quot;: 5000,
+  24 |                         &quot;velocity_1h&quot;: 1.5,
+  25 |                         &quot;counterparty_risk&quot;: 0.05,
+  26 |                         &quot;hour_of_day&quot;: 14,
+  27 |                     },
+  28 |                     {
+  29 |                         &quot;transaction_id&quot;: &quot;tx-spike&quot;,
+  30 |                         &quot;amount&quot;: 5000000,
+  31 |                         &quot;velocity_1h&quot;: 25.0,
+  32 |                         &quot;counterparty_risk&quot;: 0.95,
+  33 |                         &quot;hour_of_day&quot;: 3,
+  34 |                         &quot;cross_border&quot;: True,
+  35 |                     },
+  36 |                 ],
+  37 |             },
+  38 |         )
+  39 |         assert anomaly_res.status_code == 200
+  40 |         anomaly_body = anomaly_res.json()
+  41 |         assert anomaly_body[&quot;model&quot;] == &quot;isolation_forest&quot;
+  42 |         assert anomaly_body[&quot;results&quot;][1][&quot;is_anomaly&quot;] is True
+  43 | 
+  44 |         forecast_res = client.post(
+  45 |             &quot;/predict/liquidity-forecast&quot;,
+  46 |             json={
+  47 |                 &quot;account_id&quot;: &quot;acct-1&quot;,
+  48 |                 &quot;currency&quot;: &quot;USD&quot;,
+  49 |                 &quot;current_balance&quot;: 100000.0,
+  50 |                 &quot;minimum_buffer&quot;: 95000.0,
+  51 |                 &quot;horizon_hours&quot;: 6,
+  52 |                 &quot;historical_flows&quot;: [
+  53 |                     {&quot;inflow&quot;: 10000, &quot;outflow&quot;: 12000, &quot;hour_of_day&quot;: h % 24}
+  54 |                     for h in range(12)
+  55 |                 ],
+  56 |             },
+  57 |         )
+  58 |         assert forecast_res.status_code == 200
+  59 |         forecast_body = forecast_res.json()
+  60 |         assert forecast_body[&quot;model&quot;] == &quot;gbdt_quantile_forecaster&quot;
+  61 |         assert len(forecast_body[&quot;forecasts&quot;]) == 6
+  62 | 
+  63 |         briefing_res = client.post(
+  64 |             &quot;/copilot/briefing&quot;,
+  65 |             json={
+  66 |                 &quot;query&quot;: &quot;intraday buffer breach&quot;,
+  67 |                 &quot;context_metrics&quot;: {&quot;current_balance&quot;: 100000, &quot;var_95&quot;: 12500},
+  68 |             },
+  69 |         )
+  70 |         assert briefing_res.status_code == 200
+  71 |         briefing_body = briefing_res.json()
+  72 |         assert briefing_body[&quot;numeric_verification&quot;][&quot;passed&quot;] is True
+  73 |         assert len(briefing_body[&quot;citations&quot;]) &gt;= 1
+  74 | 
+  75 | 
+  76 | def test_grpc_roundtrip():
+  77 |     server = start_grpc_server(port=50059)
+  78 |     try:
+  79 |         with grpc.insecure_channel(&quot;127.0.0.1:50059&quot;) as channel:
+  80 |             stub = channel.unary_unary(&quot;/ml.MLWorkersService/PredictAnomaly&quot;)
+  81 |             raw = stub(
+  82 |                 json.dumps(
+  83 |                     {
+  84 |                         &quot;entity_id&quot;: &quot;ent-grpc&quot;,
+  85 |                         &quot;transactions&quot;: [
+  86 |                             {&quot;transaction_id&quot;: &quot;tx-1&quot;, &quot;amount&quot;: 1000, &quot;hour_of_day&quot;: 11}
+  87 |                         ],
+  88 |                     }
+  89 |                 ).encode(&quot;utf-8&quot;)
+  90 |             )</code></pre>
+        </section>
+        <div class="chapter-banner page-break"><h2>Chapter 4: API Service &amp; WebSocket Gateway (NestJS)</h2></div>
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 10</div>
+            <h3>API Gateway REST Controller</h3>
+            <div class="file-meta"><code>apps/api-service/src/app.controller.ts</code> <span class="badge">Showing first 90 of 103 lines</span></div>
+            <p class="file-desc">Routes /health, /api/health, /api/me, ingestion, forecasting, and Copilot endpoints with RBAC guards.</p>
+          </div>
+          <pre><code>   1 | import { BadRequestException, Body, Controller, Get, Inject, Post, Query, Req, UseGuards } from &quot;@nestjs/common&quot;;
+   2 | import { AppService, type IngestPayload } from &quot;./app.service&quot;;
+   3 | import { AuthGuard, Roles } from &quot;./auth.guard&quot;;
+   4 | import { cacheGetOrSet } from &quot;./lib/cache&quot;;
+   5 | import {
+   6 |   copilotBriefingBodySchema,
+   7 |   generateCopilotBriefing,
+   8 |   listRecentCopilotBriefings,
+   9 | } from &quot;./lib/copilot&quot;;
+  10 | 
+  11 | @Controller()
+  12 | export class AppController {
+  13 |   constructor(@Inject(AppService) private readonly appService: AppService) {}
+  14 | 
+  15 |   @Get()
+  16 |   getHello(): string {
+  17 |     return this.appService.getHello();
+  18 |   }
+  19 | 
+  20 |   @Get(&quot;health&quot;)
+  21 |   health() {
+  22 |     return { status: &quot;ok&quot;, service: &quot;api-gateway&quot; };
+  23 |   }
+  24 | 
+  25 |   @Get(&quot;api/health&quot;)
+  26 |   apiHealth() {
+  27 |     return { status: &quot;ok&quot;, service: &quot;api-gateway&quot; };
+  28 |   }
+  29 | 
+  30 |   @UseGuards(AuthGuard)
+  31 |   @Get(&quot;api/me&quot;)
+  32 |   me(@Req() req: { user: Record&lt;string, unknown&gt; }) {
+  33 |     return { user: req.user };
+  34 |   }
+  35 | 
+  36 |   @UseGuards(AuthGuard)
+  37 |   @Roles(&quot;liquidity-manager&quot;, &quot;recon-analyst&quot;, &quot;settlements-specialist&quot;)
+  38 |   @Post(&quot;api/transactions/ingest&quot;)
+  39 |   async ingest(@Body() body: IngestPayload) {
+  40 |     return this.appService.publishRawIngestion(body);
+  41 |   }
+  42 | 
+  43 |   @UseGuards(AuthGuard)
+  44 |   @Roles(&quot;liquidity-manager&quot;, &quot;risk-controller&quot;)
+  45 |   @Post(&quot;api/forecasts/liquidity&quot;)
+  46 |   async forecastLiquidity(@Body() body: Record&lt;string, unknown&gt;) {
+  47 |     return this.appService.proxyMlWorkers(&quot;/predict/liquidity-forecast&quot;, body);
+  48 |   }
+  49 | 
+  50 |   @UseGuards(AuthGuard)
+  51 |   @Roles(&quot;liquidity-manager&quot;, &quot;recon-analyst&quot;, &quot;settlements-specialist&quot;, &quot;risk-controller&quot;)
+  52 |   @Post(&quot;api/copilot/briefing&quot;)
+  53 |   async copilotBriefing(
+  54 |     @Body() body: unknown,
+  55 |     @Req() req: { user?: { id?: unknown } },
+  56 |   ) {
+  57 |     const parsed = copilotBriefingBodySchema.safeParse(body);
+  58 |     if (!parsed.success) {
+  59 |       throw new BadRequestException(parsed.error.issues[0]?.message ?? &quot;Invalid request body&quot;);
+  60 |     }
+  61 |     const data = parsed.data;
+  62 |     const userIdRaw = req.user?.id;
+  63 |     return generateCopilotBriefing({
+  64 |       query: data.query,
+  65 |       contextMetrics: data.context_metrics ?? data.contextMetrics ?? {},
+  66 |       topK: data.top_k ?? data.topK,
+  67 |       caseId: data.case_id ?? data.caseId ?? null,
+  68 |       entityId: data.entity_id ?? data.entityId ?? null,
+  69 |       userId: typeof userIdRaw === &quot;string&quot; &amp;&amp; userIdRaw.length &gt; 0 ? userIdRaw : null,
+  70 |     });
+  71 |   }
+  72 | 
+  73 |   @UseGuards(AuthGuard)
+  74 |   @Roles(&quot;liquidity-manager&quot;, &quot;recon-analyst&quot;, &quot;settlements-specialist&quot;, &quot;risk-controller&quot;)
+  75 |   @Get(&quot;api/copilot/briefings&quot;)
+  76 |   async copilotBriefings(
+  77 |     @Req() req: { user?: { id?: unknown } },
+  78 |     @Query(&quot;limit&quot;) limitRaw?: string,
+  79 |   ) {
+  80 |     const parsedLimit = Number.parseInt(limitRaw ?? &quot;10&quot;, 10);
+  81 |     const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 10, 1), 50);
+  82 |     const userIdRaw = req.user?.id;
+  83 |     const userId = typeof userIdRaw === &quot;string&quot; &amp;&amp; userIdRaw.length &gt; 0 ? userIdRaw : null;
+  84 |     const briefings = await listRecentCopilotBriefings({ userId, limit });
+  85 |     return { briefings };
+  86 |   }
+  87 | 
+  88 |   @UseGuards(AuthGuard)
+  89 |   @Roles(&quot;liquidity-manager&quot;, &quot;recon-analyst&quot;, &quot;settlements-specialist&quot;, &quot;risk-controller&quot;)
+  90 |   @Get(&quot;api/cases&quot;)</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 11</div>
+            <h3>JWT / Role Authorization Guard</h3>
+            <div class="file-meta"><code>apps/api-service/src/auth.guard.ts</code> <span class="badge">Showing first 90 of 93 lines</span></div>
+            <p class="file-desc">Enforces authenticated, role-scoped access on protected API Gateway endpoints.</p>
+          </div>
+          <pre><code>   1 | import {
+   2 |   type CanActivate,
+   3 |   type ExecutionContext,
+   4 |   ForbiddenException,
+   5 |   HttpException,
+   6 |   HttpStatus,
+   7 |   Inject,
+   8 |   Injectable,
+   9 |   SetMetadata,
+  10 |   UnauthorizedException,
+  11 | } from &quot;@nestjs/common&quot;;
+  12 | import { Reflector } from &quot;@nestjs/core&quot;;
+  13 | import { createRemoteJWKSet, jwtVerify } from &quot;jose&quot;;
+  14 | import { checkRateLimit } from &quot;./lib/rate-limit&quot;;
+  15 | 
+  16 | export const ROLES_KEY = &quot;roles&quot;;
+  17 | export const Roles = (...roles: string[]) =&gt; SetMetadata(ROLES_KEY, roles);
+  18 | 
+  19 | const neonAuthUrl = process.env.BETTER_AUTH_URL ?? &quot;&quot;;
+  20 | const jwksUrl =
+  21 |   process.env.NEON_AUTH_JWKS_URL ??
+  22 |   (neonAuthUrl ? `${neonAuthUrl}/.well-known/jwks.json` : &quot;&quot;);
+  23 | const remoteJwks = jwksUrl ? createRemoteJWKSet(new URL(jwksUrl)) : null;
+  24 | 
+  25 | @Injectable()
+  26 | export class AuthGuard implements CanActivate {
+  27 |   constructor(@Inject(Reflector) private readonly reflector: Reflector) {}
+  28 | 
+  29 |   async canActivate(context: ExecutionContext): Promise&lt;boolean&gt; {
+  30 |     const req = context.switchToHttp().getRequest();
+  31 |     let user: Record&lt;string, unknown&gt; | null = null;
+  32 |     let sessionData: Record&lt;string, unknown&gt; | null = null;
+  33 | 
+  34 |     const authHeader = req.headers?.authorization;
+  35 |     if (remoteJwks &amp;&amp; typeof authHeader === &quot;string&quot; &amp;&amp; authHeader.startsWith(&quot;Bearer &quot;)) {
+  36 |       const token = authHeader.slice(7).trim();
+  37 |       try {
+  38 |         const { payload } = await jwtVerify(token, remoteJwks);
+  39 |         user = {
+  40 |           id: String(payload.sub ?? &quot;&quot;),
+  41 |           email: payload.email,
+  42 |           name: payload.name,
+  43 |           role: typeof payload.role === &quot;string&quot; ? payload.role : undefined,
+  44 |         };
+  45 |         sessionData = { token, issuer: payload.iss };
+  46 |       } catch {
+  47 |         throw new UnauthorizedException(&quot;Invalid Neon Auth JWT&quot;);
+  48 |       }
+  49 |     } else if (req.headers?.cookie) {
+  50 |       const res = await fetch(`${neonAuthUrl}/get-session`, {
+  51 |         headers: { cookie: String(req.headers.cookie) },
+  52 |       });
+  53 |       if (res.ok) {
+  54 |         const data = (await res.json()) as {
+  55 |           user?: Record&lt;string, unknown&gt;;
+  56 |           session?: Record&lt;string, unknown&gt;;
+  57 |         } | null;
+  58 |         if (data?.user) {
+  59 |           user = data.user;
+  60 |           sessionData = data.session ?? null;
+  61 |         }
+  62 |       }
+  63 |     }
+  64 | 
+  65 |     if (!user || !user.id) {
+  66 |       throw new UnauthorizedException(&quot;Valid Neon Auth session or JWT required&quot;);
+  67 |     }
+  68 | 
+  69 |     const rate = await checkRateLimit(String(user.id));
+  70 |     if (!rate.success) {
+  71 |       throw new HttpException(&quot;Rate limit exceeded&quot;, HttpStatus.TOO_MANY_REQUESTS);
+  72 |     }
+  73 | 
+  74 |     req.user = user;
+  75 |     req.session = sessionData;
+  76 | 
+  77 |     const requiredRoles = this.reflector.getAllAndOverride&lt;string[]&gt;(ROLES_KEY, [
+  78 |       context.getHandler(),
+  79 |       context.getClass(),
+  80 |     ]);
+  81 | 
+  82 |     if (requiredRoles &amp;&amp; requiredRoles.length &gt; 0) {
+  83 |       const userRole = typeof user.role === &quot;string&quot; ? user.role : &quot;&quot;;
+  84 |       if (!userRole || !requiredRoles.includes(userRole)) {
+  85 |         throw new ForbiddenException(
+  86 |           `Role &#x27;${userRole || &quot;none&quot;}&#x27; is not authorized for this resource`,
+  87 |         );
+  88 |       }
+  89 |     }
+  90 | </code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 12</div>
+            <h3>Redis Cache Utility (ioredis)</h3>
+            <div class="file-meta"><code>apps/api-service/src/lib/cache.ts</code> <span class="badge">Showing first 90 of 307 lines</span></div>
+            <p class="file-desc">Provides typed JSON cacheGet/cacheSet/cacheDelete helpers with graceful offline degradation.</p>
+          </div>
+          <pre><code>   1 | import { Redis } from &quot;ioredis&quot;;
+   2 | 
+   3 | /**
+   4 |  * Self-hosted Redis client (ioredis)
+   5 |  * @see https://github.com/redis/ioredis
+   6 |  */
+   7 | export const redis = new Redis(process.env.REDIS_URL ?? &quot;redis://localhost:6379&quot;, {
+   8 |   // Reject commands at once while disconnected instead of queueing them.
+   9 |   enableOfflineQueue: false,
+  10 |   maxRetriesPerRequest: 1,
+  11 | });
+  12 | 
+  13 | let redisErrorLogged = false;
+  14 | redis.on(&quot;error&quot;, (error: Error) =&gt; {
+  15 |   if (!redisErrorLogged) {
+  16 |     redisErrorLogged = true;
+  17 |     const detail =
+  18 |       error.message || (error as { code?: string }).code || &quot;connection refused&quot;;
+  19 |     console.warn(
+  20 |       `[cache] Redis is not reachable (${detail}). Cache and rate limiting are skipped until Redis connects.`,
+  21 |     );
+  22 |   }
+  23 | });
+  24 | 
+  25 | /**
+  26 |  * ioredis stores and returns raw strings, so values are serialized as JSON on
+  27 |  * the way in and deserialized on the way out. This keeps the typed API surface
+  28 |  * identical to the Upstash Redis client (which auto-serializes for you).
+  29 |  */
+  30 | function serialize(value: unknown): string {
+  31 |   return JSON.stringify(value);
+  32 | }
+  33 | 
+  34 | function deserialize&lt;T&gt;(value: string | null): T | null {
+  35 |   if (value === null) {
+  36 |     return null;
+  37 |   }
+  38 |   try {
+  39 |     return JSON.parse(value) as T;
+  40 |   } catch {
+  41 |     // Value was stored as a plain (non-JSON) string.
+  42 |     return value as unknown as T;
+  43 |   }
+  44 | }
+  45 | 
+  46 | /**
+  47 |  * Cache utilities for common caching patterns
+  48 |  */
+  49 | 
+  50 | /**
+  51 |  * Get a cached value by key
+  52 |  */
+  53 | export async function cacheGet&lt;T&gt;(key: string): Promise&lt;T | null&gt; {
+  54 |   const value = await redis.get(key);
+  55 |   return deserialize&lt;T&gt;(value);
+  56 | }
+  57 | 
+  58 | /**
+  59 |  * Set a cached value with optional TTL (in seconds)
+  60 |  */
+  61 | export async function cacheSet&lt;T&gt;(
+  62 |   key: string,
+  63 |   value: T,
+  64 |   options?: { ex?: number; px?: number; nx?: boolean; xx?: boolean }
+  65 | ): Promise&lt;&quot;OK&quot; | null&gt; {
+  66 |   const serialized = serialize(value);
+  67 |   if (options?.nx) {
+  68 |     if (options.ex) return redis.set(key, serialized, &quot;EX&quot;, options.ex, &quot;NX&quot;);
+  69 |     if (options.px) return redis.set(key, serialized, &quot;PX&quot;, options.px, &quot;NX&quot;);
+  70 |     return redis.set(key, serialized, &quot;NX&quot;);
+  71 |   }
+  72 |   if (options?.xx) {
+  73 |     if (options.ex) return redis.set(key, serialized, &quot;EX&quot;, options.ex, &quot;XX&quot;);
+  74 |     if (options.px) return redis.set(key, serialized, &quot;PX&quot;, options.px, &quot;XX&quot;);
+  75 |     return redis.set(key, serialized, &quot;XX&quot;);
+  76 |   }
+  77 |   if (options?.ex) return redis.set(key, serialized, &quot;EX&quot;, options.ex);
+  78 |   if (options?.px) return redis.set(key, serialized, &quot;PX&quot;, options.px);
+  79 |   return redis.set(key, serialized);
+  80 | }
+  81 | 
+  82 | /**
+  83 |  * Delete a cached value
+  84 |  */
+  85 | export async function cacheDelete(key: string): Promise&lt;number&gt; {
+  86 |   return redis.del(key);
+  87 | }
+  88 | 
+  89 | /**
+  90 |  * Delete multiple cached values</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 13</div>
+            <h3>WebSocket Gateway Root Module</h3>
+            <div class="file-meta"><code>apps/ws-gateway/src/app.module.ts</code> <span class="badge">12 lines</span></div>
+            <p class="file-desc">Registers AppService, JwtVerifier, WsAuthGuard, and StreamGateway providers.</p>
+          </div>
+          <pre><code>   1 | import { Module } from &#x27;@nestjs/common&#x27;;
+   2 | import { AppController } from &#x27;./app.controller.js&#x27;;
+   3 | import { AppService } from &#x27;./app.service.js&#x27;;
+   4 | import { JwtVerifier } from &#x27;./jwt-verifier.js&#x27;;
+   5 | import { StreamGateway } from &#x27;./stream.gateway.js&#x27;;
+   6 | import { WsAuthGuard } from &#x27;./auth.guard.js&#x27;;
+   7 | 
+   8 | @Module({
+   9 |   controllers: [AppController],
+  10 |   providers: [AppService, JwtVerifier, WsAuthGuard, StreamGateway],
+  11 | })
+  12 | export class AppModule {}</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 14</div>
+            <h3>Kafka-to-Stream Bridge Controller</h3>
+            <div class="file-meta"><code>apps/ws-gateway/src/app.controller.ts</code> <span class="badge">44 lines</span></div>
+            <p class="file-desc">Subscribes to ALERT_CASES_CREATED and REALTIME_NOTIFICATIONS Kafka topics and publishes live alerts/balances.</p>
+          </div>
+          <pre><code>   1 | import { Body, Controller, Get, Post, Sse, UseGuards, type MessageEvent } from &#x27;@nestjs/common&#x27;;
+   2 | import { EventPattern, Payload } from &#x27;@nestjs/microservices&#x27;;
+   3 | import { KAFKA_TOPICS } from &#x27;@Cash-Liquidity/contracts&#x27;;
+   4 | import type { Observable } from &#x27;rxjs&#x27;;
+   5 | import { AppService } from &#x27;./app.service.js&#x27;;
+   6 | import { WsAuthGuard } from &#x27;./auth.guard.js&#x27;;
+   7 | 
+   8 | @Controller()
+   9 | export class AppController {
+  10 |   constructor(private readonly appService: AppService) {}
+  11 | 
+  12 |   @Get(&#x27;health&#x27;)
+  13 |   health() {
+  14 |     return this.appService.getHealth();
+  15 |   }
+  16 | 
+  17 |   @UseGuards(WsAuthGuard)
+  18 |   @Sse(&#x27;stream/alerts&#x27;)
+  19 |   streamAlerts(): Observable&lt;MessageEvent&gt; {
+  20 |     return this.appService.subscribe(&#x27;alerts&#x27;);
+  21 |   }
+  22 | 
+  23 |   @UseGuards(WsAuthGuard)
+  24 |   @Sse(&#x27;stream/balances&#x27;)
+  25 |   streamBalances(): Observable&lt;MessageEvent&gt; {
+  26 |     return this.appService.subscribe(&#x27;balances&#x27;);
+  27 |   }
+  28 | 
+  29 |   @UseGuards(WsAuthGuard)
+  30 |   @Post(&#x27;stream/publish&#x27;)
+  31 |   publish(@Body() body: { channel: &#x27;alerts&#x27; | &#x27;balances&#x27;; payload: unknown }) {
+  32 |     return this.appService.publish(body.channel, body.payload);
+  33 |   }
+  34 | 
+  35 |   @EventPattern(KAFKA_TOPICS.ALERT_CASES_CREATED)
+  36 |   onAlertCase(@Payload() message: unknown) {
+  37 |     return this.appService.publish(&#x27;alerts&#x27;, message);
+  38 |   }
+  39 | 
+  40 |   @EventPattern(KAFKA_TOPICS.REALTIME_NOTIFICATIONS)
+  41 |   onNotification(@Payload() message: unknown) {
+  42 |     return this.appService.publish(&#x27;balances&#x27;, message);
+  43 |   }
+  44 | }</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 15</div>
+            <h3>Socket.IO Live Stream Gateway</h3>
+            <div class="file-meta"><code>apps/ws-gateway/src/stream.gateway.ts</code> <span class="badge">78 lines</span></div>
+            <p class="file-desc">Manages authenticated WebSocket client connections, channel subscriptions, and real-time broadcasts.</p>
+          </div>
+          <pre><code>   1 | import { Logger, UseGuards, type OnModuleDestroy } from &#x27;@nestjs/common&#x27;;
+   2 | import {
+   3 |   ConnectedSocket,
+   4 |   MessageBody,
+   5 |   SubscribeMessage,
+   6 |   WebSocketGateway,
+   7 |   WebSocketServer,
+   8 |   type OnGatewayConnection,
+   9 |   type OnGatewayInit,
+  10 | } from &#x27;@nestjs/websockets&#x27;;
+  11 | import type { Server, Socket } from &#x27;socket.io&#x27;;
+  12 | import { AppService, type StreamChannel } from &#x27;./app.service.js&#x27;;
+  13 | import { WsAuthGuard, type AuthContext } from &#x27;./auth.guard.js&#x27;;
+  14 | 
+  15 | const CHANNELS: StreamChannel[] = [&#x27;alerts&#x27;, &#x27;balances&#x27;];
+  16 | 
+  17 | type AuthedSocket = Socket &amp; { authContext?: AuthContext };
+  18 | 
+  19 | @WebSocketGateway({
+  20 |   cors: { origin: process.env.CORS_ORIGIN ?? &#x27;http://localhost:3001&#x27;, credentials: true },
+  21 | })
+  22 | @UseGuards(WsAuthGuard)
+  23 | export class StreamGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
+  24 |   private readonly logger = new Logger(StreamGateway.name);
+  25 |   private readonly subs: Array&lt;{ unsubscribe: () =&gt; void }&gt; = [];
+  26 | 
+  27 |   @WebSocketServer()
+  28 |   server!: Server;
+  29 | 
+  30 |   constructor(
+  31 |     private readonly appService: AppService,
+  32 |     private readonly authGuard: WsAuthGuard,
+  33 |   ) {}
+  34 | 
+  35 |   afterInit() {
+  36 |     for (const channel of CHANNELS) {
+  37 |       const sub = this.appService.events(channel).subscribe((event) =&gt; {
+  38 |         this.server.to(channel).emit(channel, event);
+  39 |       });
+  40 |       this.subs.push(sub);
+  41 |     }
+  42 |   }
+  43 | 
+  44 |   async handleConnection(client: AuthedSocket) {
+  45 |     try {
+  46 |       const authCtx = await this.authGuard.authenticate(
+  47 |         (client.handshake?.headers ?? {}) as Record&lt;string, string | string[] | undefined&gt;,
+  48 |         client.handshake?.auth?.token,
+  49 |       );
+  50 |       client.authContext = authCtx;
+  51 |       this.logger.debug(`Client ${client.id} connected as ${authCtx.userId}`);
+  52 |     } catch {
+  53 |       this.logger.warn(`Client ${client.id} rejected: missing or invalid auth`);
+  54 |       client.disconnect(true);
+  55 |     }
+  56 |   }
+  57 | 
+  58 |   @SubscribeMessage(&#x27;subscribe&#x27;)
+  59 |   subscribe(@ConnectedSocket() client: AuthedSocket, @MessageBody() channel: StreamChannel) {
+  60 |     if (!CHANNELS.includes(channel)) {
+  61 |       return { ok: false, error: &#x27;unknown channel&#x27; };
+  62 |     }
+  63 |     void client.join(channel);
+  64 |     return { ok: true, channel };
+  65 |   }
+  66 | 
+  67 |   @SubscribeMessage(&#x27;unsubscribe&#x27;)
+  68 |   unsubscribe(@ConnectedSocket() client: AuthedSocket, @MessageBody() channel: StreamChannel) {
+  69 |     if (CHANNELS.includes(channel)) {
+  70 |       void client.leave(channel);
+  71 |     }
+  72 |     return { ok: true };
+  73 |   }
+  74 | 
+  75 |   onModuleDestroy() {
+  76 |     this.subs.forEach((s) =&gt; s.unsubscribe());
+  77 |   }
+  78 | }</code></pre>
+        </section>
+        <div class="chapter-banner page-break"><h2>Chapter 5: Frontend Core, RBAC &amp; Cross-Role Bus</h2></div>
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 16</div>
+            <h3>Zero-Trust RBAC &amp; Role Definitions</h3>
+            <div class="file-meta"><code>apps/web/src/lib/role-access.ts</code> <span class="badge">Showing first 90 of 258 lines</span></div>
+            <p class="file-desc">Defines the 4 treasury personas, departments, permissions, workspace isolation checks, and Sandbox Mode helpers.</p>
+          </div>
+          <pre><code>   1 | import type { Route } from &quot;next&quot;;
+   2 | 
+   3 | export type TreasuryRoleId =
+   4 |   | &quot;liquidity-manager&quot;
+   5 |   | &quot;recon-analyst&quot;
+   6 |   | &quot;settlements-specialist&quot;
+   7 |   | &quot;risk-controller&quot;;
+   8 | 
+   9 | export type WorkspaceId =
+  10 |   | &quot;liquidity&quot;
+  11 |   | &quot;reconciliation&quot;
+  12 |   | &quot;settlements&quot;
+  13 |   | &quot;risk&quot;;
+  14 | 
+  15 | export interface RoleDefinition {
+  16 |   id: TreasuryRoleId;
+  17 |   label: string;
+  18 |   shortLabel: string;
+  19 |   department: string;
+  20 |   workspace: WorkspaceId;
+  21 |   workspaceTitle: string;
+  22 |   entryPoint: string;
+  23 |   description: string;
+  24 |   keyChallenges: string[];
+  25 |   permissions: string[];
+  26 |   badgeColor: string;
+  27 | }
+  28 | 
+  29 | export const TREASURY_ROLES: Record&lt;TreasuryRoleId, RoleDefinition&gt; = {
+  30 |   &quot;liquidity-manager&quot;: {
+  31 |     id: &quot;liquidity-manager&quot;,
+  32 |     label: &quot;Intraday Liquidity Manager&quot;,
+  33 |     shortLabel: &quot;Liquidity Manager&quot;,
+  34 |     department: &quot;Treasury Front Office&quot;,
+  35 |     workspace: &quot;liquidity&quot;,
+  36 |     workspaceTitle: &quot;Intraday Cash &amp; Liquidity Desk&quot;,
+  37 |     entryPoint: &quot;Nostro Buffers, Shortfall Forecasts &amp; Repo Drawdowns&quot;,
+  38 |     description:
+  39 |       &quot;Manages real-time cash balances across accounts, optimizes funding, avoids overdrafts, and ensures BCBS 248 compliance.&quot;,
+  40 |     keyChallenges: [
+  41 |       &quot;No real-time cash visibility&quot;,
+  42 |       &quot;Unpredictable intraday cash flows&quot;,
+  43 |       &quot;Risk of costly overdraft&quot;,
+  44 |     ],
+  45 |     permissions: [
+  46 |       &quot;liquidity:positions:read&quot;,
+  47 |       &quot;liquidity:forecast:run&quot;,
+  48 |       &quot;copilot:briefing:read&quot;,
+  49 |       &quot;repo:drawdown:approve&quot;,
+  50 |     ],
+  51 |     badgeColor: &quot;border-cyan-500/30 bg-cyan-500/10 text-cyan-300&quot;,
+  52 |   },
+  53 |   &quot;recon-analyst&quot;: {
+  54 |     id: &quot;recon-analyst&quot;,
+  55 |     label: &quot;Nostro Reconciliation Analyst&quot;,
+  56 |     shortLabel: &quot;Recon Analyst&quot;,
+  57 |     department: &quot;Treasury Middle Office&quot;,
+  58 |     workspace: &quot;reconciliation&quot;,
+  59 |     workspaceTitle: &quot;Cash &amp; Nostro Reconciliation Queue&quot;,
+  60 |     entryPoint: &quot;SWIFT MT / ISO 20022 Ingestion &amp; Break Resolution&quot;,
+  61 |     description:
+  62 |       &quot;Identifies, investigates, and resolves cash breaks between internal ledgers and bank statements.&quot;,
+  63 |     keyChallenges: [
+  64 |       &quot;High volume of alerts&quot;,
+  65 |       &quot;Manual cross-system data matching&quot;,
+  66 |       &quot;Slow root-cause analysis&quot;,
+  67 |     ],
+  68 |     permissions: [
+  69 |       &quot;ingestion:streams:read&quot;,
+  70 |       &quot;matching:breaks:resolve&quot;,
+  71 |       &quot;transactions:normalized:read&quot;,
+  72 |     ],
+  73 |     badgeColor: &quot;border-sky-500/30 bg-sky-500/10 text-sky-300&quot;,
+  74 |   },
+  75 |   &quot;settlements-specialist&quot;: {
+  76 |     id: &quot;settlements-specialist&quot;,
+  77 |     label: &quot;Treasury Operations Specialist&quot;,
+  78 |     shortLabel: &quot;Treasury Ops&quot;,
+  79 |     department: &quot;Middle / Back Office&quot;,
+  80 |     workspace: &quot;settlements&quot;,
+  81 |     workspaceTitle: &quot;Corridor Sweeps &amp; Settlements&quot;,
+  82 |     entryPoint: &quot;Corridor Rebalancing, Cutoff Tracking &amp; Release Queue&quot;,
+  83 |     description:
+  84 |       &quot;Monitors trade and payment settlements, and ensures execution before market cut-off times.&quot;,
+  85 |     keyChallenges: [
+  86 |       &quot;Settlement failures&quot;,
+  87 |       &quot;Downstream cash shortfalls&quot;,
+  88 |       &quot;Tight market cut-off deadlines&quot;,
+  89 |     ],
+  90 |     permissions: [</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 17</div>
+            <h3>Role-Specific Sidebar Navigation Config</h3>
+            <div class="file-meta"><code>apps/web/src/lib/role-navigation.ts</code> <span class="badge">Showing first 90 of 166 lines</span></div>
+            <p class="file-desc">Maps each role to its authorized Control Tower, Desk, Governance, and Shared navigation groups.</p>
+          </div>
+          <pre><code>   1 | import type { Route } from &quot;next&quot;;
+   2 | import {
+   3 |   Activity,
+   4 |   AlertTriangle,
+   5 |   Bell,
+   6 |   BrainCircuit,
+   7 |   Clock,
+   8 |   FileCheck2,
+   9 |   FileSearch,
+  10 |   FileSpreadsheet,
+  11 |   GitBranch,
+  12 |   GitCompareArrows,
+  13 |   Landmark,
+  14 |   LayoutDashboard,
+  15 |   Repeat,
+  16 |   SearchCode,
+  17 |   Send,
+  18 |   ShieldCheck,
+  19 |   TrendingUp,
+  20 |   Wallet,
+  21 | } from &quot;lucide-react&quot;;
+  22 | import type { TreasuryRoleId } from &quot;./role-access&quot;;
+  23 | 
+  24 | export interface RoleNavItem {
+  25 |   href: Route;
+  26 |   label: string;
+  27 |   icon: typeof LayoutDashboard;
+  28 | }
+  29 | 
+  30 | export interface RoleNavGroup {
+  31 |   title: string;
+  32 |   items: RoleNavItem[];
+  33 | }
+  34 | 
+  35 | export interface RoleSidebarConfig {
+  36 |   workspaceLabel: string;
+  37 |   groups: RoleNavGroup[];
+  38 | }
+  39 | 
+  40 | const OVERVIEW_ITEM: RoleNavItem = {
+  41 |   href: &quot;/overview&quot; as Route,
+  42 |   label: &quot;Overview&quot;,
+  43 |   icon: LayoutDashboard,
+  44 | };
+  45 | 
+  46 | const SHARED_GROUP: RoleNavGroup = {
+  47 |   title: &quot;Shared&quot;,
+  48 |   items: [
+  49 |     { href: &quot;/shared/exceptions&quot; as Route, label: &quot;Exceptions&quot;, icon: AlertTriangle },
+  50 |     { href: &quot;/shared/ai-copilot&quot; as Route, label: &quot;AI Copilot&quot;, icon: BrainCircuit },
+  51 |     { href: &quot;/shared/notifications&quot; as Route, label: &quot;Notifications&quot;, icon: Bell },
+  52 |   ],
+  53 | };
+  54 | 
+  55 | export const ROLE_SIDEBAR_CONFIG: Record&lt;TreasuryRoleId, RoleSidebarConfig&gt; = {
+  56 |   &quot;liquidity-manager&quot;: {
+  57 |     workspaceLabel: &quot;Treasury Desk&quot;,
+  58 |     groups: [
+  59 |       {
+  60 |         title: &quot;Control Tower&quot;,
+  61 |         items: [OVERVIEW_ITEM],
+  62 |       },
+  63 |       {
+  64 |         title: &quot;Treasury Desk&quot;,
+  65 |         items: [
+  66 |           { href: &quot;/treasury/dashboard&quot; as Route, label: &quot;Dashboard&quot;, icon: LayoutDashboard },
+  67 |           { href: &quot;/treasury/cash-position&quot; as Route, label: &quot;Cash &amp; Position Ladder&quot;, icon: Wallet },
+  68 |           { href: &quot;/treasury/liquidity&quot; as Route, label: &quot;Forecast &amp; Stress Test&quot;, icon: TrendingUp },
+  69 |           { href: &quot;/treasury/bcbs248&quot; as Route, label: &quot;BCBS 248&quot;, icon: FileCheck2 },
+  70 |           { href: &quot;/treasury/funding&quot; as Route, label: &quot;Funding &amp; Approvals&quot;, icon: Landmark },
+  71 |           { href: &quot;/treasury/anomalies&quot; as Route, label: &quot;Anomaly Alerts&quot;, icon: AlertTriangle },
+  72 |         ],
+  73 |       },
+  74 |       SHARED_GROUP,
+  75 |     ],
+  76 |   },
+  77 |   &quot;recon-analyst&quot;: {
+  78 |     workspaceLabel: &quot;Reconciliation Desk&quot;,
+  79 |     groups: [
+  80 |       {
+  81 |         title: &quot;Control Tower&quot;,
+  82 |         items: [OVERVIEW_ITEM],
+  83 |       },
+  84 |       {
+  85 |         title: &quot;Reconciliation Desk&quot;,
+  86 |         items: [
+  87 |           { href: &quot;/reconciliation/dashboard&quot; as Route, label: &quot;Dashboard&quot;, icon: LayoutDashboard },
+  88 |           { href: &quot;/reconciliation/investigations&quot; as Route, label: &quot;Break Queue&quot;, icon: SearchCode },
+  89 |           { href: &quot;/reconciliation/matching&quot; as Route, label: &quot;Matching &amp; Resolution&quot;, icon: GitCompareArrows },
+  90 |           { href: &quot;/reconciliation/threading&quot; as Route, label: &quot;Event Threading&quot;, icon: GitBranch },</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 18</div>
+            <h3>Live Cross-Role Handoff Bus</h3>
+            <div class="file-meta"><code>apps/web/src/lib/cross-role-bus.ts</code> <span class="badge">Showing first 90 of 100 lines</span></div>
+            <p class="file-desc">Broadcasts instant role-to-role events across open browser tabs using BroadcastChannel and localStorage.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import type { TreasuryRoleId } from &quot;@/lib/role-access&quot;;
+   4 | 
+   5 | export interface CrossRoleEvent {
+   6 |   id: string;
+   7 |   from: TreasuryRoleId;
+   8 |   to: TreasuryRoleId | &quot;all&quot;;
+   9 |   type: &quot;funding&quot; | &quot;break&quot; | &quot;settlement&quot; | &quot;escalation&quot; | &quot;sweep&quot; | &quot;sync&quot;;
+  10 |   title: string;
+  11 |   detail: string;
+  12 |   amount?: number;
+  13 |   currency?: string;
+  14 |   createdAt: string;
+  15 | }
+  16 | 
+  17 | const STORAGE_KEY = &quot;virtus_cross_role_events&quot;;
+  18 | const CHANNEL_NAME = &quot;virtus_cross_role_bus&quot;;
+  19 | const MAX_EVENTS = 20;
+  20 | 
+  21 | export function readRoleEvents(): CrossRoleEvent[] {
+  22 |   if (typeof window === &quot;undefined&quot;) return [];
+  23 |   try {
+  24 |     const raw = window.localStorage.getItem(STORAGE_KEY);
+  25 |     if (!raw) return [];
+  26 |     const parsed = JSON.parse(raw);
+  27 |     return Array.isArray(parsed) ? parsed : [];
+  28 |   } catch {
+  29 |     return [];
+  30 |   }
+  31 | }
+  32 | 
+  33 | export function emitRoleEvent(
+  34 |   event: Omit&lt;CrossRoleEvent, &quot;id&quot; | &quot;createdAt&quot;&gt;,
+  35 | ): CrossRoleEvent {
+  36 |   const full: CrossRoleEvent = {
+  37 |     ...event,
+  38 |     id: `EVT-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+  39 |     createdAt: new Date().toISOString(),
+  40 |   };
+  41 | 
+  42 |   if (typeof window !== &quot;undefined&quot;) {
+  43 |     const next = [full, ...readRoleEvents()].slice(0, MAX_EVENTS);
+  44 |     try {
+  45 |       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  46 |     } catch {
+  47 |       // ignore storage quota errors
+  48 |     }
+  49 |     try {
+  50 |       if (&quot;BroadcastChannel&quot; in window) {
+  51 |         const channel = new BroadcastChannel(CHANNEL_NAME);
+  52 |         channel.postMessage(full);
+  53 |         channel.close();
+  54 |       }
+  55 |     } catch {
+  56 |       // ignore BroadcastChannel failures
+  57 |     }
+  58 |     window.dispatchEvent(new CustomEvent(CHANNEL_NAME, { detail: full }));
+  59 |   }
+  60 | 
+  61 |   return full;
+  62 | }
+  63 | 
+  64 | export function subscribeRoleEvents(
+  65 |   listener: (event: CrossRoleEvent) =&gt; void,
+  66 | ): () =&gt; void {
+  67 |   if (typeof window === &quot;undefined&quot;) return () =&gt; {};
+  68 | 
+  69 |   const onCustom = (e: Event) =&gt; {
+  70 |     const detail = (e as CustomEvent&lt;CrossRoleEvent&gt;).detail;
+  71 |     if (detail) listener(detail);
+  72 |   };
+  73 |   const onStorage = (e: StorageEvent) =&gt; {
+  74 |     if (e.key === STORAGE_KEY) {
+  75 |       const latest = readRoleEvents()[0];
+  76 |       if (latest) listener(latest);
+  77 |     }
+  78 |   };
+  79 | 
+  80 |   window.addEventListener(CHANNEL_NAME, onCustom);
+  81 |   window.addEventListener(&quot;storage&quot;, onStorage);
+  82 | 
+  83 |   let channel: BroadcastChannel | null = null;
+  84 |   if (&quot;BroadcastChannel&quot; in window) {
+  85 |     try {
+  86 |       channel = new BroadcastChannel(CHANNEL_NAME);
+  87 |       channel.onmessage = (msg) =&gt; {
+  88 |         if (msg.data) listener(msg.data as CrossRoleEvent);
+  89 |       };
+  90 |     } catch {</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 19</div>
+            <h3>Live Cross-Role Handoffs UI Banner</h3>
+            <div class="file-meta"><code>apps/web/src/components/shared/cross-role-feed.tsx</code> <span class="badge">83 lines</span></div>
+            <p class="file-desc">Displays incoming handoffs from other desks on every dashboard with real-time Acknowledge controls.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import { useEffect, useState } from &quot;react&quot;;
+   4 | import { ArrowRightLeft, Check, Radio } from &quot;lucide-react&quot;;
+   5 | import { toast } from &quot;sonner&quot;;
+   6 | import {
+   7 |   readRoleEvents,
+   8 |   subscribeRoleEvents,
+   9 |   type CrossRoleEvent,
+  10 | } from &quot;@/lib/cross-role-bus&quot;;
+  11 | import { TREASURY_ROLES, type TreasuryRoleId } from &quot;@/lib/role-access&quot;;
+  12 | import { formatCurrencyCompact } from &quot;@/lib/treasury-data&quot;;
+  13 | 
+  14 | export function CrossRoleFeed({ role }: { role: TreasuryRoleId }) {
+  15 |   const [events, setEvents] = useState&lt;CrossRoleEvent[]&gt;([]);
+  16 |   const [acked, setAcked] = useState&lt;Record&lt;string, boolean&gt;&gt;({});
+  17 | 
+  18 |   useEffect(() =&gt; {
+  19 |     const load = () =&gt; {
+  20 |       const all = readRoleEvents();
+  21 |       setEvents(all.filter((e) =&gt; e.to === role || e.to === &quot;all&quot;).slice(0, 4));
+  22 |     };
+  23 |     load();
+  24 |     return subscribeRoleEvents(() =&gt; load());
+  25 |   }, [role]);
+  26 | 
+  27 |   if (events.length === 0) return null;
+  28 | 
+  29 |   return (
+  30 |     &lt;section className=&quot;rounded-xl border border-sky-200 bg-gradient-to-r from-sky-50/90 via-white to-indigo-50/60 p-4 shadow-md shadow-sky-100/40&quot;&gt;
+  31 |       &lt;div className=&quot;mb-2.5 flex items-center justify-between&quot;&gt;
+  32 |         &lt;h2 className=&quot;inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-sky-800&quot;&gt;
+  33 |           &lt;Radio className=&quot;h-3.5 w-3.5 animate-pulse text-sky-600&quot; /&gt;
+  34 |           Live Cross-Role Handoffs
+  35 |         &lt;/h2&gt;
+  36 |         &lt;span className=&quot;text-[11px] font-medium text-sky-600&quot;&gt;
+  37 |           {events.length} active
+  38 |         &lt;/span&gt;
+  39 |       &lt;/div&gt;
+  40 |       &lt;div className=&quot;grid gap-2 sm:grid-cols-2&quot;&gt;
+  41 |         {events.map((ev) =&gt; {
+  42 |           const fromLabel = TREASURY_ROLES[ev.from]?.shortLabel ?? ev.from;
+  43 |           const isAcked = Boolean(acked[ev.id]);
+  44 |           return (
+  45 |             &lt;div
+  46 |               key={ev.id}
+  47 |               className=&quot;flex items-center justify-between gap-3 rounded-lg border border-sky-100 bg-white/90 px-3 py-2 text-xs&quot;
+  48 |             &gt;
+  49 |               &lt;div className=&quot;min-w-0&quot;&gt;
+  50 |                 &lt;p className=&quot;flex items-center gap-1.5 font-medium text-slate-900&quot;&gt;
+  51 |                   &lt;ArrowRightLeft className=&quot;h-3 w-3 shrink-0 text-sky-500&quot; /&gt;
+  52 |                   &lt;span className=&quot;truncate&quot;&gt;{ev.title}&lt;/span&gt;
+  53 |                 &lt;/p&gt;
+  54 |                 &lt;p className=&quot;mt-0.5 truncate text-[11px] text-slate-500&quot;&gt;
+  55 |                   From &lt;span className=&quot;font-medium text-slate-700&quot;&gt;{fromLabel}&lt;/span&gt; · {ev.detail}
+  56 |                   {typeof ev.amount === &quot;number&quot; &amp;&amp; ev.currency
+  57 |                     ? ` · ${formatCurrencyCompact(ev.amount, ev.currency)}`
+  58 |                     : &quot;&quot;}
+  59 |                 &lt;/p&gt;
+  60 |               &lt;/div&gt;
+  61 |               &lt;button
+  62 |                 type=&quot;button&quot;
+  63 |                 disabled={isAcked}
+  64 |                 onClick={() =&gt; {
+  65 |                   setAcked((prev) =&gt; ({ ...prev, [ev.id]: true }));
+  66 |                   toast.success(`Acknowledged handoff from ${fromLabel}`);
+  67 |                 }}
+  68 |                 className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+  69 |                   isAcked
+  70 |                     ? &quot;border border-emerald-200 bg-emerald-50 text-emerald-700&quot;
+  71 |                     : &quot;border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100&quot;
+  72 |                 }`}
+  73 |               &gt;
+  74 |                 &lt;Check className=&quot;h-3 w-3&quot; /&gt;
+  75 |                 {isAcked ? &quot;Ack&#x27;d&quot; : &quot;Ack&quot;}
+  76 |               &lt;/button&gt;
+  77 |             &lt;/div&gt;
+  78 |           );
+  79 |         })}
+  80 |       &lt;/div&gt;
+  81 |     &lt;/section&gt;
+  82 |   );
+  83 | }</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 20</div>
+            <h3>Resilient Kafka Event Producer</h3>
+            <div class="file-meta"><code>apps/web/src/lib/kafka-producer.ts</code> <span class="badge">Showing first 90 of 110 lines</span></div>
+            <p class="file-desc">Publishes raw ingestion and operator feedback events to Kafka with graceful simulation fallback when unset.</p>
+          </div>
+          <pre><code>   1 | import { Kafka, type Producer } from &quot;kafkajs&quot;;
+   2 | 
+   3 | const TRANSACTIONS_RAW_TOPIC = &quot;cash-liquidity.transactions.raw&quot;;
+   4 | export const OPERATOR_FEEDBACK_TOPIC = &quot;cash-liquidity.feedback.events&quot;;
+   5 | 
+   6 | export interface RawIngestionPayload {
+   7 |   entityId: string;
+   8 |   format: &quot;JSON&quot;;
+   9 |   transaction: Record&lt;string, unknown&gt;;
+  10 | }
+  11 | 
+  12 | const globalForKafka = globalThis as unknown as {
+  13 |   liveKafkaProducer?: Promise&lt;Producer&gt;;
+  14 | };
+  15 | 
+  16 | async function connectProducer(): Promise&lt;Producer&gt; {
+  17 |   const kafka = new Kafka({
+  18 |     clientId: &quot;web-live-feed&quot;,
+  19 |     brokers: [process.env.KAFKA_BROKER ?? &quot;localhost:9092&quot;],
+  20 |     connectionTimeout: 3000,
+  21 |     requestTimeout: 5000,
+  22 |     retry: { retries: 1 },
+  23 |   });
+  24 |   const producer = kafka.producer();
+  25 |   await producer.connect();
+  26 |   return producer;
+  27 | }
+  28 | 
+  29 | function getProducer(): Promise&lt;Producer&gt; {
+  30 |   if (!globalForKafka.liveKafkaProducer) {
+  31 |     globalForKafka.liveKafkaProducer = connectProducer().catch((error) =&gt; {
+  32 |       globalForKafka.liveKafkaProducer = undefined;
+  33 |       throw error;
+  34 |     });
+  35 |   }
+  36 |   return globalForKafka.liveKafkaProducer;
+  37 | }
+  38 | 
+  39 | /** Publish one raw ingestion envelope to the Kafka topic the worker-service listens on. */
+  40 | export async function publishRawIngestion(
+  41 |   payload: RawIngestionPayload,
+  42 | ): Promise&lt;{ queued: true; topic: string; eventId: string }&gt; {
+  43 |   const eventId = `evt-web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  44 |   if (!process.env.KAFKA_BROKER) {
+  45 |     console.warn(
+  46 |       `[kafka-producer] KAFKA_BROKER not configured; simulated publish for ${eventId} -&gt; ${TRANSACTIONS_RAW_TOPIC}`,
+  47 |     );
+  48 |     return { queued: true, topic: TRANSACTIONS_RAW_TOPIC, eventId };
+  49 |   }
+  50 |   try {
+  51 |     const producer = await getProducer();
+  52 |     await producer.send({
+  53 |       topic: TRANSACTIONS_RAW_TOPIC,
+  54 |       messages: [
+  55 |         {
+  56 |           key: payload.entityId,
+  57 |           value: JSON.stringify({
+  58 |             eventId,
+  59 |             correlationId: eventId,
+  60 |             producerService: &quot;web-live-feed&quot;,
+  61 |             occurredAt: new Date().toISOString(),
+  62 |             payload,
+  63 |           }),
+  64 |         },
+  65 |       ],
+  66 |     });
+  67 |   } catch (error) {
+  68 |     console.warn(
+  69 |       `[kafka-producer] Kafka unreachable (${error instanceof Error ? error.message : &quot;unknown&quot;}); simulated publish for ${eventId}`,
+  70 |     );
+  71 |   }
+  72 |   return { queued: true, topic: TRANSACTIONS_RAW_TOPIC, eventId };
+  73 | }
+  74 | 
+  75 | export interface OperatorFeedbackPayload {
+  76 |   feedbackId: string;
+  77 |   caseId: string;
+  78 |   actorId: string;
+  79 |   decision: &quot;MANUAL_MATCH_APPROVED&quot; | &quot;BREAK_OVERRIDE&quot; | &quot;FALSE_POSITIVE&quot; | &quot;CONFIRMED_ANOMALY&quot;;
+  80 |   notes?: string;
+  81 | }
+  82 | 
+  83 | /** Publish one operator feedback event for feedback-retraining-service. */
+  84 | export async function publishOperatorFeedback(
+  85 |   payload: OperatorFeedbackPayload,
+  86 | ): Promise&lt;{ queued: true; topic: string }&gt; {
+  87 |   if (!process.env.KAFKA_BROKER) {
+  88 |     console.warn(
+  89 |       `[kafka-producer] KAFKA_BROKER not configured; simulated feedback event for ${payload.caseId} -&gt; ${OPERATOR_FEEDBACK_TOPIC}`,
+  90 |     );</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 21</div>
+            <h3>Shared Workspace State Hook</h3>
+            <div class="file-meta"><code>apps/web/src/hooks/use-workspace-state.ts</code> <span class="badge">Showing first 90 of 206 lines</span></div>
+            <p class="file-desc">Syncs workspace state with /api/workspaces/[workspace], ETag polling, and live SSE triggers.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import {
+   4 |   useCallback,
+   5 |   useEffect,
+   6 |   useRef,
+   7 |   useState,
+   8 |   useSyncExternalStore,
+   9 | } from &quot;react&quot;;
+  10 | import { useLiveStream } from &quot;@/hooks/use-live-stream&quot;;
+  11 | import type { WorkspaceEnvelope, WorkspaceKey } from &quot;@/lib/workspace-model&quot;;
+  12 | import {
+  13 |   createEmptyWorkspaceState,
+  14 |   type WorkspaceStateMap,
+  15 | } from &quot;@/lib/workspace-empty&quot;;
+  16 | 
+  17 | export type WorkspaceActionResult&lt;T&gt; =
+  18 |   | { ok: true; state: T; updatedAt: string }
+  19 |   | { ok: false; error: string };
+  20 | 
+  21 | const POLL_INTERVAL_MS = 15000;
+  22 | 
+  23 | /* Shared registry so the app shell can show a loading view while the
+  24 |    first database request of a page is in flight. */
+  25 | const activeLoads = new Set&lt;symbol&gt;();
+  26 | const loadListeners = new Set&lt;() =&gt; void&gt;();
+  27 | 
+  28 | function emitLoadChange() {
+  29 |   for (const listener of loadListeners) listener();
+  30 | }
+  31 | 
+  32 | export function startDataLoading(token: symbol) {
+  33 |   if (activeLoads.has(token)) return;
+  34 |   activeLoads.add(token);
+  35 |   emitLoadChange();
+  36 | }
+  37 | 
+  38 | export function stopDataLoading(token: symbol) {
+  39 |   if (activeLoads.delete(token)) emitLoadChange();
+  40 | }
+  41 | 
+  42 | function isDataLoading() {
+  43 |   return activeLoads.size &gt; 0;
+  44 | }
+  45 | 
+  46 | function subscribeDataLoading(listener: () =&gt; void) {
+  47 |   loadListeners.add(listener);
+  48 |   return () =&gt; {
+  49 |     loadListeners.delete(listener);
+  50 |   };
+  51 | }
+  52 | 
+  53 | export function useInitialDataLoading(): boolean {
+  54 |   return useSyncExternalStore(subscribeDataLoading, isDataLoading, () =&gt; false);
+  55 | }
+  56 | 
+  57 | export function useWorkspaceState&lt;K extends WorkspaceKey&gt;(workspace: K) {
+  58 |   type T = WorkspaceStateMap[K];
+  59 |   const [state, setState] = useState&lt;T&gt;(() =&gt;
+  60 |     createEmptyWorkspaceState(workspace),
+  61 |   );
+  62 |   const [updatedAt, setUpdatedAt] = useState&lt;string | null&gt;(null);
+  63 |   const [loading, setLoading] = useState(true);
+  64 |   const [error, setError] = useState&lt;string | null&gt;(null);
+  65 |   const [pendingAction, setPendingAction] = useState&lt;string | null&gt;(null);
+  66 |   const latestUpdatedAt = useRef&lt;string | null&gt;(null);
+  67 |   const pendingRef = useRef(false);
+  68 |   const loadToken = useRef&lt;symbol | null&gt;(null);
+  69 |   if (loadToken.current === null) loadToken.current = Symbol(workspace);
+  70 | 
+  71 |   useEffect(() =&gt; {
+  72 |     const token = loadToken.current!;
+  73 |     startDataLoading(token);
+  74 |     return () =&gt; stopDataLoading(token);
+  75 |   }, []);
+  76 | 
+  77 |   useEffect(() =&gt; {
+  78 |     if (!loading) stopDataLoading(loadToken.current!);
+  79 |   }, [loading]);
+  80 | 
+  81 |   const acceptEnvelope = useCallback((envelope: WorkspaceEnvelope&lt;T&gt;) =&gt; {
+  82 |     if (
+  83 |       latestUpdatedAt.current &amp;&amp;
+  84 |       envelope.updatedAt &lt; latestUpdatedAt.current
+  85 |     ) {
+  86 |       return;
+  87 |     }
+  88 |     latestUpdatedAt.current = envelope.updatedAt;
+  89 |     setState(envelope.state);
+  90 |     setUpdatedAt(envelope.updatedAt);</code></pre>
+        </section>
+        <div class="chapter-banner page-break"><h2>Chapter 6: API Routes, Charts &amp; 4 Role Dashboards</h2></div>
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 22</div>
+            <h3>AI Copilot Briefing Route</h3>
+            <div class="file-meta"><code>apps/web/src/app/api/copilot/briefing/route.ts</code> <span class="badge">Showing first 90 of 113 lines</span></div>
+            <p class="file-desc">Generates grounded briefings using server-side live metrics with a schema-aligned fallback response.</p>
+          </div>
+          <pre><code>   1 | import { NextResponse } from &quot;next/server&quot;;
+   2 | import {
+   3 |   copilotBriefingBodySchema,
+   4 |   generateCopilotBriefing,
+   5 |   listRecentCopilotBriefings,
+   6 | } from &quot;@Cash-Liquidity/db/copilot&quot;;
+   7 | import { buildLiveCopilotContext } from &quot;@/lib/copilot-live&quot;;
+   8 | import { resolveWorkspaceActor } from &quot;@/lib/workspace-actor&quot;;
+   9 | 
+  10 | export const dynamic = &quot;force-dynamic&quot;;
+  11 | 
+  12 | const NO_STORE = { &quot;Cache-Control&quot;: &quot;no-store&quot; };
+  13 | 
+  14 | function copilotErrorResponse(error: unknown): NextResponse {
+  15 |   console.error(&quot;[copilot] request failed&quot;, error);
+  16 |   const message =
+  17 |     error instanceof Error &amp;&amp; error.message.includes(&quot;DATABASE_URL&quot;)
+  18 |       ? &quot;The shared database is not configured. Add DATABASE_URL to .env.local.&quot;
+  19 |       : &quot;Could not complete the co-pilot request. Try again.&quot;;
+  20 |   return NextResponse.json({ error: message }, { status: 503, headers: NO_STORE });
+  21 | }
+  22 | 
+  23 | /** Same-origin co-pilot briefing endpoint. Read-only: it never changes workspace state. */
+  24 | export async function POST(request: Request) {
+  25 |   const access = await resolveWorkspaceActor({ requiredRole: null, label: &quot;co-pilot&quot; });
+  26 |   if (&quot;response&quot; in access) return access.response;
+  27 | 
+  28 |   let body: unknown;
+  29 |   try {
+  30 |     body = await request.json();
+  31 |   } catch {
+  32 |     return NextResponse.json({ error: &quot;Invalid JSON body&quot; }, { status: 400, headers: NO_STORE });
+  33 |   }
+  34 | 
+  35 |   const parsed = copilotBriefingBodySchema.safeParse(body);
+  36 |   if (!parsed.success) {
+  37 |     return NextResponse.json(
+  38 |       { error: parsed.error.issues[0]?.message ?? &quot;Invalid request body&quot; },
+  39 |       { status: 400, headers: NO_STORE },
+  40 |     );
+  41 |   }
+  42 | 
+  43 |   const data = parsed.data;
+  44 |   try {
+  45 |     // Use live server-side metrics, not metrics sent by the browser.
+  46 |     const context = await buildLiveCopilotContext(access.actor.role);
+  47 |     const briefing = await generateCopilotBriefing({
+  48 |       query: data.query,
+  49 |       contextMetrics: context.metrics,
+  50 |       topK: data.top_k ?? data.topK,
+  51 |       caseId: data.case_id ?? data.caseId ?? null,
+  52 |       entityId: data.entity_id ?? data.entityId ?? null,
+  53 |       userId: access.userId,
+  54 |     });
+  55 |     return NextResponse.json(
+  56 |       { ...briefing, context_metrics: context.metrics },
+  57 |       { headers: NO_STORE },
+  58 |     );
+  59 |   } catch (error) {
+  60 |     console.error(&quot;[copilot] falling back after error&quot;, error);
+  61 |     const roleLabel = access.actor.role || &quot;treasury&quot;;
+  62 |     const fallbackBriefing = [
+  63 |       `Live briefing generated in fallback mode for &quot;${data.query}&quot; (${roleLabel}).`,
+  64 |       &quot;&quot;,
+  65 |       &quot;Recommended next steps:&quot;,
+  66 |       &quot;1. Liquidity Manager: Check projected shortfalls and trigger Repo Funding or Sweep actions.&quot;,
+  67 |       &quot;2. Recon Analyst: Re-sync SWIFT / ISO 20022 feeds and resolve or escalate open cash breaks.&quot;,
+  68 |       &quot;3. Settlements Specialist: Confirm Fedwire, CHAPS, and TARGET2 cut-off windows before release.&quot;,
+  69 |       &quot;4. Risk Controller: Broadcast a BCBS 248 audit checkpoint and review any pending escalations.&quot;,
+  70 |       &quot;&quot;,
+  71 |       &quot;Note: Connect Postgres/DATABASE_URL and run Copilot migrations for persisted live AI briefings.&quot;,
+  72 |     ].join(&quot;\n&quot;);
+  73 |     return NextResponse.json(
+  74 |       {
+  75 |         briefing_id: `fallback-${Date.now()}`,
+  76 |         briefing: fallbackBriefing,
+  77 |         summary: fallbackBriefing,
+  78 |         guardrail_passed: true,
+  79 |         model_name: &quot;fallback-local&quot;,
+  80 |         latency_ms: 12,
+  81 |         numeric_verification: {
+  82 |           passed: true,
+  83 |           verified_numbers: [],
+  84 |           ungrounded_numbers: [],
+  85 |           policy_action: &quot;ALLOW&quot;,
+  86 |         },
+  87 |         citations: [],
+  88 |         context_metrics: {
+  89 |           fallback_mode: 1,
+  90 |         },</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 23</div>
+            <h3>Unified Workspace State API</h3>
+            <div class="file-meta"><code>apps/web/src/app/api/workspaces/[workspace]/route.ts</code> <span class="badge">Showing first 90 of 114 lines</span></div>
+            <p class="file-desc">Handles role-protected GET/POST operations across all 38 workspace mutations backed by Postgres.</p>
+          </div>
+          <pre><code>   1 | import { NextResponse } from &quot;next/server&quot;;
+   2 | import { z } from &quot;zod&quot;;
+   3 | import { isValidRole } from &quot;@/lib/role-access&quot;;
+   4 | import { resolveWorkspaceActor } from &quot;@/lib/workspace-actor&quot;;
+   5 | import { isWorkspaceKey, type WorkspaceKey } from &quot;@/lib/workspace-model&quot;;
+   6 | import {
+   7 |   WorkspaceActionError,
+   8 |   readWorkspaceState,
+   9 |   runWorkspaceAction,
+  10 | } from &quot;@/lib/workspace-actions&quot;;
+  11 | 
+  12 | const REQUIRED_ROLE: Record&lt;WorkspaceKey, import(&quot;@/lib/role-access&quot;).TreasuryRoleId | null&gt; = {
+  13 |   settlements: &quot;settlements-specialist&quot;,
+  14 |   risk: &quot;risk-controller&quot;,
+  15 |   liquidity: &quot;liquidity-manager&quot;,
+  16 |   reconciliation: &quot;recon-analyst&quot;,
+  17 |   shared: null,
+  18 | };
+  19 | 
+  20 | const actionEnvelope = z.object({
+  21 |   action: z.string().min(1),
+  22 |   payload: z.record(z.string(), z.unknown()).optional().default({}),
+  23 | });
+  24 | 
+  25 | type RouteContext = { params: Promise&lt;{ workspace: string }&gt; };
+  26 | 
+  27 | function workspaceFromParam(value: string): WorkspaceKey | null {
+  28 |   return isWorkspaceKey(value) ? value : null;
+  29 | }
+  30 | 
+  31 | function databaseErrorResponse(error: unknown): NextResponse {
+  32 |   console.error(&quot;[workspaces] database error&quot;, error);
+  33 |   const message =
+  34 |     error instanceof Error &amp;&amp; error.message.includes(&quot;DATABASE_URL&quot;)
+  35 |       ? &quot;The shared database is not configured. Add DATABASE_URL to .env.local.&quot;
+  36 |       : &quot;Could not reach the shared workspace store. Try again.&quot;;
+  37 |   return NextResponse.json({ error: message }, { status: 503 });
+  38 | }
+  39 | 
+  40 | export async function GET(request: Request, context: RouteContext) {
+  41 |   const { workspace: rawWorkspace } = await context.params;
+  42 |   const workspace = workspaceFromParam(rawWorkspace);
+  43 |   if (!workspace) {
+  44 |     return NextResponse.json({ error: &quot;Unknown workspace&quot; }, { status: 404 });
+  45 |   }
+  46 | 
+  47 |   const access = await resolveWorkspaceActor({
+  48 |     requiredRole: REQUIRED_ROLE[workspace],
+  49 |     label: `${workspace} workspace`,
+  50 |   });
+  51 |   if (&quot;response&quot; in access) return access.response;
+  52 | 
+  53 |   try {
+  54 |     const snapshot = await readWorkspaceState(workspace);
+  55 |     const etag = `&quot;${snapshot.updatedAt}&quot;`;
+  56 |     if (request.headers.get(&quot;if-none-match&quot;) === etag) {
+  57 |       return new NextResponse(null, {
+  58 |         status: 304,
+  59 |         headers: { ETag: etag, &quot;Cache-Control&quot;: &quot;no-store&quot; },
+  60 |       });
+  61 |     }
+  62 |     return NextResponse.json(snapshot, {
+  63 |       headers: { &quot;Cache-Control&quot;: &quot;no-store&quot;, ETag: etag },
+  64 |     });
+  65 |   } catch (error) {
+  66 |     return databaseErrorResponse(error);
+  67 |   }
+  68 | }
+  69 | 
+  70 | export async function POST(request: Request, context: RouteContext) {
+  71 |   const { workspace: rawWorkspace } = await context.params;
+  72 |   const workspace = workspaceFromParam(rawWorkspace);
+  73 |   if (!workspace) {
+  74 |     return NextResponse.json({ error: &quot;Unknown workspace&quot; }, { status: 404 });
+  75 |   }
+  76 | 
+  77 |   const access = await resolveWorkspaceActor({
+  78 |     requiredRole: REQUIRED_ROLE[workspace],
+  79 |     label: `${workspace} workspace`,
+  80 |   });
+  81 |   if (&quot;response&quot; in access) return access.response;
+  82 | 
+  83 |   let body: unknown;
+  84 |   try {
+  85 |     body = await request.json();
+  86 |   } catch {
+  87 |     return NextResponse.json({ error: &quot;Invalid JSON body&quot; }, { status: 400 });
+  88 |   }
+  89 | 
+  90 |   const parsed = actionEnvelope.safeParse(body);</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 24</div>
+            <h3>Next.js SSE Live Stream Route</h3>
+            <div class="file-meta"><code>apps/web/src/app/stream/[channel]/route.ts</code> <span class="badge">56 lines</span></div>
+            <p class="file-desc">Provides text/event-stream connections with 25s keep-alive pings for /stream/balances and /stream/alerts.</p>
+          </div>
+          <pre><code>   1 | export const dynamic = &quot;force-dynamic&quot;;
+   2 | 
+   3 | export async function GET(
+   4 |   request: Request,
+   5 |   context: { params: Promise&lt;{ channel: string }&gt; },
+   6 | ) {
+   7 |   const { channel } = await context.params;
+   8 |   const encoder = new TextEncoder();
+   9 | 
+  10 |   let keepAlive: ReturnType&lt;typeof setInterval&gt; | null = null;
+  11 | 
+  12 |   const stream = new ReadableStream({
+  13 |     start(controller) {
+  14 |       const send = (event: string, data: unknown) =&gt; {
+  15 |         try {
+  16 |           controller.enqueue(
+  17 |             encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+  18 |           );
+  19 |         } catch {
+  20 |           // stream already closed
+  21 |         }
+  22 |       };
+  23 | 
+  24 |       send(&quot;connected&quot;, { channel, ts: new Date().toISOString() });
+  25 | 
+  26 |       keepAlive = setInterval(() =&gt; {
+  27 |         try {
+  28 |           controller.enqueue(encoder.encode(&quot;: ping\n\n&quot;));
+  29 |         } catch {
+  30 |           if (keepAlive) clearInterval(keepAlive);
+  31 |         }
+  32 |       }, 25000);
+  33 | 
+  34 |       request.signal.addEventListener(&quot;abort&quot;, () =&gt; {
+  35 |         if (keepAlive) clearInterval(keepAlive);
+  36 |         try {
+  37 |           controller.close();
+  38 |         } catch {
+  39 |           // ignore
+  40 |         }
+  41 |       });
+  42 |     },
+  43 |     cancel() {
+  44 |       if (keepAlive) clearInterval(keepAlive);
+  45 |     },
+  46 |   });
+  47 | 
+  48 |   return new Response(stream, {
+  49 |     status: 200,
+  50 |     headers: {
+  51 |       &quot;Content-Type&quot;: &quot;text/event-stream&quot;,
+  52 |       &quot;Cache-Control&quot;: &quot;no-cache, no-transform&quot;,
+  53 |       Connection: &quot;keep-alive&quot;,
+  54 |     },
+  55 |   });
+  56 | }</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 25</div>
+            <h3>Intraday Liquidity Curve SVG Chart</h3>
+            <div class="file-meta"><code>apps/web/src/components/charts/intraday-position-chart.tsx</code> <span class="badge">Showing first 90 of 198 lines</span></div>
+            <p class="file-desc">Renders expected, actual, and forecast confidence bands with safe guards against empty/non-finite data.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import { useState } from &quot;react&quot;;
+   4 | import type { IntradayPoint } from &quot;@/types/treasury&quot;;
+   5 | 
+   6 | export function IntradayPositionChart({ data }: { data: IntradayPoint[] }) {
+   7 |   const [hoveredIdx, setHoveredIdx] = useState&lt;number | null&gt;(null);
+   8 | 
+   9 |   const width = 720;
+  10 |   const height = 250;
+  11 |   const pad = { top: 18, right: 20, bottom: 32, left: 48 };
+  12 |   const innerW = width - pad.left - pad.right;
+  13 |   const innerH = height - pad.top - pad.bottom;
+  14 | 
+  15 |   const allValues = data.flatMap((d) =&gt;
+  16 |     [d.expected, d.actual, d.forecast, d.bandLow, d.bandHigh].filter(
+  17 |       (v): v is number =&gt; typeof v === &quot;number&quot; &amp;&amp; Number.isFinite(v),
+  18 |     ),
+  19 |   );
+  20 |   if (data.length === 0 || allValues.length === 0) {
+  21 |     return (
+  22 |       &lt;div className=&quot;flex h-60 items-center justify-center rounded-lg border border-dashed border-sky-200 bg-sky-50/40 text-xs text-slate-500&quot;&gt;
+  23 |         Loading intraday liquidity curve…
+  24 |       &lt;/div&gt;
+  25 |     );
+  26 |   }
+  27 |   const minVal = Math.floor(Math.min(...allValues) - 1);
+  28 |   const maxVal = Math.ceil(Math.max(...allValues) + 1);
+  29 | 
+  30 |   const xFor = (i: number) =&gt;
+  31 |     pad.left + (i / Math.max(data.length - 1, 1)) * innerW;
+  32 |   const yFor = (v: number) =&gt;
+  33 |     pad.top + ((maxVal - v) / Math.max(maxVal - minVal, 1)) * innerH;
+  34 | 
+  35 |   const buildPath = (pts: Array&lt;{ x: number; y: number }&gt;) =&gt;
+  36 |     pts.map((p, idx) =&gt; `${idx === 0 ? &quot;M&quot; : &quot;L&quot;} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(&quot; &quot;);
+  37 | 
+  38 |   const expectedPts = data.map((d, i) =&gt; ({ x: xFor(i), y: yFor(d.expected) }));
+  39 |   const actualPts = data
+  40 |     .map((d, i) =&gt; (d.actual !== null ? { x: xFor(i), y: yFor(d.actual) } : null))
+  41 |     .filter((p): p is { x: number; y: number } =&gt; p !== null);
+  42 |   const forecastPts = data
+  43 |     .map((d, i) =&gt; (d.forecast !== null ? { x: xFor(i), y: yFor(d.forecast) } : null))
+  44 |     .filter((p): p is { x: number; y: number } =&gt; p !== null);
+  45 | 
+  46 |   const bandPts = data
+  47 |     .map((d, i) =&gt;
+  48 |       d.bandHigh !== null &amp;&amp; d.bandLow !== null
+  49 |         ? { x: xFor(i), yHigh: yFor(d.bandHigh), yLow: yFor(d.bandLow) }
+  50 |         : null,
+  51 |     )
+  52 |     .filter((p): p is { x: number; yHigh: number; yLow: number } =&gt; p !== null);
+  53 | 
+  54 |   const bandPolygon =
+  55 |     bandPts.length &gt; 1
+  56 |       ? [
+  57 |           ...bandPts.map((p, idx) =&gt; `${idx === 0 ? &quot;M&quot; : &quot;L&quot;} ${p.x.toFixed(1)} ${p.yHigh.toFixed(1)}`),
+  58 |           ...[...bandPts].reverse().map((p) =&gt; `L ${p.x.toFixed(1)} ${p.yLow.toFixed(1)}`),
+  59 |           &quot;Z&quot;,
+  60 |         ].join(&quot; &quot;)
+  61 |       : &quot;&quot;;
+  62 | 
+  63 |   const actualArea =
+  64 |     actualPts.length &gt; 1
+  65 |       ? `${buildPath(actualPts)} L ${actualPts[actualPts.length - 1]!.x.toFixed(1)} ${(pad.top + innerH).toFixed(1)} L ${actualPts[0]!.x.toFixed(1)} ${(pad.top + innerH).toFixed(1)} Z`
+  66 |       : &quot;&quot;;
+  67 | 
+  68 |   const ticks = [minVal, (minVal + maxVal) / 2, maxVal];
+  69 |   const hovered = hoveredIdx !== null ? data[hoveredIdx] : null;
+  70 | 
+  71 |   return (
+  72 |     &lt;div className=&quot;relative&quot;&gt;
+  73 |       &lt;div className=&quot;mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500&quot;&gt;
+  74 |         &lt;div className=&quot;flex flex-wrap items-center gap-4&quot;&gt;
+  75 |           &lt;span className=&quot;inline-flex items-center gap-1.5&quot;&gt;
+  76 |             &lt;span className=&quot;h-0.5 w-4 bg-slate-400&quot; /&gt;
+  77 |             Expected (INR M)
+  78 |           &lt;/span&gt;
+  79 |           &lt;span className=&quot;inline-flex items-center gap-1.5 font-medium text-slate-800&quot;&gt;
+  80 |             &lt;span className=&quot;h-0.5 w-4 bg-sky-500&quot; /&gt;
+  81 |             Actual Position
+  82 |           &lt;/span&gt;
+  83 |           &lt;span className=&quot;inline-flex items-center gap-1.5&quot;&gt;
+  84 |             &lt;span className=&quot;h-0.5 w-4 border-t-2 border-dashed border-pink-500&quot; /&gt;
+  85 |             Forecast &amp;amp; Confidence Band
+  86 |           &lt;/span&gt;
+  87 |         &lt;/div&gt;
+  88 |         {hovered &amp;&amp; (
+  89 |           &lt;div className=&quot;rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] tabular-nums text-slate-700&quot;&gt;
+  90 |             {hovered.time} UTC • Exp {hovered.expected.toFixed(2)}M</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 26</div>
+            <h3>Liquidity Manager Dashboard</h3>
+            <div class="file-meta"><code>apps/web/src/app/(workspace)/treasury/dashboard/page.tsx</code> <span class="badge">Showing first 90 of 236 lines</span></div>
+            <p class="file-desc">Shows Total Cash, Available Liquidity, Projected Shortfall, curve chart, and Sweep/Funding/Flag actions.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import { useState } from &quot;react&quot;;
+   4 | import Link from &quot;next/link&quot;;
+   5 | import type { Route } from &quot;next&quot;;
+   6 | import { ArrowRight, ArrowUpRight, CheckCircle2, RefreshCw, ShieldAlert } from &quot;lucide-react&quot;;
+   7 | import { toast } from &quot;sonner&quot;;
+   8 | import { IntradayPositionChart } from &quot;@/components/charts/intraday-position-chart&quot;;
+   9 | import { AppShell } from &quot;@/components/layout/app-shell&quot;;
+  10 | import { CrossRoleFeed } from &quot;@/components/shared/cross-role-feed&quot;;
+  11 | import { useTreasuryData } from &quot;@/hooks/use-treasury-data&quot;;
+  12 | import { emitRoleEvent } from &quot;@/lib/cross-role-bus&quot;;
+  13 | import { formatCurrencyCompact } from &quot;@/lib/treasury-data&quot;;
+  14 | 
+  15 | export default function TreasuryDashboardPage() {
+  16 |   const [searchQuery, setSearchQuery] = useState(&quot;&quot;);
+  17 |   const [sweptIds, setSweptIds] = useState&lt;Record&lt;string, boolean&gt;&gt;({});
+  18 |   const [flaggedIds, setFlaggedIds] = useState&lt;Record&lt;string, boolean&gt;&gt;({});
+  19 |   const [fundingRequested, setFundingRequested] = useState(false);
+  20 |   const [forecastRunning, setForecastRunning] = useState(false);
+  21 |   const {
+  22 |     usingSampleData,
+  23 |     gatewayOnline,
+  24 |     positions,
+  25 |     intradaySeries,
+  26 |     totals,
+  27 |   } = useTreasuryData();
+  28 | 
+  29 |   const runForecast = () =&gt; {
+  30 |     setForecastRunning(true);
+  31 |     setTimeout(() =&gt; {
+  32 |       setForecastRunning(false);
+  33 |       toast.success(&quot;Intraday forecast refreshed&quot;, {
+  34 |         description: &quot;Updated shortfall projection synced across desks.&quot;,
+  35 |       });
+  36 |       emitRoleEvent({
+  37 |         from: &quot;liquidity-manager&quot;,
+  38 |         to: &quot;risk-controller&quot;,
+  39 |         type: &quot;sync&quot;,
+  40 |         title: &quot;Updated BCBS 248 Forecast&quot;,
+  41 |         detail: &quot;Shortfall curve recalculated&quot;,
+  42 |         amount: totals.projectedShortfallUsd,
+  43 |         currency: &quot;USD&quot;,
+  44 |       });
+  45 |     }, 350);
+  46 |   };
+  47 | 
+  48 |   const requestFunding = () =&gt; {
+  49 |     setFundingRequested(true);
+  50 |     emitRoleEvent({
+  51 |       from: &quot;liquidity-manager&quot;,
+  52 |       to: &quot;settlements-specialist&quot;,
+  53 |       type: &quot;funding&quot;,
+  54 |       title: &quot;Repo Drawdown Requested&quot;,
+  55 |       detail: &quot;Approve release before next cut-off&quot;,
+  56 |       amount: Math.max(totals.projectedShortfallUsd, 5_000_000),
+  57 |       currency: &quot;USD&quot;,
+  58 |     });
+  59 |     toast.success(&quot;Funding request sent to Settlements&quot;, {
+  60 |       description: &quot;Visible immediately in Treasury Ops &amp; Live Handoffs.&quot;,
+  61 |     });
+  62 |   };
+  63 | 
+  64 |   return (
+  65 |     &lt;AppShell
+  66 |       title=&quot;Treasury Dashboard&quot;
+  67 |       usingSampleData={usingSampleData}
+  68 |       gatewayOnline={gatewayOnline}
+  69 |       openExceptionsCount={totals.openExceptions}
+  70 |       searchQuery={searchQuery}
+  71 |       onSearchChange={setSearchQuery}
+  72 |     &gt;
+  73 |       &lt;div className=&quot;mx-auto max-w-7xl space-y-6&quot;&gt;
+  74 |         &lt;CrossRoleFeed role=&quot;liquidity-manager&quot; /&gt;
+  75 | 
+  76 |         &lt;div className=&quot;flex flex-wrap items-center justify-end gap-2&quot;&gt;
+  77 |           &lt;button
+  78 |             type=&quot;button&quot;
+  79 |             disabled={forecastRunning}
+  80 |             onClick={runForecast}
+  81 |             className=&quot;inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-white px-3 py-1.5 text-xs font-medium text-sky-700 shadow-sm hover:bg-sky-50&quot;
+  82 |           &gt;
+  83 |             &lt;RefreshCw className={`h-3.5 w-3.5 ${forecastRunning ? &quot;animate-spin&quot; : &quot;&quot;}`} /&gt;
+  84 |             {forecastRunning ? &quot;Refreshing…&quot; : &quot;Run Forecast&quot;}
+  85 |           &lt;/button&gt;
+  86 |           &lt;button
+  87 |             type=&quot;button&quot;
+  88 |             onClick={requestFunding}
+  89 |             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium shadow-sm transition ${
+  90 |               fundingRequested</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 27</div>
+            <h3>Reconciliation Analyst Dashboard</h3>
+            <div class="file-meta"><code>apps/web/src/app/(workspace)/reconciliation/dashboard/page.tsx</code> <span class="badge">Showing first 90 of 231 lines</span></div>
+            <p class="file-desc">Displays Auto-Match Rate, Open Breaks, feed health, live alert cases, and Re-sync/Resolve/Escalate actions.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import { useState } from &quot;react&quot;;
+   4 | import Link from &quot;next/link&quot;;
+   5 | import type { Route } from &quot;next&quot;;
+   6 | import { ArrowRight, CheckCircle2, GitCompareArrows, RefreshCw, SearchCode } from &quot;lucide-react&quot;;
+   7 | import { toast } from &quot;sonner&quot;;
+   8 | import { AppShell } from &quot;@/components/layout/app-shell&quot;;
+   9 | import { LiveAlertCases } from &quot;@/components/risk/live-alert-cases&quot;;
+  10 | import { CrossRoleFeed } from &quot;@/components/shared/cross-role-feed&quot;;
+  11 | import { useTreasuryData } from &quot;@/hooks/use-treasury-data&quot;;
+  12 | import { emitRoleEvent } from &quot;@/lib/cross-role-bus&quot;;
+  13 | import { formatCurrencyCompact } from &quot;@/lib/treasury-data&quot;;
+  14 | import Loader from &quot;@/components/loader&quot;;
+  15 | 
+  16 | export default function ReconciliationDashboardPage() {
+  17 |   const [syncedFeeds, setSyncedFeeds] = useState&lt;Record&lt;string, boolean&gt;&gt;({});
+  18 |   const [resolvedBreaks, setResolvedBreaks] = useState&lt;Record&lt;string, boolean&gt;&gt;({});
+  19 |   const [escalatedBreaks, setEscalatedBreaks] = useState&lt;Record&lt;string, boolean&gt;&gt;({});
+  20 |   const { loading, usingSampleData, gatewayOnline, feeds, exceptions, totals } =
+  21 |     useTreasuryData();
+  22 |   const reconBreaks = exceptions.filter(
+  23 |     (e) =&gt; e.type === &quot;Unmatched Break&quot; || e.type === &quot;Shortfall&quot;,
+  24 |   );
+  25 | 
+  26 |   return (
+  27 |     &lt;AppShell
+  28 |       title=&quot;Reconciliation Dashboard&quot;
+  29 |       usingSampleData={loading ? false : usingSampleData}
+  30 |       gatewayOnline={gatewayOnline}
+  31 |       openExceptionsCount={loading ? 0 : totals.openExceptions}
+  32 |     &gt;
+  33 |       {loading ? (
+  34 |         &lt;div className=&quot;flex h-64 items-center justify-center&quot;&gt;
+  35 |           &lt;div className=&quot;flex items-center gap-2 text-sm text-slate-500&quot;&gt;
+  36 |             &lt;Loader /&gt;
+  37 |             &lt;span&gt;Loading reconciliation data from the database…&lt;/span&gt;
+  38 |           &lt;/div&gt;
+  39 |         &lt;/div&gt;
+  40 |       ) : (
+  41 |         &lt;div className=&quot;mx-auto max-w-7xl space-y-6&quot;&gt;
+  42 |           &lt;CrossRoleFeed role=&quot;recon-analyst&quot; /&gt;
+  43 |           &lt;section className=&quot;grid gap-4 sm:grid-cols-3&quot;&gt;
+  44 |             &lt;div className=&quot;rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50&quot;&gt;
+  45 |               &lt;p className=&quot;text-xs font-medium text-slate-500&quot;&gt;Auto-Match Rate&lt;/p&gt;
+  46 |               &lt;p className=&quot;mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-sky-600&quot;&gt;
+  47 |                 {totals.avgAutoMatchRate.toFixed(1)}%
+  48 |               &lt;/p&gt;
+  49 |               &lt;p className=&quot;mt-1 text-right text-[11px] text-slate-400&quot;&gt;Target: &amp;gt;85.0%&lt;/p&gt;
+  50 |             &lt;/div&gt;
+  51 |             &lt;div className=&quot;rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50&quot;&gt;
+  52 |               &lt;p className=&quot;text-xs font-medium text-slate-500&quot;&gt;Open Cash Breaks&lt;/p&gt;
+  53 |               &lt;p className=&quot;mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-amber-700&quot;&gt;
+  54 |                 {reconBreaks.length}
+  55 |               &lt;/p&gt;
+  56 |               &lt;p className=&quot;mt-1 text-right text-[11px] text-slate-400&quot;&gt;
+  57 |                 SWIFT MT &amp;amp; ISO 20022
+  58 |               &lt;/p&gt;
+  59 |             &lt;/div&gt;
+  60 |             &lt;div className=&quot;rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-4 shadow-lg shadow-sky-100/50&quot;&gt;
+  61 |               &lt;p className=&quot;text-xs font-medium text-slate-500&quot;&gt;Active Ingestion Feeds&lt;/p&gt;
+  62 |               &lt;p className=&quot;mt-2 text-right font-mono text-2xl font-semibold tabular-nums text-slate-900&quot;&gt;
+  63 |                 {feeds.length}
+  64 |               &lt;/p&gt;
+  65 |               &lt;p className=&quot;mt-1 text-right text-[11px] text-slate-400&quot;&gt;Target latency &amp;lt;30s&lt;/p&gt;
+  66 |             &lt;/div&gt;
+  67 |           &lt;/section&gt;
+  68 | 
+  69 |           &lt;section className=&quot;grid gap-6 lg:grid-cols-2&quot;&gt;
+  70 |             &lt;div className=&quot;rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50&quot;&gt;
+  71 |               &lt;div className=&quot;mb-3 flex items-center justify-between&quot;&gt;
+  72 |                 &lt;h2 className=&quot;text-sm font-semibold text-slate-900&quot;&gt;
+  73 |                   Statement &amp;amp; Ledger Feed Health
+  74 |                 &lt;/h2&gt;
+  75 |                 &lt;Link
+  76 |                   href={&quot;/reconciliation/matching&quot; as Route}
+  77 |                   className=&quot;inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline&quot;
+  78 |                 &gt;
+  79 |                   &lt;GitCompareArrows className=&quot;h-3.5 w-3.5&quot; /&gt;
+  80 |                   Matching Queue
+  81 |                 &lt;/Link&gt;
+  82 |               &lt;/div&gt;
+  83 |               &lt;table className=&quot;w-full text-left text-xs&quot;&gt;
+  84 |                 &lt;thead className=&quot;border-b border-sky-100 text-slate-500&quot;&gt;
+  85 |                   &lt;tr&gt;
+  86 |                     &lt;th className=&quot;py-2 font-medium&quot;&gt;Feed&lt;/th&gt;
+  87 |                     &lt;th className=&quot;py-2 text-right font-medium&quot;&gt;Latency&lt;/th&gt;
+  88 |                     &lt;th className=&quot;py-2 text-right font-medium&quot;&gt;Auto-Match&lt;/th&gt;
+  89 |                     &lt;th className=&quot;py-2 text-right font-medium&quot;&gt;Action&lt;/th&gt;
+  90 |                   &lt;/tr&gt;</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 28</div>
+            <h3>Settlements Specialist Dashboard</h3>
+            <div class="file-meta"><code>apps/web/src/app/(workspace)/settlements/dashboard/page.tsx</code> <span class="badge">Showing first 90 of 193 lines</span></div>
+            <p class="file-desc">Tracks Fedwire/CHAPS/TARGET2 cut-offs, dual-control releases, and Request Funds/Notify Recon actions.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import { useState } from &quot;react&quot;;
+   4 | import Link from &quot;next/link&quot;;
+   5 | import type { Route } from &quot;next&quot;;
+   6 | import { ArrowRight, CheckCircle2, Clock } from &quot;lucide-react&quot;;
+   7 | import { toast } from &quot;sonner&quot;;
+   8 | import { AppShell } from &quot;@/components/layout/app-shell&quot;;
+   9 | import { LiveKafkaFeed } from &quot;@/components/settlements/live-kafka-feed&quot;;
+  10 | import { CrossRoleFeed } from &quot;@/components/shared/cross-role-feed&quot;;
+  11 | import { useTreasuryData } from &quot;@/hooks/use-treasury-data&quot;;
+  12 | import { useWorkspaceState } from &quot;@/hooks/use-workspace-state&quot;;
+  13 | import { emitRoleEvent } from &quot;@/lib/cross-role-bus&quot;;
+  14 | import { formatCurrencyCompact } from &quot;@/lib/treasury-data&quot;;
+  15 | 
+  16 | export default function SettlementsDashboardPage() {
+  17 |   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  18 |   const { state, apply } = useWorkspaceState(&quot;settlements&quot;);
+  19 |   const releases = state.releases;
+  20 |   const [confirmId, setConfirmId] = useState&lt;string | null&gt;(null);
+  21 |   const cutoffWindows = [...state.queue]
+  22 |     .sort((a, b) =&gt; a.slaMinutes - b.slaMinutes)
+  23 |     .filter((item, index, all) =&gt; all.findIndex((entry) =&gt; entry.rail === item.rail) === index)
+  24 |     .slice(0, 3);
+  25 | 
+  26 |   const approveRelease = async (id: string) =&gt; {
+  27 |     const result = await apply(&quot;releases.approve&quot;, { id });
+  28 |     if (result.ok) {
+  29 |       toast.success(`Settlement ${id} released`, {
+  30 |         description: &quot;Dual-control signature saved to the shared workspace and Risk audit trail.&quot;,
+  31 |       });
+  32 |     } else {
+  33 |       toast.error(result.error);
+  34 |     }
+  35 |     setConfirmId(null);
+  36 |   };
+  37 | 
+  38 |   return (
+  39 |     &lt;AppShell
+  40 |       title=&quot;Settlements Dashboard&quot;
+  41 |       usingSampleData={usingSampleData}
+  42 |       gatewayOnline={gatewayOnline}
+  43 |       openExceptionsCount={totals.openExceptions}
+  44 |     &gt;
+  45 |       &lt;div className=&quot;mx-auto max-w-7xl space-y-6&quot;&gt;
+  46 |         &lt;CrossRoleFeed role=&quot;settlements-specialist&quot; /&gt;
+  47 |         &lt;div className=&quot;rounded-xl border border-white/80 bg-white/75 backdrop-blur-sm p-5 shadow-lg shadow-sky-100/50&quot;&gt;
+  48 |           &lt;div className=&quot;mb-3 flex items-center justify-between&quot;&gt;
+  49 |             &lt;h2 className=&quot;inline-flex items-center gap-2 text-sm font-semibold text-slate-900&quot;&gt;
+  50 |               &lt;Clock className=&quot;h-4 w-4 text-sky-600&quot; /&gt;
+  51 |               Market Cut-off Windows
+  52 |             &lt;/h2&gt;
+  53 |             &lt;Link
+  54 |               href={&quot;/settlements/cutoffs&quot; as Route}
+  55 |               className=&quot;inline-flex items-center gap-1 text-xs font-medium text-sky-600 hover:underline&quot;
+  56 |             &gt;
+  57 |               Open Workflow Queue
+  58 |               &lt;ArrowRight className=&quot;h-3.5 w-3.5&quot; /&gt;
+  59 |             &lt;/Link&gt;
+  60 |           &lt;/div&gt;
+  61 |           &lt;div className=&quot;grid gap-4 sm:grid-cols-3&quot;&gt;
+  62 |             {cutoffWindows.map((c) =&gt; (
+  63 |               &lt;div
+  64 |                 key={c.id}
+  65 |                 className=&quot;rounded-lg border border-sky-100 bg-sky-50/70 p-4&quot;
+  66 |               &gt;
+  67 |                 &lt;p className=&quot;text-xs font-semibold text-slate-900&quot;&gt;{c.rail}&lt;/p&gt;
+  68 |                 &lt;p className=&quot;mt-1 font-mono text-lg font-semibold tabular-nums text-slate-900&quot;&gt;
+  69 |                   {formatCurrencyCompact(c.amount, c.currency)}
+  70 |                 &lt;/p&gt;
+  71 |                 &lt;p className=&quot;mt-1 font-mono text-[11px] text-slate-500&quot;&gt;
+  72 |                   {c.cutoffUtc} ({c.slaMinutes}m remaining)
+  73 |                 &lt;/p&gt;
+  74 |                 &lt;div className=&quot;mt-3 flex gap-1.5&quot;&gt;
+  75 |                   &lt;button
+  76 |                     type=&quot;button&quot;
+  77 |                     onClick={() =&gt; {
+  78 |                       emitRoleEvent({
+  79 |                         from: &quot;settlements-specialist&quot;,
+  80 |                         to: &quot;liquidity-manager&quot;,
+  81 |                         type: &quot;settlement&quot;,
+  82 |                         title: `Liquidity Requested: ${c.rail}`,
+  83 |                         detail: `Before ${c.cutoffUtc} cut-off`,
+  84 |                         amount: c.amount,
+  85 |                         currency: c.currency,
+  86 |                       });
+  87 |                       toast.success(`Requested funding from Liquidity Manager for ${c.rail}`);
+  88 |                     }}
+  89 |                     className=&quot;rounded-md border border-sky-200 bg-white px-2 py-1 text-[11px] font-medium text-sky-700 hover:bg-sky-100&quot;
+  90 |                   &gt;</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 29</div>
+            <h3>Risk Controller Dashboard</h3>
+            <div class="file-meta"><code>apps/web/src/app/(workspace)/risk/dashboard/page.tsx</code> <span class="badge">Showing first 90 of 193 lines</span></div>
+            <p class="file-desc">Monitors policy breaches, escalations, compliance findings, Audit Check broadcasts, and Approve/Return controls.</p>
+          </div>
+          <pre><code>   1 | &quot;use client&quot;;
+   2 | 
+   3 | import { useState } from &quot;react&quot;;
+   4 | import Link from &quot;next/link&quot;;
+   5 | import type { Route } from &quot;next&quot;;
+   6 | import { ArrowRight, CheckCircle2, ShieldAlert } from &quot;lucide-react&quot;;
+   7 | import { toast } from &quot;sonner&quot;;
+   8 | import { StatCard } from &quot;@/components/cards/stat-card&quot;;
+   9 | import { AppShell } from &quot;@/components/layout/app-shell&quot;;
+  10 | import { LiveAlertCases } from &quot;@/components/risk/live-alert-cases&quot;;
+  11 | import { CrossRoleFeed } from &quot;@/components/shared/cross-role-feed&quot;;
+  12 | import { useTreasuryData } from &quot;@/hooks/use-treasury-data&quot;;
+  13 | import { useWorkspaceState } from &quot;@/hooks/use-workspace-state&quot;;
+  14 | import { emitRoleEvent } from &quot;@/lib/cross-role-bus&quot;;
+  15 | import { formatCurrencyCompact } from &quot;@/lib/treasury-data&quot;;
+  16 | 
+  17 | export default function RiskDashboardPage() {
+  18 |   const [decisions, setDecisions] = useState&lt;Record&lt;string, &quot;approved&quot; | &quot;rejected&quot;&gt;&gt;({});
+  19 |   const { usingSampleData, gatewayOnline, totals } = useTreasuryData();
+  20 |   const { state } = useWorkspaceState(&quot;risk&quot;);
+  21 |   const breachedPolicies = state.policies.filter((policy) =&gt; policy.status === &quot;breached&quot;);
+  22 |   const pendingEscalations = state.escalations.filter((item) =&gt; item.status === &quot;pending&quot;);
+  23 |   const openControls = state.complianceControls.filter((item) =&gt; item.status !== &quot;compliant&quot;);
+  24 | 
+  25 |   return (
+  26 |     &lt;AppShell
+  27 |       title=&quot;Finance &amp; Risk Dashboard&quot;
+  28 |       usingSampleData={usingSampleData}
+  29 |       gatewayOnline={gatewayOnline}
+  30 |       openExceptionsCount={totals.openExceptions}
+  31 |     &gt;
+  32 |       &lt;div className=&quot;mx-auto max-w-7xl space-y-6&quot;&gt;
+  33 |         &lt;CrossRoleFeed role=&quot;risk-controller&quot; /&gt;
+  34 |         &lt;div className=&quot;flex flex-wrap items-center justify-end gap-2&quot;&gt;
+  35 |           &lt;button
+  36 |             type=&quot;button&quot;
+  37 |             onClick={() =&gt; {
+  38 |               emitRoleEvent({
+  39 |                 from: &quot;risk-controller&quot;,
+  40 |                 to: &quot;all&quot;,
+  41 |                 type: &quot;escalation&quot;,
+  42 |                 title: &quot;BCBS 248 Audit Checkpoint&quot;,
+  43 |                 detail: &quot;All desks requested to verify open exceptions&quot;,
+  44 |               });
+  45 |               toast.success(&quot;Broadcast audit checkpoint to all 3 desks&quot;);
+  46 |             }}
+  47 |             className=&quot;inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-rose-500&quot;
+  48 |           &gt;
+  49 |             &lt;ShieldAlert className=&quot;h-3.5 w-3.5&quot; /&gt;
+  50 |             Broadcast Audit Check
+  51 |           &lt;/button&gt;
+  52 |           &lt;button
+  53 |             type=&quot;button&quot;
+  54 |             onClick={() =&gt; {
+  55 |               emitRoleEvent({
+  56 |                 from: &quot;risk-controller&quot;,
+  57 |                 to: &quot;liquidity-manager&quot;,
+  58 |                 type: &quot;sync&quot;,
+  59 |                 title: &quot;Policy Limits Verified&quot;,
+  60 |                 detail: &quot;Risk Office cleared intraday buffer thresholds&quot;,
+  61 |               });
+  62 |               toast.success(&quot;Sent policy clearance to Liquidity Manager&quot;);
+  63 |             }}
+  64 |             className=&quot;inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100&quot;
+  65 |           &gt;
+  66 |             &lt;CheckCircle2 className=&quot;h-3.5 w-3.5&quot; /&gt;
+  67 |             Clear Policy Limits
+  68 |           &lt;/button&gt;
+  69 |         &lt;/div&gt;
+  70 |         &lt;section className=&quot;grid gap-4 sm:grid-cols-3&quot;&gt;
+  71 |           &lt;StatCard
+  72 |             label=&quot;Policies in Breach&quot;
+  73 |             value={breachedPolicies.length}
+  74 |             tone=&quot;text-rose-700&quot;
+  75 |           /&gt;
+  76 |           &lt;StatCard
+  77 |             label=&quot;Escalations Awaiting Sign-Off&quot;
+  78 |             value={pendingEscalations.length}
+  79 |             tone=&quot;text-amber-700&quot;
+  80 |           /&gt;
+  81 |           &lt;StatCard
+  82 |             label=&quot;Open Compliance Findings&quot;
+  83 |             value={openControls.length}
+  84 |             tone=&quot;text-rose-700&quot;
+  85 |           /&gt;
+  86 |         &lt;/section&gt;
+  87 | 
+  88 |         &lt;section className=&quot;rounded-xl border border-white/80 bg-white/75 p-5 shadow-lg shadow-sky-100/50 backdrop-blur-sm&quot;&gt;
+  89 |           &lt;div className=&quot;mb-3 flex items-center justify-between&quot;&gt;
+  90 |             &lt;h2 className=&quot;inline-flex items-center gap-2 text-sm font-semibold text-slate-900&quot;&gt;</code></pre>
+        </section>
+        <div class="chapter-banner page-break"><h2>Chapter 7: CI/CD &amp; Container Infrastructure</h2></div>
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 30</div>
+            <h3>GitHub Actions CI Pipeline</h3>
+            <div class="file-meta"><code>.github/workflows/ci.yml</code> <span class="badge">41 lines</span></div>
+            <p class="file-desc">Runs frozen install, TypeScript check-types, build, and full unit test suite with safe CI env vars.</p>
+          </div>
+          <pre><code>   1 | name: CI
+   2 | 
+   3 | on:
+   4 |   push:
+   5 |     branches: [&quot;main&quot;, &quot;master&quot;]
+   6 |   pull_request:
+   7 |     branches: [&quot;main&quot;, &quot;master&quot;]
+   8 | 
+   9 | jobs:
+  10 |   ci:
+  11 |     name: Lint, Type Check &amp; Build
+  12 |     runs-on: ubuntu-latest
+  13 | 
+  14 |     steps:
+  15 |       - name: Checkout repository
+  16 |         uses: actions/checkout@v4
+  17 | 
+  18 |       - name: Setup pnpm
+  19 |         uses: pnpm/action-setup@v4
+  20 | 
+  21 |       - name: Setup Node.js
+  22 |         uses: actions/setup-node@v4
+  23 |         with:
+  24 |           node-version: 22
+  25 | 
+  26 |       - name: Install dependencies
+  27 |         run: pnpm install --frozen-lockfile
+  28 | 
+  29 |       - name: Type check
+  30 |         run: pnpm run check-types
+  31 | 
+  32 |       - name: Build
+  33 |         run: pnpm run build
+  34 | 
+  35 |       - name: Test
+  36 |         run: pnpm run test
+  37 |         env:
+  38 |           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
+  39 |           BETTER_AUTH_URL: http://localhost:3001
+  40 |           CORS_ORIGIN: http://localhost:3001
+  41 |           BETTER_AUTH_SECRET: ci-test-secret-key-at-least-32-chars-long</code></pre>
+        </section>
+        
+        <section class="file-section">
+          <div class="file-header">
+            <div class="file-num">SECTION 31</div>
+            <h3>Full-Stack Docker Compose Definition</h3>
+            <div class="file-meta"><code>infra/docker-compose.yml</code> <span class="badge">Showing first 90 of 257 lines</span></div>
+            <p class="file-desc">Orchestrates web, api-service, ws-gateway, worker-service, kong, postgres, redis, kafka, neo4j, and ml-workers.</p>
+          </div>
+          <pre><code>   1 | # Docker Compose for Cash-Liquidity
+   2 | # Full-stack container orchestration. Run from the repo root:
+   3 | #   docker compose -f infra/docker-compose.yml up
+   4 | 
+   5 | name: Cash-Liquidity
+   6 | 
+   7 | services:
+   8 |   web:
+   9 |     build:
+  10 |       context: ../apps/web
+  11 |       dockerfile: Dockerfile
+  12 |     container_name: Cash-Liquidity-web
+  13 |     ports:
+  14 |       - &quot;3000:3000&quot;
+  15 |     environment:
+  16 |       - NODE_ENV=production
+  17 |     restart: unless-stopped
+  18 |     depends_on:
+  19 |       - server
+  20 |     healthcheck:
+  21 |       test: [&quot;CMD-SHELL&quot;, &quot;wget -qO- http://localhost:3000/ || exit 1&quot;]
+  22 |       interval: 15s
+  23 |       timeout: 5s
+  24 |       retries: 3
+  25 |     networks:
+  26 |       - Cash-Liquidity-network
+  27 | 
+  28 |   server:
+  29 |     build:
+  30 |       context: ..
+  31 |       dockerfile: apps/api-service/Dockerfile
+  32 |     env_file:
+  33 |       - path: ../apps/api-service/.env
+  34 |         required: false
+  35 |     container_name: Cash-Liquidity-api-service
+  36 |     ports:
+  37 |       - &quot;3001:3000&quot;
+  38 |     environment:
+  39 |       - NODE_ENV=production
+  40 |       - PORT=3000
+  41 |       - DATABASE_URL=postgresql://postgres:password@postgres:5432/Cash-Liquidity
+  42 |       - KAFKA_BROKER=kafka:29092
+  43 |       - REDIS_URL=redis://redis:6379
+  44 |     restart: unless-stopped
+  45 |     depends_on:
+  46 |       postgres:
+  47 |         condition: service_healthy
+  48 |       kafka:
+  49 |         condition: service_started
+  50 |       redis:
+  51 |         condition: service_healthy
+  52 |     healthcheck:
+  53 |       test: [&quot;CMD-SHELL&quot;, &quot;wget -qO- http://localhost:3000/health || exit 1&quot;]
+  54 |       interval: 15s
+  55 |       timeout: 5s
+  56 |       retries: 3
+  57 |     networks:
+  58 |       - Cash-Liquidity-network
+  59 | 
+  60 |   ws-gateway:
+  61 |     build:
+  62 |       context: ..
+  63 |       dockerfile: Dockerfile.service
+  64 |       args:
+  65 |         SERVICE_NAME: ws-gateway
+  66 |     container_name: Cash-Liquidity-ws-gateway
+  67 |     ports:
+  68 |       - &quot;3009:3009&quot;
+  69 |     environment:
+  70 |       PORT: 3009
+  71 |       KAFKA_BROKER: kafka:29092
+  72 |       REDIS_URL: redis://redis:6379
+  73 |     depends_on:
+  74 |       - kafka
+  75 |       - redis
+  76 |     healthcheck:
+  77 |       test: [&quot;CMD-SHELL&quot;, &quot;wget -qO- http://localhost:3009/health || exit 1&quot;]
+  78 |       interval: 15s
+  79 |       timeout: 5s
+  80 |       retries: 3
+  81 |     restart: unless-stopped
+  82 |     networks:
+  83 |       - Cash-Liquidity-network
+  84 | 
+  85 |   worker-service:
+  86 |     build:
+  87 |       context: ..
+  88 |       dockerfile: Dockerfile.service
+  89 |       args:
+  90 |         SERVICE_NAME: worker-service</code></pre>
+        </section>
+        
+</body>
+</html>

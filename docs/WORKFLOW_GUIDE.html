@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VIRTUS AI — Workflow Guide &amp; Presentation Script</title>
+  <style>
+    @page { size: A4; margin: 14mm 14mm 16mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #0f172a;
+      line-height: 1.48;
+      font-size: 10.5pt;
+      background: #ffffff;
+    }
+    .cover {
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 60%, #0891b2 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 28px 32px;
+      margin-bottom: 18px;
+    }
+    .cover .tag {
+      display: inline-block;
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .cover h1 { font-size: 24pt; line-height: 1.15; margin-bottom: 8px; }
+    .cover p { font-size: 10.5pt; opacity: 0.92; max-width: 620px; }
+
+    h2 {
+      font-size: 14pt;
+      color: #0369a1;
+      border-bottom: 2px solid #e0f2fe;
+      padding-bottom: 4px;
+      margin: 18px 0 10px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 11pt;
+      color: #0f172a;
+      margin: 10px 0 5px;
+      page-break-after: avoid;
+    }
+    p { margin-bottom: 6px; color: #334155; }
+    code {
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 8.8pt;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 12px;
+      font-size: 9pt;
+      page-break-inside: auto;
+    }
+    tr { page-break-inside: avoid; }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 8.5pt;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      page-break-inside: avoid;
+    }
+    .card h4 { font-size: 10pt; color: #0f172a; margin-bottom: 4px; }
+    .card p, .card li { font-size: 9pt; color: #334155; }
+    .card ul { padding-left: 16px; }
+
+    .step {
+      border-left: 4px solid #0284c7;
+      background: #f0f9ff;
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 8px;
+      page-break-inside: avoid;
+    }
+    .step.amber { border-left-color: #d97706; background: #fffbeb; }
+    .step.cyan { border-left-color: #0891b2; background: #ecfeff; }
+    .step.rose { border-left-color: #e11d48; background: #fff1f2; }
+    .step.green { border-left-color: #059669; background: #ecfdf5; }
+    .step strong { color: #0f172a; }
+
+    .script-box {
+      border: 1px solid #bae6fd;
+      background: #f8fafc;
+      border-left: 4px solid #0369a1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      page-break-inside: avoid;
+    }
+    .script-box .label {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #0369a1;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 3px;
+    }
+    .script-box p { font-size: 9.2pt; font-style: italic; color: #1e293b; margin: 0; }
+
+    .qa {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 7px;
+      page-break-inside: avoid;
+    }
+    .qa .q { font-weight: 700; font-size: 9.5pt; color: #0f172a; margin-bottom: 3px; }
+    .qa .a { font-size: 9pt; color: #334155; }
+
+    .page-break { page-break-before: always; }
+    .footer-note {
+      margin-top: 14px;
+      font-size: 8.5pt;
+      color: #64748b;
+      text-align: center;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="cover">
+    <div class="tag">VIRTUS AI • Cash &amp; Liquidity Control Plane</div>
+    <h1>Workflow Guide, Missed-Fund Playbook &amp; Presentation Script</h1>
+    <p>Plain-English reference covering every page, how the 4 treasury roles coordinate live, how Settlements handles a missing incoming wire before cut-off, a ready-to-speak script for each slide, and judge Q&amp;As.</p>
+  </div>
+
+  <h2>1. Which Page Shows What Data</h2>
+  <h3>Entry &amp; Shared Pages</h3>
+  <table>
+    <thead><tr><th>Page</th><th>What It Shows (Simple Language)</th></tr></thead>
+    <tbody>
+      <tr><td><code>/login</code></td><td>Role selector directory with all 4 treasury roles plus Admin access.</td></tr>
+      <tr><td><code>/login/[role]</code></td><td>Dedicated login screen for a single role, showing permissions and a <strong>Sandbox Mode</strong> button to preview the dashboard.</td></tr>
+      <tr><td><code>/overview</code></td><td>Control Tower summary across all desks.</td></tr>
+      <tr><td><code>/shared/exceptions</code></td><td>Open exceptions and breaks shared across roles.</td></tr>
+      <tr><td><code>/shared/ai-copilot</code></td><td>AI Copilot chat box producing grounded briefings with live metrics and cited SOPs.</td></tr>
+      <tr><td><code>/shared/notifications</code></td><td>Alerts and cross-role updates waiting for attention.</td></tr>
+      <tr><td><code>/admin</code></td><td>Administrator access and user/workspace management.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Role 1 — Intraday Liquidity Manager (<code>/treasury/*</code>, Front Office)</h3>
+  <table>
+    <thead><tr><th>Page</th><th>What It Shows</th></tr></thead>
+    <tbody>
+      <tr><td><code>/treasury/dashboard</code></td><td>Total Cash Position, Available Liquidity, Projected Shortfall, Intraday Liquidity Curve chart, Nostro accounts table + <strong>Run Forecast</strong>, <strong>Request Repo Funding</strong>, <strong>Sweep</strong>, and <strong>Flag</strong> buttons.</td></tr>
+      <tr><td><code>/treasury/cash-position</code></td><td>Cash balance ladder across banks and currencies.</td></tr>
+      <tr><td><code>/treasury/liquidity</code></td><td>Shortfall forecasts and stress-test scenarios.</td></tr>
+      <tr><td><code>/treasury/bcbs248</code></td><td>BCBS 248 regulatory intraday liquidity metrics, breaches, and resubmissions.</td></tr>
+      <tr><td><code>/treasury/funding</code></td><td>Funding options (repo drawdowns, sweeps) and approval audit log.</td></tr>
+      <tr><td><code>/treasury/anomalies</code></td><td>Unusual cash movements flagged by the Isolation Forest ML model.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Role 2 — Nostro Reconciliation Analyst (<code>/reconciliation/*</code>, Middle Office)</h3>
+  <table>
+    <thead><tr><th>Page</th><th>What It Shows</th></tr></thead>
+    <tbody>
+      <tr><td><code>/reconciliation/dashboard</code></td><td>Auto-Match Rate, Open Cash Breaks, Feed Health (SWIFT, ISO 20022, SAP/Kyriba), Breaks list, Live Alert Cases + <strong>Re-sync</strong>, <strong>Resolve</strong>, and <strong>Escalate</strong> buttons.</td></tr>
+      <tr><td><code>/reconciliation/investigations</code></td><td>Full break queue for researching unmatched transactions.</td></tr>
+      <tr><td><code>/reconciliation/matching</code></td><td>Side-by-side matching and manual break resolution.</td></tr>
+      <tr><td><code>/reconciliation/threading</code></td><td>Related events grouped together for root-cause tracking.</td></tr>
+      <tr><td><code>/reconciliation/copilot</code></td><td>Draft AI explanations and escalations for tricky breaks.</td></tr>
+      <tr><td><code>/reconciliation/feedback</code></td><td>Past outcomes and retraining candidates for ML improvement.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Role 3 — Treasury Operations Specialist (<code>/settlements/*</code>, Middle / Back Office)</h3>
+  <table>
+    <thead><tr><th>Page</th><th>What It Shows</th></tr></thead>
+    <tbody>
+      <tr><td><code>/settlements/dashboard</code></td><td>Market Cut-off Windows (Fedwire, CHAPS UK, TARGET2), Dual-Control Release Queue, Live Kafka Feed + <strong>Request Funds</strong> and <strong>Notify Recon</strong> buttons.</td></tr>
+      <tr><td><code>/settlements/cutoff-queue</code></td><td>Payments ranked by minutes left before cut-off.</td></tr>
+      <tr><td><code>/settlements/upstream-failures</code></td><td>Expected incoming payments that failed or were delayed upstream.</td></tr>
+      <tr><td><code>/settlements/payments</code> &amp; <code>/cutoffs</code></td><td>Payment execution statuses and rail workflow queue.</td></tr>
+      <tr><td><code>/settlements/disposition</code></td><td>Classify as <em>True Break</em> or <em>Benign Delay</em> and route to Treasury or Recon.</td></tr>
+      <tr><td><code>/settlements/remediation</code></td><td>Multi-step approvals (Submit &rarr; 1st Sign-off &rarr; 2nd Sign-off).</td></tr>
+      <tr><td><code>/settlements/evidence</code> &amp; <code>/patterns</code></td><td>Audit evidence, reason codes, and recurring failure patterns.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Role 4 — Risk Controller (<code>/risk/*</code>, Risk Office)</h3>
+  <table>
+    <thead><tr><th>Page</th><th>What It Shows</th></tr></thead>
+    <tbody>
+      <tr><td><code>/risk/dashboard</code></td><td>Policies in Breach, Escalations Awaiting Sign-Off, Open Compliance Findings, Risk Triage, Live Alert Cases + <strong>Broadcast Audit Check</strong>, <strong>Clear Policy Limits</strong>, <strong>Approve</strong>, and <strong>Return</strong> buttons.</td></tr>
+      <tr><td><code>/risk/exposure</code></td><td>Root-cause graph and counterparty exposure analysis.</td></tr>
+      <tr><td><code>/risk/compliance</code> &amp; <code>/audit</code></td><td>Control status, findings, and immutable audit trail.</td></tr>
+      <tr><td><code>/risk/governance</code> &amp; <code>/model-risk</code></td><td>Policy limits, overrides, ML model health, and feature drift.</td></tr>
+      <tr><td><code>/risk/reporting</code> &amp; <code>/stress-testing</code></td><td>BCBS 248 report packs and stress-test validation.</td></tr>
+      <tr><td><code>/risk/audit-review</code> &amp; <code>/escalations</code></td><td>Segregation of Duties (SoD) reviews and final sign-off queue.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>2. How the System Coordinates Across All 4 Roles</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h4>1. Live Cross-Role Bus (Instant UI)</h4>
+      <p>Clicking an action button (e.g., <em>Request Repo Funding</em>, <em>Escalate</em>, <em>Notify Recon</em>) broadcasts via <code>BroadcastChannel</code> + <code>localStorage</code>. The target desk sees it immediately in its <strong>Live Cross-Role Handoffs</strong> banner with an <strong>Ack</strong> button.</p>
+    </div>
+    <div class="card">
+      <h4>2. Shared Postgres Store (38 Actions)</h4>
+      <p>Every persistent action runs through <code>POST /api/workspaces/[workspace]</code> into Neon Postgres (<strong>83 tables</strong>), keeping all desks synced across refreshes and logins.</p>
+    </div>
+    <div class="card">
+      <h4>3. Kafka + Redis + WS Gateway</h4>
+      <p>Docker runs <strong>Kafka</strong> (<code>9092</code>, 10 topics) and <strong>Redis</strong> (<code>6379</code>). <code>ws-gateway</code> (<code>3009</code>) subscribes to alerts/notifications and pushes real-time events to browsers.</p>
+    </div>
+    <div class="card">
+      <h4>4. AI &amp; ML Workers (<code>8081</code>)</h4>
+      <p><strong>Isolation Forest</strong> catches suspicious transactions, <strong>GBDT Quantile Forecaster</strong> projects cash shortfalls, and <strong>AI Copilot</strong> cites SOPs with numeric verification guardrails.</p>
+    </div>
+  </div>
+
+  <h2>3. How Settlements Handles Missing Incoming Funds (Org A &rarr; Org B)</h2>
+  <p><strong>Scenario:</strong> Org A was supposed to send <strong>$5M</strong>. We need that cash to pay Org B before the <strong>15:00 UTC Fedwire cut-off</strong> — but Org A's money never arrived.</p>
+  <div class="step amber"><strong>Step 1 — HOLD (Settlements, <code>/settlements/dashboard</code>):</strong> Do not send Org B's payment blindly. Log the miss in <code>/settlements/upstream-failures</code>, click <strong>Request Funds</strong> (alerts Treasury) and <strong>Notify Recon</strong> (alerts Recon).</div>
+  <div class="step cyan"><strong>Step 2 — INVESTIGATE (Recon, <code>/reconciliation/dashboard</code>):</strong> Click <strong>Re-sync</strong> on SWIFT / ISO 20022 feeds to check if Org A's wire is delayed, stuck, or rejected. If missing, click <strong>Escalate</strong> so Risk &amp; Treasury stop relying on it.</div>
+  <div class="step"><strong>Step 3 — COVER THE GAP (Liquidity Manager, <code>/treasury/dashboard</code>):</strong> Inspect Available Liquidity in surplus Nostro accounts. Either click <strong>Sweep</strong> (move idle cash across corridors) or <strong>Request Repo Funding</strong> (intraday borrowing) to cover the $5M gap.</div>
+  <div class="step rose"><strong>Step 4 — APPROVE &amp; AUDIT (Risk Controller, <code>/risk/dashboard</code>):</strong> Verify BCBS 248 intraday limits, click <strong>Approve</strong> (clearing the bridge funding back to Settlements), and click <strong>Broadcast Audit Check</strong> so regulators have a complete trail.</div>
+  <div class="step green"><strong>Step 5 — DUAL-CONTROL RELEASE (Settlements, <code>/settlements/dashboard</code>):</strong> Once funding lands, two authorized operators approve Org B's transfer in the Release Queue. <strong>Result:</strong> Org B is paid on time, zero overdraft penalty, and Org A's late wire is tracked until settled.</div>
+
+  <h2>4. Short Presentation Script (Speakable Per Page / Slide)</h2>
+  <div class="script-box">
+    <div class="label">Slide 1 — Title &amp; Overview (20 sec)</div>
+    <p>"Hello everyone! Today we are presenting VIRTUS AI, a zero-trust Cash and Liquidity Control Plane built for banks. It connects four treasury desks in real time — Liquidity, Reconciliation, Settlements, and Risk — powered by Kafka, Redis, Postgres, and trained ML models."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slide 2 — Login Hub (<code>/login</code>) (15 sec)</div>
+    <p>"Everything starts at our Role Login Directory. Each desk has its own role-locked login with least-privilege RBAC, so teams only access what they are authorized to touch. For quick demos, we also built a Sandbox Mode preview."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slides 3 &amp; 4 — Architecture &amp; Data Flow (25 sec)</div>
+    <p>"Behind the UI, our system has five layers: Next.js role workspaces, our API Service, background Kafka workers with a WebSocket Gateway, Python ML workers running Isolation Forest and forecasting, and persistent Neon Postgres with 83 tables. When one role clicks a button, downstream desks receive it live."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slide 5 — Liquidity Manager (<code>/treasury/dashboard</code>) (20 sec)</div>
+    <p>"First is the Intraday Liquidity Manager. They see total cash, available liquidity, projected shortfalls, and the intraday curve across Nostro accounts. Right from this screen they can run forecasts, request repo funding, sweep surplus cash, or flag a buffer breach to Risk."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slide 6 — Recon Analyst (<code>/reconciliation/dashboard</code>) (20 sec)</div>
+    <p>"Next is the Reconciliation Analyst. They monitor SWIFT Alliance, ISO 20022, and SAP/Kyriba feeds against internal ledgers. They can re-sync any feed, resolve cash breaks directly, or escalate suspicious breaks to the Risk Controller."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slide 7 — Settlements Specialist (<code>/settlements/dashboard</code>) (25 sec)</div>
+    <p>"This is the Settlements desk — critical for hitting Fedwire, CHAPS, and TARGET2 cut-offs. If expected money from Org A doesn't arrive, they hold Org B's payment, click Request Funds and Notify Recon, and once covered, execute it via Dual-Control Maker-Checker release."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slide 8 — Risk Controller (<code>/risk/dashboard</code>) (20 sec)</div>
+    <p>"Finally, the Risk Controller oversees policy breaches, compliance findings, and escalations. They can approve or return escalations, clear policy limits, and broadcast a BCBS 248 audit checkpoint across all three desks in one click."</p>
+  </div>
+  <div class="script-box">
+    <div class="label">Slide 9–12 — Live Simulator, AI/ML &amp; Unit Test Report (25 sec)</div>
+    <p>"On the engineering side, our trained Isolation Forest model runs live on FastAPI port 8081 and flags high-risk off-hour transfers with reason codes. Our GBDT forecaster projects 6-hour liquidity bands. And across the monorepo, all 79 out of 79 tests pass — 77 JS/TS tests and 2 Python tests — with 12 out of 12 TypeScript typechecks clean. Thank you — happy to take questions!"</p>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>5. Judge Q&amp;A Cheat Sheet (Cash &amp; Liquidity)</h2>
+  <div class="qa">
+    <div class="q">Q1: What if we miss a market cut-off (Fedwire / CHAPS / TARGET2)?</div>
+    <div class="a">Payments are sorted by remaining SLA minutes. If at risk, Settlements alerts Treasury for emergency funding or rolls the payment to the next value date while logging an audit exception and notifying the counterparty.</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q2: What if a suspicious $9.5M payment arrives at 2:00 AM?</div>
+    <div class="a">Our Isolation Forest model scores amount, 1h velocity, counterparty risk, off-hours timing, and cross-border flags. It marks the transaction as an anomaly, blocks automatic release, and routes it for dual-control human review (<code>SOP-FRD-002</code>).</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q3: Difference between a "Benign Delay" and a "True Break"?</div>
+    <div class="a">A <strong>Benign Delay</strong> is a short timing lag (statement not updated yet). A <strong>True Break</strong> is a real discrepancy (missing wire, wrong amount, duplicate, or rejection) requiring remediation or funding.</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q4: Why Dual-Control (Maker-Checker) on settlements?</div>
+    <div class="a">So no single operator can accidentally or maliciously release a large transfer or override a compliance limit. Both signatures are permanently stored in the audit trail.</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q5: How do you stop the AI Copilot from hallucinating numbers?</div>
+    <div class="a">Every briefing runs through <code>numeric_verification</code>, which compares every number in the AI text against live metrics and cited SOPs. Ungrounded numbers are flagged and blocked.</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q6: What is BCBS 248 and why is it important?</div>
+    <div class="a">It is the Basel Committee standard for monitoring <strong>intraday liquidity</strong> — proving banks know real-time cash positions, peak funding needs, and buffer breaches throughout the day, not just at end-of-day.</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q7: What happens when Org A's delayed money finally arrives the next day?</div>
+    <div class="a">Recon matches Org A's wire against the open break and closes it. Liquidity Manager uses that incoming cash to unwind/repay the intraday repo borrowing, minimizing interest cost.</div>
+  </div>
+  <div class="qa">
+    <div class="q">Q8: What if we have surplus EUR at Deutsche Bank but a USD shortfall at JPMorgan?</div>
+    <div class="a">Liquidity Manager monitors multi-currency corridors (USD, EUR, GBP, INR) and coordinates an FX swap or corridor sweep before cut-off, with full visibility to Risk.</div>
+  </div>
+
+  <div class="footer-note">
+    VIRTUS AI (virtusaaa_ai_jarvis) • Branch: main • 79/79 Tests Passing • 12/12 Typechecks Clean • Redis, Kafka, WS Gateway &amp; ML Workers Verified
+  </div>
+</body>
+</html>
