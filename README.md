@@ -1,14 +1,28 @@
-# Cash-Liquidity (VIRTUS AI)
+# VIRTUS AI — Enterprise Cash & Liquidity Control Plane
 
-Real-time **enterprise cash positioning, reconciliation, settlements, risk alerting, and guardrailed AI treasury copilot** built as a pnpm/Turborepo monorepo with event-driven microservices, ML workers, graph correlation, and row-level security (RLS) on Postgres.
+![Tests](https://img.shields.io/badge/tests-79%2F79%20passing-059669?style=flat-square)
+![TypeScript](https://img.shields.io/badge/typecheck-12%2F12%20clean-0284c7?style=flat-square)
+![Next.js](https://img.shields.io/badge/Next.js-16-0f172a?style=flat-square)
+![FastAPI](https://img.shields.io/badge/ML%20Workers-FastAPI%20%2B%20gRPC-0891b2?style=flat-square)
+![Kafka](https://img.shields.io/badge/Kafka-3.9%20KRaft-d97706?style=flat-square)
+![Redis](https://img.shields.io/badge/Redis-7%20%2B%20Upstash-e11d48?style=flat-square)
 
-> Reference documents & deliverables included in the repository:
-> - `Sample Architecture Document.doc`
-> - `prd cash liquidity.pdf`
-> - [`docs/WORKFLOW_GUIDE.md`](docs/WORKFLOW_GUIDE.md) ([PDF + Speaking Script](docs/VIRTUS_AI_Workflow_and_Script.pdf))
-> - [`docs/CODE_DOCUMENTATION.md`](docs/CODE_DOCUMENTATION.md) ([Short PDF](docs/VIRTUS_AI_Code_Documentation.pdf) · [Full 36-Page PDF](docs/VIRTUS_AI_Code_Documentation_Full.pdf))
-> - [`docs/role-presentation/index.html`](docs/role-presentation/index.html) ([PowerPoint `.pptx`](docs/role-presentation/VIRTUS_AI_Presentation.pptx))
-> - [`temporal/README.md`](temporal/README.md)
+**VIRTUS AI (`Cash-Liquidity`)** is a real-time, zero-trust **enterprise cash positioning, Nostro reconciliation, payment settlements, risk alerting, and guardrailed AI treasury copilot** platform. It is built as a `pnpm` + Turborepo monorepo with event-driven NestJS microservices, Apache Kafka, Redis, WebSocket/SSE streaming, Python ML workers (`Isolation Forest` + `GBDT Quantile Forecaster`), Google Gemini RAG, Neo4j graph correlation, and Postgres (`pgvector` + Row-Level Security).
+
+---
+
+## Documentation, Presentations & PDFs
+
+| Resource | Format | Description |
+|---|---|---|
+| **[Interactive Role Presentation](docs/role-presentation/index.html)** | HTML (13 Slides) | Screenshots of all 4 role dashboards, architecture diagram, live cross-role simulator, searchable matrix, AI/ML test report, and unit test report. |
+| **[PowerPoint Deck](docs/role-presentation/VIRTUS_AI_Presentation.pptx)** | PPTX (13 Slides) | Widescreen 16:9 presentation with all screenshots and diagrams embedded. |
+| **[Workflow Guide & Judge Q&A](docs/WORKFLOW_GUIDE.md)** | Markdown | Plain-English guide to every page, cross-role coordination, Org A → Org B missed-fund playbook, and 8 judge Q&As. |
+| **[Workflow Guide + Speaking Script](docs/VIRTUS_AI_Workflow_and_Script.pdf)** | PDF (A4) | Print-ready PDF with per-slide speaking scripts and judge Q&A cheat sheet. |
+| **[Code Documentation (Summary)](docs/CODE_DOCUMENTATION.md)** | Markdown / [PDF](docs/VIRTUS_AI_Code_Documentation.pdf) | 7 core modules with real code snippets and "Why it matters" callouts. |
+| **[Code Documentation (Full Reference)](docs/VIRTUS_AI_Code_Documentation_Full.pdf)** | PDF (~36 Pages) | Line-numbered source code documentation covering 31 real modules across all layers. |
+| **[Temporal Workflow Guide](temporal/README.md)** | Markdown | Standalone durable Python Temporal briefing workflow. |
+| **Reference Docs** | DOC / PDF | `Sample Architecture Document.doc` · `prd cash liquidity.pdf` |
 
 ---
 
@@ -16,14 +30,17 @@ Real-time **enterprise cash positioning, reconciliation, settlements, risk alert
 
 1. [Architecture Overview](#architecture-overview)
 2. [Tech Stack](#tech-stack)
-3. [Roles & Workspaces](#roles--workspaces)
-4. [System Layers & How It Works](#system-layers--how-it-works)
-5. [Monorepo Structure](#monorepo-structure)
-6. [How to Run the Project](#how-to-run-the-project)
-7. [Environment Variables](#environment-variables)
-8. [Testing, Type-Checking & CI](#testing-type-checking--ci)
-9. [Security & Reliability](#security--reliability)
-10. [Known External / Optional Items](#known-external--optional-items)
+3. [4 Login Roles & Every Sidebar Page](#4-login-roles--every-sidebar-page)
+4. [Real-Time Cross-Role Coordination & Key Workflows](#real-time-cross-role-coordination--key-workflows)
+5. [Playbook: When Expected Funds Don't Arrive (Org A → Org B)](#playbook-when-expected-funds-dont-arrive-org-a--org-b)
+6. [AI & ML Models](#ai--ml-models)
+7. [Kafka Event Topics (10 Topics)](#kafka-event-topics-10-topics)
+8. [System Layers](#system-layers)
+9. [Monorepo Structure](#monorepo-structure)
+10. [How to Run the Project](#how-to-run-the-project)
+11. [Environment Variables](#environment-variables)
+12. [Verified Testing, Type-Checking & Live Status](#verified-testing-type-checking--live-status)
+13. [Security & Reliability](#security--reliability)
 
 ---
 
@@ -31,26 +48,26 @@ Real-time **enterprise cash positioning, reconciliation, settlements, risk alert
 
 ```mermaid
 flowchart LR
-  User["Browser / Client"] --> Kong["Kong API Gateway (:8000)"]
+  User["Treasury User (4 Roles)"] --> Kong["Kong Edge Gateway (:8000)"]
 
-  Kong -->|"/*"| Web["apps/web (Next.js :3000)"]
-  Kong -->|"/api/v1/*"| API["apps/api-service (NestJS :3001->3000)"]
+  Kong -->|"/*"| Web["apps/web (Next.js 16 :3001)"]
+  Kong -->|"/api/v1/*"| API["apps/api-service (NestJS :3000)"]
   Kong -->|"/socket.io & /stream/*"| WS["apps/ws-gateway (NestJS :3009)"]
 
-  Web -->|"SSE /stream/* + fallback"| WS
-  Web -->|"DB / RLS"| PG["Postgres + pgvector (:5432)"]
+  Web -->|"SSE /stream/* + Cross-Role Bus"| WS
+  Web -->|"DB / RLS"| PG["Neon Postgres + pgvector (83 tables)"]
   API --> PG
-  API --> Redis["Redis (:6379)"]
-  API --> Kafka["Apache Kafka (:9092/:29092)"]
+  API --> Redis["Redis 7 (:6379) / Upstash TLS"]
+  API --> Kafka["Apache Kafka 3.9 (:9092)"]
   API -->|"BullMQ jobs"| Redis
-  API -->|"HTTP proxy"| ML["ml-workers (FastAPI :8081->8000 / gRPC :50051)"]
+  API -->|"HTTP proxy"| ML["ml-workers (FastAPI :8081 / gRPC :50051)"]
 
   Kafka --> Worker["apps/worker-service (NestJS)"]
   Redis -->|"BullMQ consumer"| Worker
   Kafka --> WS
 
   Worker --> PG
-  Worker --> Neo4j["Neo4j (:7474/:7687)"]
+  Worker --> Neo4j["Neo4j 5 (:7474 / :7687)"]
   Worker --> ML
 ```
 
@@ -60,105 +77,125 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| **Frontend** | Next.js 16, React 19, TypeScript, Tailwind CSS, TanStack Query & Form, Base UI / Radix UI, Lucide Icons |
-| **API Gateway (Edge)** | Kong 3.x (declarative `infra/kong/kong.yml`), Correlation ID, CORS, Rate Limiting |
-| **Core API Service** | NestJS 11, Express 5, Zod, `ts-rest`, BullMQ, `ioredis`, Neon Auth JWT verification |
-| **Real-Time Gateway** | NestJS 12, Socket.IO (`@socket.io/redis-adapter`), Server-Sent Events (SSE), Kafka consumer |
-| **Worker Service** | NestJS 12 microservices, Kafka (`kafkajs`), BullMQ + DLQ, PostgreSQL (`pg`), Neo4j driver |
-| **ML & AI Workers** | Python FastAPI, gRPC, scikit-learn (`IsolationForest`, `GradientBoostingRegressor`), Google Gemini (`gemini-2.5-flash`, `gemini-embedding-001:384`), TF-IDF SOP fallback |
-| **Durable Workflows** | Temporal Python SDK (`temporal/` — standalone durable briefing workflow) |
-| **Database & Storage** | PostgreSQL 16 with `pgvector`, Drizzle ORM, explicit SQL migrations, RLS (`app_runtime`) |
-| **Messaging & Cache** | Apache Kafka 3.9 (KRaft mode), Redis 7 (cache, rate limiting, BullMQ queues, Socket.IO adapter) |
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, TanStack Query & Form, Base UI / Radix UI, Lucide Icons, Sonner Toasts |
+| **API Gateway (Edge)** | Kong 3.x (`infra/kong/kong.yml`), Correlation ID, CORS, Rate Limiting (600 req/min) |
+| **Core API Service** | NestJS, Express, Zod, `ts-rest`, BullMQ, `ioredis`, Neon Auth JWT verification |
+| **Real-Time Gateway** | NestJS 12, Socket.IO (`@socket.io/redis-adapter`), SSE (`/stream/alerts`, `/stream/balances`), Kafka consumer |
+| **Worker Service** | NestJS 12 microservices, `kafkajs`, BullMQ + DLQ, PostgreSQL (`pg`), Neo4j driver |
+| **ML & AI Workers** | Python FastAPI (`:8081`), gRPC (`:50051`), scikit-learn (`IsolationForest`, `GradientBoostingRegressor`), Google Gemini (`gemini-2.5-flash`, `gemini-embedding-001:384`), TF-IDF SOP fallback |
+| **Durable Workflows** | Temporal Python SDK (`temporal/` — standalone `GuardrailedBriefingWorkflow`) |
+| **Database** | PostgreSQL 16 + `pgvector` (Neon Cloud), Drizzle ORM, Row-Level Security (`app_runtime`), 83 tables |
+| **Messaging & Cache** | Apache Kafka 3.9 (KRaft mode, 10 `cash-liquidity.*` topics), Redis 7 (`:6379`) + Upstash TLS (`rediss://`) |
 | **Graph Database** | Neo4j 5 Community |
-| **Auth** | Neon Auth (Managed Better Auth JWT / session cookies) |
-| **Monorepo & CI** | pnpm workspaces, Turborepo, GitHub Actions (`.github/workflows/ci.yml`), Docker Compose |
-| **Testing** | Vitest (TypeScript apps & shared packages), pytest + httpx2 (`ml-workers`) |
+| **Auth** | Neon Auth (Managed Better Auth JWT / session cookies) + Sandbox Mode preview |
+| **Monorepo & CI** | `pnpm` workspaces, Turborepo, GitHub Actions (`.github/workflows/ci.yml`), Docker Compose |
+| **Testing** | Vitest (18 TS test files, 77 tests), `pytest` + `httpx2` (`ml-workers`, 2 tests), k6 load test (`infra/load-tests/`) |
 
 ---
 
-## Roles & Workspaces
+## 4 Login Roles & Every Sidebar Page
 
-Access is enforced by role guards on API routes, workspace stores, and Postgres RLS policies. No default fallback role is assigned when a token or session lacks a role.
+Every role signs in through **`/login`** (or directly at `/login/[role]`), which includes least-privilege permissions and a **Sandbox Mode** preview button.
 
-| Role | Workspace | Primary Responsibilities |
+### Shared Control Tower (All 4 Roles)
+- **`/overview`** — Cross-desk summary across all treasury operations.
+- **`/shared/exceptions`** — Shared exception queue and decisions.
+- **`/shared/ai-copilot`** — Grounded AI Copilot chat with live server metrics, cited SOPs, and numeric verification guardrails.
+- **`/shared/notifications`** — Alerts and cross-role handoff notifications.
+- **`/admin`** — Administrator access and role/workspace management (`/login/admin`).
+
+### 1. Intraday Liquidity Manager (`/login/liquidity-manager`) — *Treasury Front Office*
+*Tracks real-time cash balances, prevents overdrafts, forecasts shortfalls, and maintains BCBS 248 compliance.*
+- **`/treasury/dashboard`** — Total Cash, Available Liquidity, Projected Shortfall, Intraday Liquidity Curve SVG chart, Nostro accounts + **Run Forecast**, **Request Repo Funding**, **Sweep**, and **Flag** buttons.
+- **`/treasury/cash-position`** — Cash balance ladder across banks and currencies (`USD`, `EUR`, `GBP`, `INR`).
+- **`/treasury/liquidity`** — Shortfall forecasting and stress-test scenarios.
+- **`/treasury/bcbs248`** — BCBS 248 intraday liquidity metrics, breaches, and resubmissions.
+- **`/treasury/funding`** — Funding options (repo drawdowns, sweeps) and approval audit log.
+- **`/treasury/anomalies`** — Unusual cash movements flagged by the Isolation Forest ML model.
+
+### 2. Nostro Reconciliation Analyst (`/login/recon-analyst`) — *Treasury Middle Office*
+*Matches bank statements (SWIFT MT / ISO 20022) against internal ledgers (SAP / Kyriba) and resolves cash breaks.*
+- **`/reconciliation/dashboard`** — Auto-Match Rate, Open Cash Breaks, Feed Health, Live Alert Cases + **Re-sync**, **Resolve**, and **Escalate** buttons.
+- **`/reconciliation/investigations`** — Full queue of unmatched cash breaks for investigation.
+- **`/reconciliation/matching`** — Side-by-side ledger vs. statement matching and resolution tools.
+- **`/reconciliation/threading`** — Groups related events to trace root causes.
+- **`/reconciliation/copilot`** — Draft AI explanations and escalations for complex breaks.
+- **`/reconciliation/feedback`** — Analyst resolution outcomes used for ML retraining signals.
+
+### 3. Treasury Operations Specialist (`/login/settlements-specialist`) — *Middle / Back Office*
+*Executes payments safely before strict market cut-off deadlines (Fedwire, CHAPS UK, TARGET2).*
+- **`/settlements/dashboard`** — Market Cut-off Windows, Dual-Control Payment Release Queue, Live Kafka Feed + **Request Funds** and **Notify Recon** buttons.
+- **`/settlements/cutoff-queue`** — Payments sorted by remaining SLA minutes.
+- **`/settlements/upstream-failures`** — Tracks expected incoming wires that are delayed or failed.
+- **`/settlements/payments`** — Payment execution statuses.
+- **`/settlements/cutoffs`** — Workflow queue across payment rails.
+- **`/settlements/disposition`** — Classifies issues as *True Break* or *Benign Delay* and routes to Treasury or Recon.
+- **`/settlements/remediation`** — Multi-step approvals (`Submit → 1st Sign-off → 2nd Sign-off`).
+- **`/settlements/evidence`** — Supporting documents, reason codes, and audit proof.
+- **`/settlements/patterns`** — Recurring failure patterns fed back to monitoring.
+
+### 4. Risk Controller (`/login/risk-controller`) — *Risk Office*
+*Oversees enterprise liquidity risk, policy limits, ML model drift, BCBS 248 reporting, and audit trails.*
+- **`/risk/dashboard`** — Policies in Breach, Pending Escalations, Open Compliance Findings, Live Alert Cases + **Broadcast Audit Check**, **Clear Policy Limits**, **Approve**, and **Return** buttons.
+- **`/risk/exposure`** — Counterparty exposure and root-cause correlation graph.
+- **`/risk/compliance`** — Control statuses and open compliance findings.
+- **`/risk/audit`** — Tamper-evident, immutable audit trail.
+- **`/risk/governance`** — Risk policy limits and override approvals.
+- **`/risk/model-risk`** — ML model health and feature drift monitoring.
+- **`/risk/reporting`** — BCBS 248 regulatory report pack exports.
+- **`/risk/stress-testing`** — Stress-test scenarios and validation status.
+- **`/risk/audit-review`** — Segregation of Duties (SoD) checks (ensures Maker ≠ Checker).
+- **`/risk/escalations`** — Final sign-off queue for high-severity exceptions.
+
+---
+
+## Real-Time Cross-Role Coordination & Key Workflows
+
+1. **Instant Cross-Role Bus (`apps/web/src/lib/cross-role-bus.ts`)** — Uses `BroadcastChannel` + `localStorage` so clicking an action button in one role's tab immediately appears in the receiving desk's **`<CrossRoleFeed />`** banner with an **Ack** button.
+2. **Shared Backend Workspace Store (`apps/web/src/lib/workspace-actions.ts`)** — `38` server-side actions via `GET/POST /api/workspaces/[workspace]` persisted to Postgres (`83` tables).
+3. **Kafka + Redis + WebSocket Gateway** — Kafka (`:9092`) streams events across workers, Redis (`:6379`) powers caching, BullMQ jobs, and Socket.IO adapter, and `ws-gateway` (`:3009`) pushes real-time `alerts` and `balances` streams (protected by `WsAuthGuard`).
+4. **Next.js SSE Route (`apps/web/src/app/stream/[channel]/route.ts`)** — Serves `text/event-stream` with 25s keep-alive pings for `/stream/balances` and `/stream/alerts`.
+
+---
+
+## Playbook: When Expected Funds Don't Arrive (Org A → Org B)
+
+**Scenario:** Org A was supposed to send **$5M**, which we need to pay Org B before the **15:00 UTC Fedwire cut-off** — but Org A's wire didn't arrive.
+
+1. **HOLD (`Settlements` — `/settlements/dashboard`)** — Holds Org B's transfer instead of risking an overdraft. Records Org A's miss in `/settlements/upstream-failures`, then clicks **Request Funds** (→ Treasury) and **Notify Recon** (→ Recon).
+2. **INVESTIGATE (`Recon` — `/reconciliation/dashboard`)** — Clicks **Re-sync** on SWIFT / ISO 20022 feeds to classify as a *Benign Delay* or *True Break*. If missing, clicks **Escalate** (→ Risk & Treasury).
+3. **COVER THE GAP (`Liquidity Manager` — `/treasury/dashboard`)** — Checks surplus Nostro accounts and clicks **Sweep** (pull idle cash across corridors) or **Request Repo Funding** (intraday borrowing).
+4. **APPROVE & AUDIT (`Risk Controller` — `/risk/dashboard`)** — Verifies BCBS 248 intraday limits, clicks **Approve** (clears bridge funding back to Settlements), and clicks **Broadcast Audit Check** for regulators.
+5. **DUAL-CONTROL RELEASE (`Settlements` — `/settlements/dashboard`)** — Two authorized operators (Maker-Checker) approve Org B's transfer. Org B gets paid **before cut-off** with zero overdraft penalty, and Org A's late wire repays the repo borrowing when it arrives.
+
+---
+
+## AI & ML Models
+
+| Model / Engine | Endpoint / File | Purpose |
 |---|---|---|
-| `liquidity-manager` | Treasury (`/treasury/*`) | Cash positioning, intraday liquidity ladders, cutoff windows, BCBS 248 reporting, liquidity forecasting |
-| `recon-analyst` | Reconciliation (`/reconciliation/*`) | Automated/manual transaction matching (`EXACT`, `AMOUNT_DATE` tolerance), break resolution, exception investigation |
-| `settlements-specialist` | Settlements (`/settlements/*`) | Live settlement queue, Kafka feed monitoring, payment execution, cutoff management |
-| `risk-controller` | Risk (`/risk/*`) | Live anomaly alert cases, model threshold tuning, operator feedback, compliance & audit hash-chain review |
-| Admin | Admin panel & access management | Managing workspace access assignments across roles and entities |
+| **Isolation Forest** (`scikit-learn`) | `POST /predict/anomaly` (`ml-workers/artifacts/anomaly_model.joblib`) | Scores 7 features (`log_amount`, `velocity_1h`, `counterparty_risk`, cyclical `hour_sin`/`hour_cos`, `is_off_hours`, `cross_border`). Flags anomalies with readable `reason_codes`. |
+| **GBDT Quantile Forecaster** (`GradientBoostingRegressor`) | `POST /predict/liquidity-forecast` (`ml-workers/app/models.py`) | Fits 3 models (`squared_error`, `quantile α=0.1`, `α=0.9`) when `≥ 8` flow points are provided to output `p10` / `p50` / `p90` cash bands and breach probability. |
+| **Google Gemini `gemini-2.5-flash`** | `POST /api/copilot/briefing` & `POST /copilot/briefing` | Drafts grounded treasury briefings citing SOPs (`SOP-LIQ-001`, `SOP-FRD-002`, `SOP-FX-003`). |
+| **Google Gemini `gemini-embedding-001` (384-dim)** | `packages/db/scripts/seed-sops.ts` (`sop_documents`) | Embeds all 8 bank SOP documents into 384-dim vectors for semantic RAG retrieval. |
+
+**Hallucination Guardrail:** Every Copilot response runs through **`numeric_verification`** (`passed`, `verified_numbers`, `ungrounded_numbers`, `policy_action`) checking AI-generated numbers against server-side metrics and cited SOPs.
 
 ---
 
-## System Layers & How It Works
+## Kafka Event Topics (10 Topics)
 
-### 1. Edge / API Gateway Layer (`infra/kong/`)
-- Kong listens on `:8000` (proxy) and `:8001` (admin).
-- Routes:
-  - `/api/v1/*` → `api-service` (`http://server:3000`, `strip_path: true`)
-  - `/socket.io` & `/stream` → `ws-gateway` (`http://ws-gateway:3009`)
-  - `/` → `web` (`http://web:3000`)
-- Plugins: `correlation-id` (`X-Request-Id`), restricted `cors` origins (`localhost:3000`, `3001`, `8000`) with `credentials: true`, and `rate-limiting` (600 req/min).
-
-### 2. Presentation Layer (`apps/web/`)
-- 42+ Next.js App Router pages organized around the 4 operational workspaces (`treasury`, `reconciliation`, `settlements`, `risk`), plus auth and admin views.
-- Real-time updates use the reusable [`useLiveStream`](apps/web/src/hooks/use-live-stream.ts) hook (SSE against `/stream/alerts` and `/stream/balances`) with automatic polling fallback only if `EventSource` cannot connect.
-  - Migrated streams: `components/ai/live-alert-cases.tsx`, `components/risk/live-alert-cases.tsx`, `components/settlements/live-kafka-feed.tsx`, `hooks/use-workspace-state.ts`.
-- API routes enforce session/role guards and read directly from Postgres via `@Cash-Liquidity/db`.
-
-### 3. API & Contract Layer (`apps/api-service/` & `packages/api/`)
-- NestJS REST gateway exposing:
-  - `GET /health` & `GET /api/health`
-  - `GET /api/me`
-  - `POST /api/transactions/ingest`
-  - `POST /api/forecasts/liquidity`
-  - `POST /api/copilot/briefing` & `GET /api/copilot/briefings`
-  - `GET /api/cases` (cached via `cacheGetOrSet`)
-  - `POST /api/jobs` (enqueues `reconcile`, `liquidity-forecast`, `copilot-briefing` to BullMQ)
-- [`packages/api`](packages/api/src/index.ts) defines the shared `ts-rest` contract matching these routes.
-- Caching (`src/lib/cache.ts`): logs structured warnings on Redis read/write failure and supports strict fail-closed mode when `NODE_ENV=production` and `CACHE_STRICT=true`.
-- Rate limiting (`src/lib/rate-limit.ts`): Upstash or `ioredis` sliding window; fails closed in production if Redis is unreachable.
-
-### 4. Real-Time Push Layer (`apps/ws-gateway/`)
-- Dual-protocol NestJS gateway:
-  - **Socket.IO** (`alerts`, `balances` rooms) with Redis adapter support.
-  - **Server-Sent Events (SSE)** at `GET /stream/alerts` and `GET /stream/balances`.
-  - **Kafka consumer** bridging `ALERT_CASES_CREATED` and `REALTIME_NOTIFICATIONS` topics to connected clients.
-- `WsAuthGuard` supports both HTTP/SSE and WebSocket contexts, verifies Neon Auth JWTs / Bearer headers / session cookies, never assigns a default role, and disconnects unauthenticated clients in `handleConnection`.
-
-### 5. Event-Driven Worker Layer (`apps/worker-service/`)
-All background processing runs inside modular NestJS microservices:
-- `ingestion/` — Parses and normalizes raw financial messages using `@Cash-Liquidity/financial-parsers`.
-- `matching-engine/` — Matches transactions using `matcher.ts` (`EXACT` and `AMOUNT_DATE` tolerance rules).
-- `ml-orchestrator/` — Calls `ml-workers` for anomaly scoring and liquidity forecasts, applies thresholds from Postgres, persists to `anomaly_assessments` (rethrows on write failure so upstream retries instead of dropping events), and logs scoring runs.
-- `alert-case/` — Creates and updates actionable risk alert cases.
-- `graph-correlation/` — Writes entity/transaction relationships to Neo4j.
-- `feedback-retraining/` — Consumes operator feedback events via Kafka; verifies the corresponding `operator_feedback` row exists (no stub inserts) before recording retraining signals and updating `model_thresholds`.
-- `audit-compliance/` — Maintains a tamper-evident hash chain using `pg_advisory_xact_lock` for safe multi-instance concurrency.
-- `genai-copilot/` — Copilot briefing processing.
-- `jobs/` — BullMQ processor handling `reconcile`, `liquidity-forecast`, and `copilot-briefing` with a dead-letter queue (`domain-jobs-dlq`).
-
-### 6. ML & AI Layer (`ml-workers/`)
-- FastAPI (`:8000`) + gRPC (`:50051`) service with:
-  - `IsolationForest` anomaly scoring + hot-reload (`POST /reload-model` + mtime checks).
-  - `GradientBoostingRegressor` quantile liquidity forecasting.
-  - Guardrailed RAG briefing with `pgvector` similarity search (`WHERE embedding_model = %s`) and built-in TF-IDF fallback.
-
-### 7. Durable Workflows Layer (`temporal/`)
-- Standalone Temporal Python workflow (`GuardrailedBriefingWorkflow`) wrapping:
-  1. `retrieve_sops_pgvector`
-  2. `retrieve_sops_fallback`
-  3. `verify_grounded_numbers`
-- See [`temporal/README.md`](temporal/README.md) for local Temporal server/worker/starter commands.
-
-### 8. Data & Shared Packages Layer (`packages/*`)
-- `@Cash-Liquidity/db` — Drizzle schema, explicit SQL migrations, domain stores, `rls.ts` (`SET LOCAL ROLE app_runtime`), `schema-guard.ts` (`assertTablesMigrated`).
-- `@Cash-Liquidity/contracts` — Shared Kafka topics, Zod event schemas, and types.
-- `@Cash-Liquidity/api` — Shared `ts-rest` API contract.
-- `@Cash-Liquidity/financial-parsers` — Financial message parsers.
-- `@Cash-Liquidity/security-vault` — Security/encryption helpers.
-- `@Cash-Liquidity/env` — Typed environment validation.
-- `@Cash-Liquidity/config` — Shared TypeScript configs.
+Defined in [`packages/contracts/src/index.ts`](packages/contracts/src/index.ts):
+- `cash-liquidity.transactions.raw`
+- `cash-liquidity.transactions.normalized`
+- `cash-liquidity.matching.results`
+- `cash-liquidity.ml.anomaly-scored`
+- `cash-liquidity.ml.liquidity-forecast`
+- `cash-liquidity.graph.correlation-alerts`
+- `cash-liquidity.alerts.cases-created`
+- `cash-liquidity.audit.events`
+- `cash-liquidity.feedback.events`
+- `cash-liquidity.notifications.events`
 
 ---
 
@@ -167,26 +204,26 @@ All background processing runs inside modular NestJS microservices:
 ```text
 .
 ├── apps/
-│   ├── web/                 # Next.js 16 frontend & workspace API routes
-│   ├── api-service/         # NestJS core REST API gateway
-│   ├── worker-service/      # NestJS Kafka + BullMQ worker microservices
-│   └── ws-gateway/          # NestJS Socket.IO + SSE real-time gateway
+│   ├── web/                 # Next.js 16 frontend, 4 role dashboards, SSE & workspace APIs
+│   ├── api-service/         # NestJS REST API gateway (/health, /api/health, BullMQ, cache)
+│   ├── worker-service/      # NestJS Kafka + BullMQ microservices (matching, ML, audit, Neo4j)
+│   └── ws-gateway/          # NestJS Socket.IO + SSE real-time push gateway (:3009)
 ├── packages/
-│   ├── api/                 # ts-rest API contract
-│   ├── config/              # Shared tsconfig
-│   ├── contracts/           # Shared Kafka topics & Zod schemas
-│   ├── db/                  # Postgres/pgvector schema, migrations, RLS, domain stores
-│   ├── env/                 # Environment validation
-│   ├── financial-parsers/   # Financial message parsers
-│   └── security-vault/      # Security & crypto utilities
-├── ml-workers/              # Python FastAPI + gRPC ML/RAG service
+│   ├── api/                 # Shared ts-rest API contract
+│   ├── config/              # Shared TypeScript configs
+│   ├── contracts/           # 10 Kafka topics & strict Zod event schemas
+│   ├── db/                  # Postgres/pgvector schema, migrations, RLS, RAG seeding
+│   ├── env/                 # Typed environment validation
+│   ├── financial-parsers/   # SWIFT MT / ISO 20022 parsers
+│   └── security-vault/      # Cryptographic helpers
+├── ml-workers/              # Python FastAPI (:8081) + gRPC (:50051) ML/RAG service
 ├── temporal/                # Standalone Temporal durable briefing workflow
 ├── infra/
-│   ├── docker-compose.yml   # Full-stack container orchestration with healthchecks
-│   ├── kong/                # Kong declarative routing & plugins (kong.yml)
+│   ├── docker-compose.yml   # Full-stack containers (Postgres, Redis, Kafka, Neo4j, Kong, etc.)
+│   ├── kong/                # Kong declarative routing & plugins
 │   └── load-tests/          # k6 load test script (health-and-api.js)
-├── docs/                    # Workflow guides & presentation assets
-├── .github/workflows/ci.yml # Frozen-lockfile CI: type-check, build, test
+├── docs/                    # Workflow guides, code docs, PDFs, HTML & PPTX presentations
+├── .github/workflows/ci.yml # GitHub Actions CI: install, type-check, build, test
 ├── Sample Architecture Document.doc
 └── prd cash liquidity.pdf
 ```
@@ -195,57 +232,26 @@ All background processing runs inside modular NestJS microservices:
 
 ## How to Run the Project
 
-### Option A: Full Stack with Docker Compose
-
-Run from the repository root:
-
+### 1. Start Redis & Kafka with Docker
 ```bash
-docker compose -f infra/docker-compose.yml up --build
+docker compose -f infra/docker-compose.yml up -d redis kafka
 ```
+*(Or start the entire containerized stack with `docker compose -f infra/docker-compose.yml up --build`.)*
 
-Key local endpoints:
-- **Kong Edge Gateway**: `http://localhost:8000` (Admin API: `http://localhost:8001`)
-- **Web Frontend**: `http://localhost:3000`
-- **API Service**: `http://localhost:3001` (internal container port `3000`)
-- **WS Gateway (Socket.IO / SSE)**: `http://localhost:3009`
-- **ML Workers**: `http://localhost:8081` (gRPC: `localhost:50051`)
-- **Postgres (pgvector)**: `localhost:5432`
-- **Redis**: `localhost:6379`
-- **Kafka**: `localhost:9092` (internal: `kafka:29092`)
-- **Neo4j Browser**: `http://localhost:7474` (Bolt: `bolt://localhost:7687`)
+### 2. Local Development Endpoints
+| Service | Command | URL / Port |
+|---|---|---|
+| **Web App** | `pnpm --dir apps/web dev` | `http://localhost:3001` |
+| **API Gateway** | `pnpm dev:server` | `http://localhost:3000` (`/health`, `/api/health`) |
+| **WS Gateway** | `pnpm --dir apps/ws-gateway run start` | `http://localhost:3009` (`/health`) |
+| **ML Workers** | `ml-workers\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8081` | `http://127.0.0.1:8081/docs` (gRPC `:50051`) |
+| **Redis (Docker)** | `infra/docker-compose.yml` | `localhost:6379` |
+| **Kafka (Docker)** | `infra/docker-compose.yml` | `localhost:9092` |
 
-### Option B: Local Development
-
-1. **Install dependencies** (from repo root):
-   ```bash
-   pnpm install
-   ```
-2. **Configure environment**:
-   Create `.env.local` (and service `.env` files as needed) — see [Environment Variables](#environment-variables).
-3. **Run database migrations & seed SOPs**:
-   ```bash
-   pnpm db:migrate
-   pnpm --filter @Cash-Liquidity/db db:seed-sops
-   ```
-4. **Start JS/TS apps & services**:
-   ```bash
-   pnpm run dev
-   ```
-   Or individually:
-   ```bash
-   pnpm dev:web
-   pnpm dev:server
-   pnpm --filter worker-service dev
-   pnpm --filter ws-gateway dev
-   ```
-5. **Start Python ML workers**:
-   ```powershell
-   ml-workers\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir ml-workers --host 0.0.0.0 --port 8081
-   ```
-6. **Optional: Run standalone Temporal retry check**:
-   ```powershell
-   ml-workers\.venv\Scripts\python.exe -B temporal\check.py
-   ```
+### 3. Seed SOP Embeddings
+```bash
+pnpm --dir packages/db run db:seed-sops
+```
 
 ---
 
@@ -253,67 +259,46 @@ Key local endpoints:
 
 | Variable | Used By | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `web`, `api-service`, `worker-service`, `ml-workers`, `packages/db` | PostgreSQL (+ `pgvector`) connection string |
-| `REDIS_URL` | `api-service`, `worker-service`, `ws-gateway` | Redis connection URL |
-| `KAFKA_BROKER` | `api-service`, `worker-service`, `ws-gateway` | Kafka bootstrap server (`localhost:9092` or `kafka:29092`) |
-| `ML_WORKERS_URL` | `api-service`, `worker-service` | Base URL for `ml-workers` (default `http://localhost:8081`) |
-| `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` | `worker-service` | Neo4j graph connection |
-| `BETTER_AUTH_URL` | `api-service`, `ws-gateway` | Neon Auth session verification endpoint |
-| `CORS_ORIGIN` | `ws-gateway` | Allowed WebSocket/SSE origin |
-| `NEXT_PUBLIC_SERVER_URL` | `web` | Base URL for `api-service` health/API calls |
-| `NEXT_PUBLIC_WS_GATEWAY_URL` | `web` | Optional base URL for `ws-gateway` SSE streams |
-| `CACHE_STRICT` | `api-service` | When `true` in `production`, cache read/write errors throw instead of falling back |
-| `HF_TOKEN` | `ml-workers` | Optional Hugging Face token for embedding generation |
+| `DATABASE_URL` | `web`, `api-service`, `worker-service`, `ml-workers`, `packages/db` | Neon Postgres (`pgvector`) connection string |
+| `REDIS_URL` | `api-service`, `worker-service`, `ws-gateway` | Redis URL (`redis://localhost:6379` or Upstash `rediss://`) |
+| `UPSTASH_REDIS_REST_URL` / `TOKEN` | `api-service` | Upstash Redis REST API (rate limiting / cache) |
+| `KAFKA_BROKER` | `web`, `api-service`, `worker-service`, `ws-gateway` | Kafka bootstrap server (`localhost:9092` or `kafka:29092`) |
+| `ML_WORKERS_URL` | `api-service`, `worker-service` | Base URL for `ml-workers` (`http://127.0.0.1:8081`) |
+| `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` | `packages/db`, `ml-workers` | Google Gemini OpenAI-compatible API (`gemini-2.5-flash`) |
+| `EMBEDDING_PROVIDER` | `packages/db` | Set `local` or leave unset for Gemini (`gemini-embedding-001:384`) |
+| `BETTER_AUTH_URL` / `BETTER_AUTH_SECRET` | `web`, `api-service`, `ws-gateway` | Neon Auth session verification |
+| `CORS_ORIGIN` | `api-service`, `ws-gateway` | Allowed frontend origin |
+| `GRPC_PORT` | `ml-workers` | gRPC port (`50051` default; `0` for ephemeral test port) |
 
 ---
 
-## Testing, Type-Checking & CI
+## Verified Testing, Type-Checking & Live Status
 
-Latest verified status on `main`: **79 / 79 tests passing** (`77/77` JS/TS Vitest across 9 workspaces + `2/2` Python `ml-workers` `pytest`), **12 / 12 TypeScript `check-types` clean**, Docker **Redis** (`6379`) & **Kafka** (`9092`, 10 `cash-liquidity.*` topics) verified live, and **8 / 8 SOPs** seeded with `gemini-embedding-001:384`.
+Verified on branch **`main`**:
 
-Run all workspace unit tests:
+| Suite / Service | Result | Notes |
+|---|---|---|
+| **TypeScript (`pnpm -r run check-types`)** | **12 / 12 PASS** | Zero errors across all apps & packages |
+| **JS/TS Unit Tests (`pnpm run test`)** | **77 / 77 PASS** | `web` (36), `api-service` (20), `ws-gateway` (6), `db` (5), `worker-service` (3), `api` (2), `financial-parsers` (2), `security-vault` (2), `contracts` (1) |
+| **ML Workers (`python -m pytest -v`)** | **2 / 2 PASS** | Uses ephemeral `GRPC_PORT=0` so tests pass even when live server is on `:50051` |
+| **ML Workers Live API (`:8081`)** | **200 OK** | `/health`, `/predict/anomaly` (`isolation_forest`), `/predict/liquidity-forecast` (`gbdt_quantile_forecaster`), `/copilot/briefing` |
+| **SOP Embeddings (Neon Postgres)** | **8 / 8 Seeded** | `gemini-embedding-001:384` stored in `sop_documents` (83 tables live) |
+| **Docker Redis (`:6379`) & Kafka (`:9092`)** | **LIVE** | Redis: `PONG` · Kafka: 11 topics ready (all 10 `cash-liquidity.*`) · Upstash TLS: `200 PONG` |
+| **WS Gateway (`:3009`)** | **LIVE** | `WsAuthGuard` registered in `AppModule`; Kafka + Socket.IO Redis adapter healthy |
+| **GitHub Actions CI** | **Configured** | `.github/workflows/ci.yml` includes test env vars for `api-service` |
+
+Run locally:
 ```bash
-pnpm test
+pnpm run test
+pnpm -r run check-types
+ml-workers\.venv\Scripts\python.exe -m pytest -v ml-workers/tests/test_app.py
 ```
-
-Run type-checks across all packages and apps:
-```bash
-pnpm -r --if-present check-types
-```
-
-Run Python ML worker tests:
-```powershell
-cd ml-workers
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-Run the k6 smoke load test against Kong:
-```bash
-k6 run infra/load-tests/health-and-api.js
-```
-
-GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs:
-1. `pnpm install --frozen-lockfile`
-2. `pnpm run check-types`
-3. `pnpm run build`
-4. `pnpm run test`
 
 ---
 
 ## Security & Reliability
 
-- **Neon Auth & Strict Role Guards**: API and WS/SSE guards verify JWTs/Bearer tokens or session cookies; missing roles never fall back to a privileged default.
-- **Postgres Row-Level Security**: Workspace queries switch to the non-bypass `app_runtime` role inside transactions (`SET LOCAL ROLE app_runtime`).
-- **Schema Guard**: Request handlers fail loudly via `assertTablesMigrated` if SQL migrations haven't been applied (no runtime `CREATE TABLE`).
-- **Fail-Closed Production Controls**: Rate limiting fails closed when Redis is unavailable in production; `CACHE_STRICT=true` enforces strict cache errors.
-- **Concurrency-Safe Audit Chain**: `audit-compliance` serializes hash-chain appends with `pg_advisory_xact_lock`.
-- **No Silent Event Loss**: `ml-orchestrator` rethrows `anomaly_assessments` persistence errors so upstream consumers retry.
-- **No Fabricated Audit Rows**: `feedback-retraining` refuses to insert stub `operator_feedback` rows when the parent record is missing.
-
----
-
-## Known External / Optional Items
-
-- **Hugging Face HTTP 402**: If `router.huggingface.co` returns `402 Payment Required`, account credits/billing are required to re-embed `sop_documents` with HF models. The built-in TF-IDF fallback remains active in the meantime.
-- **Temporal Integration**: `temporal/` is currently standalone and ready to be wired into `api-service` / `ml-workers` when needed.
-- **Stage 7 Ops**: `infra/load-tests/health-and-api.js` is included as a starting point; full Prometheus/Grafana/OpenTelemetry dashboards and Terraform/Helm charts are future milestones.
+- **Zero-Trust RBAC**: Role guards enforced on every protected route and workspace mutation; no default fallback role when auth is missing.
+- **Dual-Control (Maker-Checker) & SoD**: High-value settlement releases require separate approvals; Segregation of Duties checks prevent self-approval.
+- **Tamper-Evident Audit Trail**: Hash-chained audit events protected with `pg_advisory_xact_lock`.
+- **Resilient Fallbacks**: Graceful handling for `kafka-producer.ts` (when broker is offline), `copilot/briefing/route.ts` (schema-aligned fallback with `numeric_verification`), and `IntradayPositionChart` (guards empty/non-finite SVG values).
